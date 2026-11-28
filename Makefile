@@ -81,7 +81,7 @@ endif
 
 .PHONY: iban_validation_wasm
 iban_validation_wasm: iban_validation_rs_release
-	wasm-pack build iban_validation_wasm --target web --out-dir ../docs/pkg --release
+	wasm-pack build iban_validation_wasm --target web --out-dir ../docs/pkg --release --no-gitignore
 	cp iban_validation_wasm/index.html docs/
 	wasm-pack build iban_validation_wasm --target bundler --release
 
@@ -241,6 +241,31 @@ test:	clippy iban_validation_preprocess iban_validation_wasm
 	RUSTFLAGS="$(RUSTFLAGS_NATIVE)"  $(VENV_BIN)/maturin develop -m iban_validation_polars/Cargo.toml
 	RUSTFLAGS="$(RUSTFLAGS_NATIVE)"  $(VENV_BIN)/maturin develop -m iban_validation_py/Cargo.toml
 	$(VENV_BIN)/pytest --ignore=iban_validation_bench_py
+
+# Python polars compatibility check for the polars plugin.
+# The plugin is compiled against one version of the polars Rust crate, but it runs
+# inside whichever Python polars the user installs: that polars executes the query
+# (joins, group-bys, streaming, out-of-core...) and only hands the IBAN column to the
+# plugin across the plugin interface. So compatibility is about that interface, and
+# it is checked by building the wheel once, then installing it with one Python polars
+# release at a time in a throw-away uv environment and running the plugin tests.
+# Versions tested by default: the minimum declared in iban_validation_polars/pyproject.toml
+# (polars>=X) plus the latest patch of every later minor release on PyPI.
+# The versions that pass are written into iban_validation_polars/README.md between the
+# polars-compat markers; failures (with their error) are only printed, and make exits 1.
+#   make polars_compat POLARS_VERSIONS="1.25.0 2.2.0"   # explicit list
+#   make polars_compat POLARS_PRE=1                     # also the newest pre-release
+COMPAT_DIR := $(DIST_DIR)/polars_compat
+POLARS_VERSIONS ?=
+POLARS_PRE ?=
+
+.PHONY: polars_compat
+polars_compat:
+	$(RMRF) $(COMPAT_DIR)
+	$(VENV_BIN)/maturin build -m iban_validation_polars/Cargo.toml --release --out $(COMPAT_DIR)
+	$(VENV_BIN)/python iban_validation_polars/scripts/polars_compat.py --wheel-dir $(COMPAT_DIR) \
+		--readme iban_validation_polars/README.md \
+		$(if $(POLARS_VERSIONS),--versions $(POLARS_VERSIONS)) $(if $(POLARS_PRE),--pre)
 
 .PHONY: coverage
 coverage:

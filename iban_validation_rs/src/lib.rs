@@ -309,11 +309,11 @@ pub fn validate_iban_str_print(input: &str) -> Result<bool, ValidationError> {
 /// Same as [`validate_iban_str_print`], but the accepted country set is chosen at
 /// runtime via `set`.
 pub fn validate_iban_str_print_with(input: &str, set: CountrySet) -> Result<bool, ValidationError> {
-    const RAW_LIMIT: usize = 64;
+    const RAW_LIMIT: usize = 65;
 
     let mut raw = input.bytes();
 
-    let mut logical = raw.by_ref().take(RAW_LIMIT + 1).filter(|b| *b != b' ');
+    let mut logical = raw.by_ref().take(RAW_LIMIT).filter(|b| *b != b' ');
 
     // Read country + check digits
     let mut head = [0u8; 4];

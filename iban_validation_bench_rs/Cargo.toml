@@ -4,22 +4,22 @@ version = { workspace = true }
 edition = { workspace = true }
 authors = [ "Eric Quéré" ]
 readme = "README.md"
-homepage = "https://github.com/ericqu/iban_validation"
 license = "MIT"
 repository = "https://github.com/ericqu/iban_validation"
 description = "Benchmark iban_validation_rs against similar libraries"
 
 [dependencies]
+iban_validation_rs = "0.1"
+
+# Only the benchmarks (benches/) use the libraries compared against.
+[dev-dependencies]
+criterion = { version = "0.5", features = ["html_reports"] }
 iban_parser = {package="iban_parser", version="0.2"}
 iban_short = {package= "iban", version= "0.2"}
 iban_validate = {package = "iban_validate", version="5.0"}
 iban_check = {package = "iban-check", version="0.1"}
 use_iban = {package = "use-iban", version="0.1"}
-iban_validation_rs = "0.1"
 schwifty = "0.3"
-
-[dev-dependencies]
-criterion = { version = "0.5", features = ["html_reports"] }
 
 [[bench]]
 name = "bench_ibv_rs"

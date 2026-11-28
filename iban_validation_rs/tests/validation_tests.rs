@@ -762,3 +762,108 @@ fn all_registry_examples_validate() {
         );
     }
 }
+
+/// Territories sharing the French (FR) or British (GB) IBAN structure. Each IBAN
+/// reuses the FR / GB registry example BBAN with check digits computed for the
+/// territory's own country code.
+const TERRITORY_EXAMPLES: &[(&str, &str, &str)] = &[
+    // (iban, bank_id, branch_id or "" when none)
+    ("MQ5120041010050500013M02606", "20041", ""),
+    ("GF4120041010050500013M02606", "20041", ""),
+    ("RE4220041010050500013M02606", "20041", ""),
+    ("YT3120041010050500013M02606", "20041", ""),
+    ("NC8420041010050500013M02606", "20041", ""),
+    ("PF5720041010050500013M02606", "20041", ""),
+    ("PM3620041010050500013M02606", "20041", ""),
+    ("TF2120041010050500013M02606", "20041", ""),
+    ("WF9120041010050500013M02606", "20041", ""),
+    ("BL6820041010050500013M02606", "20041", ""),
+    ("MF8420041010050500013M02606", "20041", ""),
+    ("IM75NWBK60161331926819", "NWBK", "601613"),
+    ("JE90NWBK60161331926819", "NWBK", "601613"),
+    ("GG14NWBK60161331926819", "NWBK", "601613"),
+];
+
+#[test]
+fn territories_with_fr_and_gb_structure_validate() {
+    for (s, bank, branch) in TERRITORY_EXAMPLES {
+        assert!(validate_iban_str(s).unwrap(), "{s} should be valid");
+        let iban = Iban::new(s).unwrap();
+        assert_eq!(iban.get_iban(), *s);
+        assert_eq!(iban.iban_bank_id, Some(*bank), "{s} bank id");
+        let expected_branch = if branch.is_empty() {
+            None
+        } else {
+            Some(*branch)
+        };
+        assert_eq!(iban.iban_branch_id, expected_branch, "{s} branch id");
+    }
+}
+
+#[test]
+fn country_set_from_bool() {
+    assert_eq!(CountrySet::from(true), CountrySet::WithNonRegistry);
+    assert_eq!(CountrySet::from(false), CountrySet::Registry);
+    let set: CountrySet = true.into();
+    assert_eq!(set, CountrySet::WithNonRegistry);
+}
+
+#[test]
+fn validate_iban_with_data_returns_country_definition() {
+    let (fields, valid) = validate_iban_with_data("GB29NWBK60161331926819").unwrap();
+    assert!(valid);
+    assert_eq!(fields.ctry_cd, *b"GB");
+    assert_eq!(fields.bank_id_pos_s, Some(1));
+    assert_eq!(fields.bank_id_pos_e, Some(4));
+    assert_eq!(fields.branch_id_pos_s, Some(5));
+    assert_eq!(fields.branch_id_pos_e, Some(10));
+
+    let (fields, _) = validate_iban_with_data("AT611904300234573201").unwrap();
+    assert_eq!(fields.ctry_cd, *b"AT");
+
+    assert_eq!(
+        validate_iban_with_data("GB28NWBK60161331926819").unwrap_err(),
+        ValidationError::ModuloIncorrect
+    );
+}
+
+/// Print format reads at most 65 raw bytes (spaces included).
+#[test]
+fn print_format_raw_length_limit_is_65_bytes() {
+    let iban = "DE44500105175407324931"; // 22 characters
+
+    let trailing_65 = format!("{iban}{}", " ".repeat(65 - iban.len()));
+    let leading_65 = format!("{}{iban}", " ".repeat(65 - iban.len()));
+    assert_eq!(trailing_65.len(), 65);
+    assert!(validate_iban_str_print(&trailing_65).unwrap());
+    assert!(validate_iban_str_print(&leading_65).unwrap());
+
+    let trailing_66 = format!("{iban}{}", " ".repeat(66 - iban.len()));
+    let leading_66 = format!("{}{iban}", " ".repeat(66 - iban.len()));
+    assert_eq!(
+        validate_iban_str_print(&trailing_66).unwrap_err(),
+        ValidationError::InvalidSizeForCountry
+    );
+    // With leading padding the IBAN itself is cut at the limit, so the error can be
+    // reported as a structure error rather than a size error: only rejection matters.
+    assert!(validate_iban_str_print(&leading_66).is_err());
+}
+
+/// Without the `non_registry` feature, `WithNonRegistry` must behave exactly like
+/// `Registry`: non-registry countries stay unknown.
+#[cfg(not(feature = "non_registry"))]
+#[test]
+fn with_non_registry_set_is_registry_only_without_feature() {
+    for cc in ["AO", "MA", "SN"] {
+        assert!(!is_non_registry_country(cc.as_bytes().try_into().unwrap()));
+    }
+    let iban = "AO49012345678901234567890";
+    assert_eq!(
+        validate_iban_str_with(iban, CountrySet::WithNonRegistry).unwrap_err(),
+        ValidationError::InvalidCountry
+    );
+    assert_eq!(
+        Iban::new_with(iban, CountrySet::WithNonRegistry).unwrap_err(),
+        ValidationError::InvalidCountry
+    );
+}
