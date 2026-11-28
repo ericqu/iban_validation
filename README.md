@@ -12,7 +12,7 @@
 Validate IBANs and extract bank and branch identifiers, in **Rust, Python, Polars, C and WASM**,
 or straight from the **command line**.
 Single pass over the input, no allocation on the hot path, country structures generated from the
-official SWIFT IBAN registry (v102, Jun 2026).
+official SWIFT IBAN registry (v103, Sep 2026).
 
 **28 ns per validation in Rust** — 3.5x faster than the next fastest crate, and the Polars plugin
 validates a column ~220x faster than schwifty. [Details below.](#performance)
