@@ -67,30 +67,30 @@ pub enum IbanErrorCode {
 /// `iban_validate_short`/`iban_validate_span` instead for that calling convention.
 #[repr(C)]
 pub struct StringView {
-    ptr: *const c_char,
-    len: usize,
+    pub ptr: *const c_char,
+    pub len: usize,
 }
 
 /// A zero-copy string view for C strings
 #[repr(C)]
 pub struct IbanValidationResult {
-    is_valid: bool, // is it a valid iban
-    bank_s: u8,     // bank id starting point
-    bank_e: u8,     // bank id end point, when zero it is not available
-    branch_s: u8,   // branch id starting point
-    branch_e: u8,   // branch id end point, when zero it is not available
+    pub is_valid: bool, // is it a valid iban
+    pub bank_s: u8,     // bank id starting point
+    pub bank_e: u8,     // bank id end point, when zero it is not available
+    pub branch_s: u8,   // branch id starting point
+    pub branch_e: u8,   // branch id end point, when zero it is not available
 }
 
 /// Same as [`IbanValidationResult`], plus `result_flags` (see `IBAN_RESULT_*`)
 /// reporting the matched country's classification. Used by the `_ex` entry points.
 #[repr(C)]
 pub struct IbanValidationResultEx {
-    is_valid: bool,
-    bank_s: u8,
-    bank_e: u8,
-    branch_s: u8,
-    branch_e: u8,
-    result_flags: u32,
+    pub is_valid: bool,
+    pub bank_s: u8,
+    pub bank_e: u8,
+    pub branch_s: u8,
+    pub branch_e: u8,
+    pub result_flags: u32,
 }
 
 impl StringView {
@@ -224,18 +224,19 @@ pub unsafe extern "C" fn iban_validate_short(
     len: usize,
     result: *mut IbanValidationResult,
 ) -> c_int {
+    // Reset up front so an invalid IBAN never leaves a previous call's values in a
+    // reused result struct (found by fuzzing).
+    unsafe {
+        (*result).is_valid = false;
+        (*result).bank_s = 0;
+        (*result).bank_e = 0;
+        (*result).branch_s = 0;
+        (*result).branch_e = 0;
+    };
+
     let iban_rust_str = match unsafe { resolve_nul_terminated_str(iban_str, len) } {
         Ok(s) => s,
-        Err(code) => {
-            unsafe {
-                (*result).is_valid = false;
-                (*result).bank_s = 0;
-                (*result).bank_e = 0;
-                (*result).branch_s = 0;
-                (*result).branch_e = 0;
-            };
-            return code;
-        }
+        Err(code) => return code,
     };
 
     // Validate the IBAN
@@ -298,19 +299,20 @@ pub unsafe extern "C" fn iban_validate_short_ex(
     flags: u32,
     result: *mut IbanValidationResultEx,
 ) -> c_int {
+    // Reset up front so an invalid IBAN never leaves a previous call's values in a
+    // reused result struct (found by fuzzing).
+    unsafe {
+        (*result).is_valid = false;
+        (*result).bank_s = 0;
+        (*result).bank_e = 0;
+        (*result).branch_s = 0;
+        (*result).branch_e = 0;
+        (*result).result_flags = 0;
+    };
+
     let iban_rust_str = match unsafe { resolve_nul_terminated_str(iban_str, len) } {
         Ok(s) => s,
-        Err(code) => {
-            unsafe {
-                (*result).is_valid = false;
-                (*result).bank_s = 0;
-                (*result).bank_e = 0;
-                (*result).branch_s = 0;
-                (*result).branch_e = 0;
-                (*result).result_flags = 0;
-            };
-            return code;
-        }
+        Err(code) => return code,
     };
 
     unsafe { validate_numeric_ex_into(iban_rust_str, flags, &mut *result) }
@@ -460,27 +462,27 @@ pub unsafe extern "C" fn iban_validate_span_ex(
 /// Represents the IBAN data structure for C with zero-copy considerations
 #[repr(C)]
 pub struct IbanDataView {
-    iban: StringView,      /* The IBAN as a string view */
-    bank_id: StringView,   /* Bank identifier as a string view */
-    branch_id: StringView, /* Branch identifier as a string view */
+    pub iban: StringView,      /* The IBAN as a string view */
+    pub bank_id: StringView,   /* Bank identifier as a string view */
+    pub branch_id: StringView, /* Branch identifier as a string view */
 }
 
 /// Same as [`IbanDataView`], plus `result_flags` (see `IBAN_RESULT_*`) reporting
 /// the matched country's classification. Filled by [`iban_get_view_ex`].
 #[repr(C)]
 pub struct IbanDataViewEx {
-    iban: StringView,
-    bank_id: StringView,
-    branch_id: StringView,
-    result_flags: u32,
+    pub iban: StringView,
+    pub bank_id: StringView,
+    pub branch_id: StringView,
+    pub result_flags: u32,
 }
 
 /// Modified version of IbanData for when we need to own strings
 #[repr(C)]
 pub struct IbanData {
-    iban: *mut c_char,
-    bank_id: *mut c_char,
-    branch_id: *mut c_char,
+    pub iban: *mut c_char,
+    pub bank_id: *mut c_char,
+    pub branch_id: *mut c_char,
 }
 
 /// Gets IBAN information without copying strings
@@ -1387,6 +1389,56 @@ mod tests {
         assert_eq!(result.branch_e, 0);
     }
 
+    /// Null input pointers on the span and view entry points return MissingCountry
+    /// without dereferencing anything.
+    #[test]
+    fn test_null_pointer_span_and_view() {
+        let mut r = IbanValidationResult {
+            is_valid: true,
+            bank_s: 1,
+            bank_e: 1,
+            branch_s: 1,
+            branch_e: 1,
+        };
+        let status = unsafe { iban_validate_span(ptr::null(), 22, &mut r) };
+        assert_eq!(status, IbanErrorCode::MissingCountry as i32);
+        assert!(!r.is_valid);
+
+        let mut r = empty_result_ex();
+        r.is_valid = true;
+        let status = unsafe { iban_validate_span_ex(ptr::null(), 22, 1, &mut r) };
+        assert_eq!(status, IbanErrorCode::MissingCountry as i32);
+        assert!(!r.is_valid);
+
+        let valid = CString::new("DE89370400440532013000").unwrap();
+        let null_view = || StringView {
+            ptr: ptr::null(),
+            len: 0,
+        };
+        let mut view = IbanDataView {
+            iban: null_view(),
+            bank_id: null_view(),
+            branch_id: null_view(),
+        };
+        let mut view_ex = IbanDataViewEx {
+            iban: null_view(),
+            bank_id: null_view(),
+            branch_id: null_view(),
+            result_flags: 0,
+        };
+        let missing = IbanErrorCode::MissingCountry as i32;
+        unsafe {
+            assert_eq!(iban_get_view(ptr::null(), &mut view), missing);
+            assert_eq!(iban_get_view(valid.as_ptr(), ptr::null_mut()), missing);
+            assert_eq!(iban_get_view_ex(ptr::null(), 0, &mut view_ex), missing);
+            assert_eq!(
+                iban_get_view_ex(valid.as_ptr(), 0, ptr::null_mut()),
+                missing
+            );
+        }
+        assert!(view.iban.ptr.is_null() && view_ex.iban.ptr.is_null());
+    }
+
     #[test]
     fn test_explicit_length() {
         let iban = "GB82WEST12345698765432";
@@ -1791,6 +1843,43 @@ mod tests {
             branch_s: 0,
             branch_e: 0,
             result_flags: 0,
+        }
+    }
+
+    /// A result struct reused across calls must not keep a previous valid IBAN's
+    /// values when the next input fails validation (regression found by fuzzing).
+    #[test]
+    fn test_short_resets_reused_result_on_invalid_input() {
+        let valid = CString::new("DE89370400440532013000").unwrap();
+        let invalid = CString::new("DE89370400440532013001").unwrap();
+        let empty = CString::new("").unwrap();
+
+        for next in [&invalid, &empty] {
+            let mut r = IbanValidationResult {
+                is_valid: false,
+                bank_s: 0,
+                bank_e: 0,
+                branch_s: 0,
+                branch_e: 0,
+            };
+            assert_eq!(unsafe { iban_validate_short(valid.as_ptr(), 0, &mut r) }, 1);
+            assert!(r.is_valid && r.bank_e != 0);
+            assert_ne!(unsafe { iban_validate_short(next.as_ptr(), 0, &mut r) }, 1);
+            assert!(!r.is_valid);
+            assert_eq!((r.bank_s, r.bank_e, r.branch_s, r.branch_e), (0, 0, 0, 0));
+
+            let mut r = empty_result_ex();
+            assert_eq!(
+                unsafe { iban_validate_short_ex(valid.as_ptr(), 0, 0, &mut r) },
+                1
+            );
+            assert!(r.is_valid);
+            assert_ne!(
+                unsafe { iban_validate_short_ex(next.as_ptr(), 0, 0, &mut r) },
+                1
+            );
+            assert!(!r.is_valid);
+            assert_eq!((r.bank_s, r.bank_e, r.result_flags), (0, 0, 0));
         }
     }
 

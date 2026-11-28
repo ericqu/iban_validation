@@ -368,6 +368,15 @@ fn test_modulo_incorrect() {
 }
 
 #[test]
+fn test_invalid_checksum_display() {
+    let error = ValidationError::InvalidChecksum;
+    assert_eq!(
+        format!("{}", error),
+        "The checksum is invalid it can not be 00, 01 or 99"
+    );
+}
+
+#[test]
 fn test_from_fuzz() {
     let spe_from_fuzz = "ILM\u{7bd}\0\0\0\0\0\0\0\0\0M\0\0\0J\0\0\0I";
     assert!(!validate_iban_str(spe_from_fuzz).unwrap_or(false));

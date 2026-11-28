@@ -19,7 +19,7 @@
  enum IbanErrorCode {
      Valid = 1,             /* IBAN is valid */
      Invalid = 0,           /* IBAN is invalid for unspecified reason */
-     TooShort = -1,         /* IBAN is too short */
+     TooShort = -1,         /* never returned; will be deprecated and changed in a future release */
      MissingCountry = -2,   /* IBAN is missing country code */
      InvalidCountry = -3,   /* IBAN has invalid country code */
      StructureIncorrect = -4, /* IBAN structure is incorrect for the country */

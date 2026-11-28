@@ -100,6 +100,9 @@ pub struct IbanFields {
 #[derive(Debug, PartialEq)]
 pub enum ValidationError {
     /// the test Iban is too short for the country
+    ///
+    /// Note: never returned (a short input is reported as `MissingCountry` or
+    /// `InvalidSizeForCountry`). It will be deprecated and changed in a future release.
     TooShort(usize),
     /// There is no country in the IBAN
     MissingCountry,
@@ -240,11 +243,12 @@ pub fn validate_iban_with_data_with(
     input_iban: &str,
     set: CountrySet,
 ) -> Result<(&IbanFields, bool), ValidationError> {
+    // `get(..2)` fails on short input or when byte 2 is inside a multi-byte char.
     let identified_country: [u8; 2] = match input_iban.get(..2) {
-        Some(value) => value
-            .as_bytes()
-            .try_into()
-            .map_err(|_| ValidationError::InvalidCountry)?,
+        Some(value) => {
+            let cc = value.as_bytes();
+            [cc[0], cc[1]]
+        }
         None => return Err(ValidationError::MissingCountry),
     };
 
@@ -323,9 +327,7 @@ pub fn validate_iban_str_print_with(input: &str, set: CountrySet) -> Result<bool
             .ok_or(ValidationError::InvalidSizeForCountry)?;
     }
 
-    let identified_country: [u8; 2] = head[0..2]
-        .try_into()
-        .map_err(|_| ValidationError::InvalidCountry)?;
+    let identified_country: [u8; 2] = [head[0], head[1]];
 
     // Forbidden checksums
     match &head[2..4] {

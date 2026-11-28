@@ -4,6 +4,7 @@ use pyo3::types::PyFrozenSet;
 /// Error codes for IBAN validation failures
 enum IbanErrorCode {
     Valid = 0,
+    /// Never returned; will be deprecated and changed in a future release.
     TooShort = 1,
     MissingCountry = 2,
     InvalidCountry = 3,

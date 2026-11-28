@@ -1,0 +1,333 @@
+//! Invariant checks shared by the libFuzzer targets in `fuzz_targets/` and by the
+//! stable-toolchain replay test in `tests/replay.rs`.
+//!
+//! Each check takes arbitrary bytes and panics (or aborts, under ASan) when an
+//! invariant is broken. Beyond "must not crash", the checks cross-validate the
+//! different entry points against each other, so a fuzzer finding an input where
+//! two code paths disagree is reported as a failure too.
+
+use std::ffi::{CStr, c_char};
+use std::ptr::NonNull;
+
+use iban_validation_c as c;
+use iban_validation_rs::{
+    CountrySet, IBAN_MAX_LEN, IBAN_MIN_LEN, Iban, is_non_registry_country,
+    validate_iban_get_numeric_with, validate_iban_str_print_with, validate_iban_str_with,
+    validate_iban_with_data_with,
+};
+
+const SETS: [CountrySet; 2] = [CountrySet::Registry, CountrySet::WithNonRegistry];
+/// Same value as the raw-input guard inside `validate_iban_str_print_with`.
+const PRINT_RAW_LIMIT: usize = 65;
+
+fn country(s: &str) -> Option<[u8; 2]> {
+    s.as_bytes().get(..2)?.try_into().ok()
+}
+
+/// The canonical print form: groups of four separated by a single space.
+fn print_form(s: &str) -> String {
+    s.as_bytes()
+        .chunks(4)
+        .map(|c| std::str::from_utf8(c).unwrap())
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// Checks the pure Rust API of `iban_validation_rs` on arbitrary bytes.
+pub fn check_rust_api(data: &[u8]) {
+    let Ok(s) = std::str::from_utf8(data) else {
+        return;
+    };
+
+    for set in SETS {
+        let strict = validate_iban_str_with(s, set);
+        assert!(!matches!(strict, Ok(false)), "Ok(false) is never returned");
+        let valid = strict.is_ok();
+
+        let with_data = validate_iban_with_data_with(s, set);
+        let numeric = validate_iban_get_numeric_with(s, set);
+        let iban = Iban::new_with(s, set);
+        assert_eq!(with_data.is_ok(), valid, "with_data disagrees: {s:?}");
+        assert_eq!(numeric.is_ok(), valid, "get_numeric disagrees: {s:?}");
+        assert_eq!(iban.is_ok(), valid, "Iban::new disagrees: {s:?}");
+
+        // Print format: spaces are ignored, so it must agree with the strict path
+        // run on the input with its spaces removed (within the raw-length guard).
+        if s.len() <= PRINT_RAW_LIMIT {
+            let stripped: String = s.chars().filter(|&ch| ch != ' ').collect();
+            assert_eq!(
+                validate_iban_str_print_with(s, set).is_ok(),
+                validate_iban_str_with(&stripped, set).is_ok(),
+                "print vs strict-on-stripped disagree: {s:?}"
+            );
+        }
+
+        if !valid {
+            continue;
+        }
+
+        let len = s.len();
+        assert!((IBAN_MIN_LEN as usize..=IBAN_MAX_LEN as usize).contains(&len));
+        assert!(s.bytes().all(|b| b.is_ascii_alphanumeric()), "{s:?}");
+        let b = s.as_bytes();
+        assert!(
+            b[0].is_ascii_uppercase() && b[1].is_ascii_uppercase(),
+            "{s:?}"
+        );
+        assert!(b[2].is_ascii_digit() && b[3].is_ascii_digit(), "{s:?}");
+        assert!(!matches!(&b[2..4], b"00" | b"01" | b"99"), "{s:?}");
+
+        let (fields, _) = with_data.unwrap();
+        assert_eq!(&fields.ctry_cd, &b[..2]);
+
+        let iban = iban.unwrap();
+        assert_eq!(iban.get_iban(), s);
+
+        // The numeric offsets (used by the C wrapper) and the &str slices (used by
+        // Rust/Python/Polars) must describe the same identifiers.
+        let (ok, bank_s, bank_e, branch_s, branch_e) = numeric.unwrap();
+        assert!(ok);
+        for (id, start, end) in [
+            (iban.iban_bank_id, bank_s, bank_e),
+            (iban.iban_branch_id, branch_s, branch_e),
+        ] {
+            let (start, end) = (start as usize, end as usize);
+            match id {
+                Some(id) => {
+                    assert!(start >= 4 && start < end && end <= len, "{s:?}");
+                    assert_eq!(id, &s[start..end], "{s:?}");
+                }
+                None => assert_eq!((start, end), (0, 0), "{s:?}"),
+            }
+        }
+
+        let spaced = print_form(s);
+        assert!(
+            validate_iban_str_print_with(&spaced, set).is_ok(),
+            "{spaced:?}"
+        );
+    }
+
+    // The non-registry set is a strict superset, differing only on its own countries.
+    let registry = validate_iban_str_with(s, CountrySet::Registry).is_ok();
+    let extended = validate_iban_str_with(s, CountrySet::WithNonRegistry).is_ok();
+    if registry {
+        assert!(extended, "{s:?}");
+        assert!(!is_non_registry_country(country(s).unwrap()), "{s:?}");
+    }
+    if extended && !registry {
+        assert!(is_non_registry_country(country(s).unwrap()), "{s:?}");
+    }
+}
+
+/// A result struct pre-filled with garbage so that a field the C function forgot
+/// to write is detected.
+fn poisoned_ex() -> c::IbanValidationResultEx {
+    c::IbanValidationResultEx {
+        is_valid: true,
+        bank_s: 0xA5,
+        bank_e: 0xA5,
+        branch_s: 0xA5,
+        branch_e: 0xA5,
+        result_flags: 0xA5A5_A5A5,
+    }
+}
+
+fn poisoned() -> c::IbanValidationResult {
+    c::IbanValidationResult {
+        is_valid: true,
+        bank_s: 0xA5,
+        bank_e: 0xA5,
+        branch_s: 0xA5,
+        branch_e: 0xA5,
+    }
+}
+
+fn empty_view() -> c::StringView {
+    c::StringView {
+        ptr: std::ptr::null(),
+        len: 0,
+    }
+}
+
+/// Expected validity of `bytes` as seen by the core library.
+fn core_valid(bytes: &[u8], set: CountrySet) -> bool {
+    std::str::from_utf8(bytes).is_ok_and(|s| validate_iban_str_with(s, set).is_ok())
+}
+
+/// Checks the offsets returned in a short result against the Rust numeric API.
+fn check_offsets(bytes: &[u8], set: CountrySet, got: (bool, u8, u8, u8, u8)) {
+    let s = std::str::from_utf8(bytes).unwrap();
+    let expected = validate_iban_get_numeric_with(s, set).unwrap();
+    assert_eq!(got, expected, "{s:?}");
+    let (_, bank_s, bank_e, branch_s, branch_e) = got;
+    assert!(bank_s <= bank_e && bank_e as usize <= bytes.len());
+    assert!(branch_s <= branch_e && branch_e as usize <= bytes.len());
+}
+
+/// Checks that a view returned by `iban_get_view*` points inside `buf` at the
+/// identifier the Rust API extracts.
+unsafe fn check_view(buf: *const c_char, view: &c::StringView, expected: Option<&str>) {
+    match expected {
+        Some(id) => {
+            assert!(!view.ptr.is_null());
+            let off = unsafe { view.ptr.offset_from(buf) };
+            assert!(off >= 4, "view starts before the BBAN");
+            let got = unsafe { std::slice::from_raw_parts(view.ptr as *const u8, view.len) };
+            assert_eq!(got, id.as_bytes());
+        }
+        None => assert!(view.ptr.is_null() && view.len == 0),
+    }
+}
+
+/// Checks every `extern "C"` entry point of `iban_validation_c` on arbitrary bytes.
+///
+/// Inputs are copied into allocations of exactly the right size (no slack, no
+/// terminator for the span API) so AddressSanitizer reports any read past the end.
+pub fn check_c_ffi(data: &[u8]) {
+    // Exactly `data.len()` bytes, not NUL-terminated.
+    let span: Box<[u8]> = data.into();
+    // Exactly `data.len() + 1` bytes, NUL-terminated (interior NULs truncate it).
+    let z: Box<[u8]> = data.iter().copied().chain([0]).collect();
+    let zp = z.as_ptr() as *const c_char;
+    let nul_len = data.iter().position(|&b| b == 0).unwrap_or(data.len());
+    let nul_bytes = &data[..nul_len];
+    let nul_str = std::str::from_utf8(nul_bytes).ok();
+
+    // With len == 0 the span API must not dereference the pointer at all.
+    let span_ptr: *const c_char = if data.is_empty() {
+        NonNull::<c_char>::dangling().as_ptr()
+    } else {
+        span.as_ptr() as *const c_char
+    };
+
+    for (flags, set) in [
+        (0u32, CountrySet::Registry),
+        (1, CountrySet::WithNonRegistry),
+    ] {
+        let valid_span = core_valid(data, set);
+        let valid_nul = core_valid(nul_bytes, set);
+
+        // Span API: explicit length, no terminator.
+        let mut r = poisoned_ex();
+        let code = unsafe { c::iban_validate_span_ex(span_ptr, data.len(), flags, &mut r) };
+        assert_eq!(code == 1, valid_span, "span_ex {data:?}");
+        assert_eq!(r.is_valid, valid_span, "span_ex result {data:?}");
+        if valid_span {
+            check_offsets(
+                data,
+                set,
+                (r.is_valid, r.bank_s, r.bank_e, r.branch_s, r.branch_e),
+            );
+            assert_eq!(
+                r.result_flags != 0,
+                is_non_registry_country([data[0], data[1]])
+            );
+        }
+
+        // NUL-terminated, auto-detected length.
+        let mut r = poisoned_ex();
+        let code = unsafe { c::iban_validate_short_ex(zp, 0, flags, &mut r) };
+        assert_eq!(code == 1, valid_nul, "short_ex {data:?}");
+        assert_eq!(r.is_valid, valid_nul, "short_ex result {data:?}");
+        if valid_nul {
+            check_offsets(
+                nul_bytes,
+                set,
+                (r.is_valid, r.bank_s, r.bank_e, r.branch_s, r.branch_e),
+            );
+        }
+
+        // Explicit length over the unterminated buffer (len == 0 would mean "scan").
+        if !data.is_empty() {
+            let mut r = poisoned_ex();
+            let code = unsafe { c::iban_validate_short_ex(span_ptr, data.len(), flags, &mut r) };
+            assert_eq!(code == 1, valid_span, "short_ex(len) {data:?}");
+            assert_eq!(r.is_valid, valid_span, "short_ex(len) result {data:?}");
+            let code = unsafe { c::iban_validate_optimized_ex(span_ptr, data.len(), flags) };
+            assert_eq!(code == 1, valid_span, "optimized_ex(len) {data:?}");
+        }
+
+        let code = unsafe { c::iban_validate_optimized_ex(zp, 0, flags) };
+        assert_eq!(code == 1, valid_nul, "optimized_ex {data:?}");
+
+        let mut view = c::IbanDataViewEx {
+            iban: empty_view(),
+            bank_id: empty_view(),
+            branch_id: empty_view(),
+            result_flags: 0,
+        };
+        let code = unsafe { c::iban_get_view_ex(zp, flags, &mut view) };
+        assert_eq!(code == 1, valid_nul, "get_view_ex {data:?}");
+        if valid_nul {
+            let iban = Iban::new_with(nul_str.unwrap(), set).unwrap();
+            assert_eq!(view.iban.ptr, zp);
+            assert_eq!(view.iban.len, nul_len);
+            unsafe {
+                check_view(zp, &view.bank_id, iban.iban_bank_id);
+                check_view(zp, &view.branch_id, iban.iban_branch_id);
+            }
+        }
+    }
+
+    // Registry-only legacy entry points.
+    let valid_span = core_valid(data, CountrySet::Registry);
+    let valid_nul = core_valid(nul_bytes, CountrySet::Registry);
+
+    let mut r = poisoned();
+    let code = unsafe { c::iban_validate_span(span_ptr, data.len(), &mut r) };
+    assert_eq!(code == 1, valid_span, "span {data:?}");
+    assert_eq!(r.is_valid, valid_span, "span result {data:?}");
+
+    let mut r = poisoned();
+    let code = unsafe { c::iban_validate_short(zp, 0, &mut r) };
+    assert_eq!(code == 1, valid_nul, "short {data:?}");
+    assert_eq!(r.is_valid, valid_nul, "short result {data:?}");
+    if valid_nul {
+        let s = (r.is_valid, r.bank_s, r.bank_e, r.branch_s, r.branch_e);
+        check_offsets(nul_bytes, CountrySet::Registry, s);
+    }
+
+    assert_eq!(
+        unsafe { c::iban_validate(zp) } == 1,
+        valid_nul,
+        "validate {data:?}"
+    );
+    let code = unsafe { c::iban_validate_optimized(zp, 0) };
+    assert_eq!(code == 1, valid_nul, "optimized {data:?}");
+
+    let mut view = c::IbanDataView {
+        iban: empty_view(),
+        bank_id: empty_view(),
+        branch_id: empty_view(),
+    };
+    let code = unsafe { c::iban_get_view(zp, &mut view) };
+    assert_eq!(code == 1, valid_nul, "get_view {data:?}");
+
+    // Owned copies: iban_new succeeds exactly for valid IBANs, and iban_free
+    // releases what it returned.
+    let owned = unsafe { c::iban_new(zp) };
+    assert_eq!(!owned.is_null(), valid_nul, "iban_new {data:?}");
+    if !owned.is_null() {
+        let iban = Iban::new(nul_str.unwrap()).unwrap();
+        let o = unsafe { &*owned };
+        let read =
+            |p: *mut c_char| (!p.is_null()).then(|| unsafe { CStr::from_ptr(p) }.to_str().unwrap());
+        assert_eq!(read(o.iban), Some(iban.get_iban()));
+        assert_eq!(read(o.bank_id), iban.iban_bank_id);
+        assert_eq!(read(o.branch_id), iban.iban_branch_id);
+        unsafe { c::iban_free(owned) };
+    }
+
+    let expected_nr = nul_str
+        .and_then(country)
+        .is_some_and(is_non_registry_country);
+    assert_eq!(unsafe { c::iban_country_is_non_registry(zp) }, expected_nr);
+
+    // Error messages are static, NUL-terminated, for any code.
+    let code = i32::from_le_bytes(std::array::from_fn(|i| data.get(i).copied().unwrap_or(0)));
+    for code in [code, -7, -1, 0, 1] {
+        let msg = unsafe { CStr::from_ptr(c::iban_error_message(code)) };
+        assert!(!msg.to_bytes().is_empty());
+    }
+}

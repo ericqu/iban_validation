@@ -98,7 +98,7 @@ iban_validation_cli_install: iban_validation_cli
 	cargo install --path iban_validation_cli --force
 
 .PHONY: iban_validation_c_release
-iban_validation_c_release: iban_validation_rs_release
+iban_validation_c_release: release_check iban_validation_rs_release
 	$(call create_venv)
 	mkdir -p $(DIST_C_DIR)
 # current machine
@@ -152,7 +152,7 @@ iban_validation_polars_release:	clippy
 	$(VENV_BIN)/maturin develop -m iban_validation_polars/Cargo.toml --release 
 
 .PHONY: build_iban_validation_py_release
-build_iban_validation_py_release:	clippy
+build_iban_validation_py_release:	release_check
 	$(call create_venv)
 	$(VENV_BIN)/maturin sdist -m iban_validation_py/Cargo.toml --out $(DIST_WHL_DIR)
 	$(foreach target,$(MACOS_AA_TARGETS),\
@@ -187,7 +187,7 @@ build_iban_validation_py_release:	clippy
 	)
 
 .PHONY: build_iban_validation_polars_release
-build_iban_validation_polars_release:	clippy
+build_iban_validation_polars_release:	release_check
 ifeq ($(OS),Windows_NT)
 	powershell -Command "Remove-Item -Path iban_validation_polars\*.pyd -Force"
 endif
@@ -225,7 +225,7 @@ endif
 	)
 
 .PHONY: publish_iban_validation_rs
-publish_iban_validation_rs: test
+publish_iban_validation_rs: release_check
 	cargo about generate about.hbs > THIRD_PARTY_LICENCES.html
 	cargo doc
 	cargo publish -p iban_validation_rs 
@@ -237,6 +237,7 @@ test:	clippy iban_validation_preprocess iban_validation_wasm
 	RUSTFLAGS="$(RUSTFLAGS_NATIVE)" cargo test -p iban_validation_rs --features non_registry
 	RUSTFLAGS="$(RUSTFLAGS_NATIVE)" cargo test -p iban_validation_c
 	RUSTFLAGS="$(RUSTFLAGS_NATIVE)" cargo test -p iban_validation_cli
+	cargo test -p iban_validation_rs-fuzz
 	$(call create_venv)
 	RUSTFLAGS="$(RUSTFLAGS_NATIVE)"  $(VENV_BIN)/maturin develop -m iban_validation_polars/Cargo.toml
 	RUSTFLAGS="$(RUSTFLAGS_NATIVE)"  $(VENV_BIN)/maturin develop -m iban_validation_py/Cargo.toml
@@ -268,8 +269,17 @@ polars_compat:
 		$(if $(POLARS_VERSIONS),--versions $(POLARS_VERSIONS)) $(if $(POLARS_PRE),--pre)
 
 .PHONY: coverage
+# All suites merged into target/llvm-cov/html (needs cargo-llvm-cov >= 0.9 with current cargo).
+# Code linked into several test binaries can be under-counted in the merged report.
 coverage:
-	cargo llvm-cov --html
+	cargo llvm-cov clean --workspace
+	cargo llvm-cov --no-report -p iban_validation_rs
+	cargo llvm-cov --no-report -p iban_validation_rs --features non_registry
+	cargo llvm-cov --no-report -p iban_validation_c
+	cargo llvm-cov --no-report -p iban_validation_cli
+	cargo llvm-cov --no-report -p iban_validation_rs-fuzz
+	cargo llvm-cov report --html
+	cargo llvm-cov report --summary-only --show-missing-lines
 
 .PHONY: clippy
 clippy:
@@ -303,3 +313,74 @@ iban_validation_bench_rs: iban_validation_rs_release
 	RUSTFLAGS="$(RUSTFLAGS_NATIVE)" cargo bench -p iban_validation_bench_rs
 	$(RMRF) iban_validation_bench_rs/criterion
 	$(MVF) target/criterion iban_validation_bench_rs/criterion
+
+# Fuzzing: needs nightly, cargo-fuzz, and a clang with libFuzzer (brew llvm). See fuzz/README.md.
+#   make fuzz FUZZ_TIME=600                    # all targets, seconds each
+#   make fuzz_rust FUZZ_TARGET=c_ffi FUZZ_ARGS="-fork=8"
+# Crashes go to fuzz/artifacts/<target>/; once fixed, move them to fuzz/regressions/<target>/.
+FUZZ_TIME ?= 60
+FUZZ_TARGET ?= rust_api c_ffi
+FUZZ_ARGS ?=
+FUZZ_MAX_LEN ?= 128
+FUZZ_EXAMPLES := iban_validation_rs/data/IBAN Examples.txt
+FUZZ_HOST := $(shell rustc -vV 2>/dev/null | sed -n 's/^host: //p')
+FUZZ_CLANG ?= $(firstword $(wildcard /opt/homebrew/opt/llvm/bin/clang /usr/local/opt/llvm/bin/clang) clang)
+FUZZ_C_DIR := target/fuzz_c
+# Same instrumentation as cargo-fuzz, so libFuzzer sees coverage inside the Rust staticlib.
+FUZZ_C_RUSTFLAGS := -Zsanitizer=address -Cdebug-assertions -Coverflow-checks \
+	-Cpasses=sancov-module -Cllvm-args=-sanitizer-coverage-level=4 \
+	-Cllvm-args=-sanitizer-coverage-inline-8bit-counters \
+	-Cllvm-args=-sanitizer-coverage-pc-table -Cllvm-args=-sanitizer-coverage-trace-compares
+
+.PHONY: fuzz
+fuzz: fuzz_rust fuzz_c
+
+.PHONY: fuzz_seed
+fuzz_seed:
+	@for t in rust_api c_ffi c_harness; do \
+		mkdir -p fuzz/corpus/$$t fuzz/regressions/$$t; \
+		tail -n +2 "$(FUZZ_EXAMPLES)" | tr -d '\r' | while read -r iban; do \
+			[ -n "$$iban" ] && printf '%s' "$$iban" > fuzz/corpus/$$t/seed_$$iban; \
+		done; \
+	done
+
+.PHONY: fuzz_rust
+fuzz_rust: fuzz_seed
+	@for t in $(FUZZ_TARGET); do \
+		echo "== fuzzing $$t for $(FUZZ_TIME)s"; \
+		cargo +nightly fuzz run --debug-assertions $$t fuzz/corpus/$$t fuzz/regressions/$$t -- \
+			-max_total_time=$(FUZZ_TIME) -max_len=$(FUZZ_MAX_LEN) $(FUZZ_ARGS) || exit 1; \
+	done
+
+.PHONY: fuzz_c_build
+fuzz_c_build:
+	RUSTFLAGS="$(FUZZ_C_RUSTFLAGS)" cargo +nightly build -p iban_validation_c --release \
+		--target $(FUZZ_HOST) --target-dir $(FUZZ_C_DIR)
+	$(FUZZ_CLANG) -g -O1 -fsanitize=fuzzer,address -I $(C_WRAPPER_DIR)/include \
+		fuzz/c/fuzz_c_api.c $(FUZZ_C_DIR)/$(FUZZ_HOST)/release/lib$(C_WRAPPER_DIR).a \
+		-o $(FUZZ_C_DIR)/c_harness
+
+.PHONY: fuzz_c
+fuzz_c: fuzz_seed fuzz_c_build
+	@echo "== fuzzing c_harness for $(FUZZ_TIME)s"
+	mkdir -p fuzz/artifacts/c_harness
+	$(FUZZ_C_DIR)/c_harness fuzz/corpus/c_harness fuzz/regressions/c_harness \
+		-artifact_prefix=fuzz/artifacts/c_harness/ \
+		-max_total_time=$(FUZZ_TIME) -max_len=$(FUZZ_MAX_LEN) $(FUZZ_ARGS)
+
+# Stable, no fuzzing: replays seeds and past crashes (part of `make test`).
+.PHONY: fuzz_regress
+fuzz_regress:
+	cargo test -p iban_validation_rs-fuzz
+
+.PHONY: fuzz_cmin
+fuzz_cmin:
+	@for t in rust_api c_ffi; do cargo +nightly fuzz cmin $$t fuzz/corpus/$$t || exit 1; done
+
+.PHONY: fuzz_coverage
+fuzz_coverage:
+	@for t in $(FUZZ_TARGET); do cargo +nightly fuzz coverage $$t fuzz/corpus/$$t || exit 1; done
+
+# Gate for the all-platform release builds: tests and fuzzing must pass first.
+.PHONY: release_check
+release_check: test fuzz

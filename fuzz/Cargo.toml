@@ -7,13 +7,28 @@ publish = false
 [package.metadata]
 cargo-fuzz = true
 
+# Invariant checks shared by the fuzz targets and by tests/replay.rs, which
+# replays seeds and past crashes on the stable toolchain (`cargo test -p
+# iban_validation_rs-fuzz`). Run the fuzzers themselves with `make fuzz`.
+[lib]
+name = "iban_validation_rs_fuzz"
+path = "src/lib.rs"
+
 [dependencies]
-libfuzzer-sys = "0.4"
-iban_validation_rs = { path = "../iban_validation_rs" }
+libfuzzer-sys = "0.4.13"
+iban_validation_rs = { path = "../iban_validation_rs", features = ["non_registry"] }
+iban_validation_c = { path = "../iban_validation_c" }
 
 [[bin]]
-name = "fuzz_target_1"
-path = "fuzz_targets/fuzz_target_1.rs"
+name = "rust_api"
+path = "fuzz_targets/rust_api.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "c_ffi"
+path = "fuzz_targets/c_ffi.rs"
 test = false
 doc = false
 bench = false

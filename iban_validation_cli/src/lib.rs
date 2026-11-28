@@ -350,6 +350,31 @@ mod tests {
             };
             assert_eq!(args.format, Format::Csv);
         }
+        let Ok(Invocation::Run(args)) = run_args(&["--format", "text"]) else {
+            panic!("expected a run invocation");
+        };
+        assert_eq!(args.format, Format::Text);
+    }
+
+    #[test]
+    fn format_displays_as_its_flag_value() {
+        assert_eq!(Format::Text.to_string(), "text");
+        assert_eq!(Format::Csv.to_string(), "csv");
+    }
+
+    #[test]
+    fn output_errors_are_propagated() {
+        struct Broken;
+        impl Write for Broken {
+            fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
+                Err(std::io::Error::other("broken pipe"))
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Ok(())
+            }
+        }
+        let input = "DE44500105175407324931\n".as_bytes();
+        assert!(run(&Args::default(), input, &mut Broken).is_err());
     }
 
     #[test]
