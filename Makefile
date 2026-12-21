@@ -146,9 +146,16 @@ iban_validation_py_release:	clippy
 	$(call create_venv)
 	$(VENV_BIN)/maturin develop -m iban_validation_py/Cargo.toml --release
 
+# Polars loads whichever library it finds in the package folder, so remove modules left
+# by earlier builds (their file name differs between abi3 and per-version builds).
+define clean_polars_module
+	$(RMRF) iban_validation_polars/iban_validation_polars/*.so
+endef
+
 .PHONY: iban_validation_polars_release
 iban_validation_polars_release:	clippy
 	$(call create_venv)
+	$(call clean_polars_module)
 	$(VENV_BIN)/maturin develop -m iban_validation_polars/Cargo.toml --release 
 
 .PHONY: build_iban_validation_py_release
@@ -186,43 +193,24 @@ build_iban_validation_py_release:	release_check
 		)\
 	)
 
+# One abi3 wheel per platform, valid for every Python >= 3.10 (see the pyo3 features in
+# iban_validation_polars/Cargo.toml). iban_validation_py keeps one wheel per Python
+# version: abi3 makes its IbanValidation constructor measurably slower.
+POLARS_ABI3_PYTHON := 3.10
+POLARS_WHEEL = $(VENV_BIN)/maturin build -m iban_validation_polars/Cargo.toml --release --strip --out $(DIST_WHL_DIR)
+
 .PHONY: build_iban_validation_polars_release
 build_iban_validation_polars_release:	release_check
 ifeq ($(OS),Windows_NT)
 	powershell -Command "Remove-Item -Path iban_validation_polars\*.pyd -Force"
 endif
-	$(call create_venv)
+	$(call create_venv_py, $(POLARS_ABI3_PYTHON))
 	$(VENV_BIN)/maturin sdist -m iban_validation_polars/Cargo.toml --out $(DIST_WHL_DIR)
-	$(foreach target,$(MACOS_AA_TARGETS),\
-		$(foreach pyver,$(PYTHON_VERSIONS),\
-			$(call create_venv_py, $(pyver)) ;\
-			RUSTFLAGS="$(RUSTFLAGS_APPLE_M1)" $(VENV_BIN)/uv run --python $(pyver) python -m maturin build -m iban_validation_polars/Cargo.toml --release --strip --target $(target) --out $(DIST_WHL_DIR) ;\
-		)\
-	)
-	$(foreach target,$(MACOS_X8_TARGETS),\
-		$(foreach pyver,$(PYTHON_VERSIONS),\
-			$(call create_venv_py, $(pyver)) ;\
-			RUSTFLAGS="$(RUSTFLAGS_X86_64_V3)" $(VENV_BIN)/uv run --python $(pyver) python -m maturin build -m iban_validation_polars/Cargo.toml --release --strip --target $(target) --out $(DIST_WHL_DIR) ;\
-		)\
-	)
-	$(foreach target,$(LINUX_X8_TARGETS),\
-		$(foreach pyver,$(PYTHON_VERSIONS),\
-			$(call create_venv_py, $(pyver)) ;\
-			RUSTFLAGS="$(RUSTFLAGS_X86_64_V3)" $(VENV_BIN)/uv run --python $(pyver) python -m maturin build -m iban_validation_polars/Cargo.toml --release -i python$(pyver) --strip --target $(target) --manylinux 2014 --zig --out $(DIST_WHL_DIR) ;\
-		)\
-	)
-	$(foreach target,$(LINUX_AA_TARGETS),\
-		$(foreach pyver,$(PYTHON_VERSIONS),\
-			$(call create_venv_py, $(pyver)) ;\
-			$(VENV_BIN)/uv run --python $(pyver) python -m maturin build -m iban_validation_polars/Cargo.toml --release -i python$(pyver) --strip --target $(target) --manylinux 2014 --zig --out $(DIST_WHL_DIR) ;\
-		)\
-	)
-	$(foreach target,$(WINDOWS_TARGETS),\
-		$(foreach pyver,$(PYTHON_VERSIONS),\
-			$(call create_venv_py, $(pyver)) ;\
-			RUSTFLAGS="$(RUSTFLAGS_X86_64_V3)" $(VENV_BIN)/uv run --python $(pyver) python -m maturin build -m iban_validation_polars/Cargo.toml --release -i python$(pyver) --strip --target $(target) --out $(DIST_WHL_DIR) ;\
-		)\
-	)
+	RUSTFLAGS="$(RUSTFLAGS_APPLE_M1)" $(POLARS_WHEEL) --target $(MACOS_AA_TARGETS)
+	RUSTFLAGS="$(RUSTFLAGS_X86_64_V3)" $(POLARS_WHEEL) --target $(MACOS_X8_TARGETS)
+	RUSTFLAGS="$(RUSTFLAGS_X86_64_V3)" $(POLARS_WHEEL) -i python$(POLARS_ABI3_PYTHON) --target $(LINUX_X8_TARGETS) --manylinux 2014 --zig
+	$(POLARS_WHEEL) -i python$(POLARS_ABI3_PYTHON) --target $(LINUX_AA_TARGETS) --manylinux 2014 --zig
+	RUSTFLAGS="$(RUSTFLAGS_X86_64_V3)" $(POLARS_WHEEL) -i python$(POLARS_ABI3_PYTHON) --target $(WINDOWS_TARGETS)
 
 .PHONY: publish_iban_validation_rs
 publish_iban_validation_rs: release_check
@@ -239,6 +227,7 @@ test:	clippy iban_validation_preprocess iban_validation_wasm
 	RUSTFLAGS="$(RUSTFLAGS_NATIVE)" cargo test -p iban_validation_cli
 	cargo test -p iban_validation_rs-fuzz
 	$(call create_venv)
+	$(call clean_polars_module)
 	RUSTFLAGS="$(RUSTFLAGS_NATIVE)"  $(VENV_BIN)/maturin develop -m iban_validation_polars/Cargo.toml
 	RUSTFLAGS="$(RUSTFLAGS_NATIVE)"  $(VENV_BIN)/maturin develop -m iban_validation_py/Cargo.toml
 	$(VENV_BIN)/pytest --ignore=iban_validation_bench_py

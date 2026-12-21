@@ -75,10 +75,17 @@ def pypi_versions(minimum: str, include_pre: bool) -> list[str]:
     return sorted(chosen, key=lambda v: (parse_version(v), v), reverse=True)
 
 
+# The abi3 wheel is tagged cp310 but runs on any later Python. Recent polars releases
+# no longer support 3.10, so test on a version that all the tested polars support.
+ABI3_TEST_PYTHON = "3.12"
+
+
 def find_wheel(wheel_dir: Path) -> tuple[Path, str]:
     wheels = sorted(wheel_dir.glob("iban_validation_polars-*.whl"))
     if len(wheels) != 1:
         sys.exit(f"Expected exactly one plugin wheel in {wheel_dir}, found {len(wheels)}")
+    if "-abi3-" in wheels[0].name:
+        return wheels[0].resolve(), ABI3_TEST_PYTHON
     m = re.search(r"-cp(\d)(\d+)-", wheels[0].name)
     if not m:
         sys.exit(f"Cannot read the Python version from {wheels[0].name}")
