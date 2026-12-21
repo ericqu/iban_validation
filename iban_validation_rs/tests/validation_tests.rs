@@ -772,11 +772,13 @@ fn all_registry_examples_validate() {
     }
 }
 
-/// Territories sharing the French (FR) or British (GB) IBAN structure. Each IBAN
-/// reuses the FR / GB registry example BBAN with check digits computed for the
+/// Territories sharing the Finnish (FI), French (FR) or British (GB) IBAN structure.
+/// Each IBAN reuses the FI / FR / GB registry example BBAN with check digits computed for the
 /// territory's own country code.
 const TERRITORY_EXAMPLES: &[(&str, &str, &str)] = &[
     // (iban, bank_id, branch_id or "" when none)
+    ("AX2112345600000785", "123", ""),
+    ("GP1120041010050500013M02606", "20041", ""),
     ("MQ5120041010050500013M02606", "20041", ""),
     ("GF4120041010050500013M02606", "20041", ""),
     ("RE4220041010050500013M02606", "20041", ""),
@@ -794,7 +796,7 @@ const TERRITORY_EXAMPLES: &[(&str, &str, &str)] = &[
 ];
 
 #[test]
-fn territories_with_fr_and_gb_structure_validate() {
+fn territories_validate_with_parent_country_structure() {
     for (s, bank, branch) in TERRITORY_EXAMPLES {
         assert!(validate_iban_str(s).unwrap(), "{s} should be valid");
         let iban = Iban::new(s).unwrap();

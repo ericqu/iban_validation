@@ -1,3 +1,5 @@
+import re
+
 import polars as pl
 
 pl.Config.set_tbl_cols(15)
@@ -31,54 +33,52 @@ def pre_process_filename(inputfile, output_source_file):
         f.write(filename)
 
 
+TERRITORIES_ROW = "Country code includes other countries/territories"
+
+
+def parse_territories(cell: str) -> list[str]:
+    """Country codes listed in one cell of the registry's TERRITORIES_ROW, e.g.
+    'GF, MF (French part), PM' -> ['GF', 'MF', 'PM']. 'N/A' means none."""
+    if cell is None or cell.strip() in ("", "N/A"):
+        return []
+    codes = []
+    for item in cell.split(","):
+        m = re.fullmatch(r"([A-Z]{2})(?:\s*\([^)]*\))?", item.strip())
+        # Fail rather than silently drop a territory if the registry wording changes.
+        if m is None:
+            raise ValueError(f"Unexpected entry {item!r} in '{TERRITORIES_ROW}': {cell!r}")
+        codes.append(m.group(1))
+    return codes
+
+
+def get_territory_mapping(df: pl.DataFrame) -> pl.DataFrame:
+    """Map each country that has territories to itself and to every territory the
+    registry lists for it: those codes share the country's IBAN structure."""
+    prefix_col = "IBAN prefix country code (ISO 3166)"
+    prefixes = df[prefix_col].to_list()
+    pairs = []
+    for country, cell in zip(prefixes, df[TERRITORIES_ROW].to_list()):
+        territories = parse_territories(cell)
+        if territories:
+            pairs += [(country, code) for code in [country, *territories]]
+
+    new_codes = [code for _, code in pairs]
+    clashes = [c for o, c in pairs if c != o and c in prefixes]
+    if clashes or len(new_codes) != len(set(new_codes)):
+        raise ValueError(f"Territory codes defined more than once: {sorted(new_codes)}")
+
+    return pl.DataFrame(
+        pairs, schema=["original_code", "new_code"], orient="row"
+    )
+
+
 def get_df_from_input(inputfile):
     df = pl.scan_csv(inputfile, separator="\t", quote_char='"', n_rows=25)
 
     header = df.select(df.collect_schema().names()[0]).collect().to_series().to_list()
     df = df.collect().transpose(include_header=False, column_names=header).slice(1)
 
-    territory_mapping = pl.DataFrame(
-        {
-            "original_code": [
-                "FR",
-                "FR",
-                "FR",
-                "FR",
-                "FR",
-                "FR",
-                "FR",
-                "FR",
-                "FR",
-                "FR",
-                "FR",
-                "FR",
-                "FR",
-                "GB",
-                "GB",
-                "GB",
-                "GB",
-            ],
-            "new_code": [
-                "FR",
-                "GP",
-                "MQ",
-                "GF",
-                "RE",
-                "YT",
-                "NC",
-                "PF",
-                "PM",
-                "TF",
-                "WF",
-                "BL",
-                "MF",
-                "GB",
-                "IM",
-                "JE",
-                "GG",
-            ],
-        }
-    )
+    territory_mapping = get_territory_mapping(df)
 
     pre_df = (
         df.with_columns(
