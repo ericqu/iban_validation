@@ -47,6 +47,39 @@ fn process_ibans(inputs: &[Series], kwargs: ProcessKwargs) -> PolarsResult<Serie
     Ok(out.into_series())
 }
 
+/// The fields of the struct returned by `process_ibans_struct`.
+const STRUCT_FIELDS: [&str; 3] = ["valid_iban", "bank_id", "branch_id"];
+
+fn struct_output(fields: &[Field]) -> PolarsResult<Field> {
+    let input = string_output(fields)?;
+    let fields = STRUCT_FIELDS.map(|name| Field::new(name.into(), DataType::String));
+    Ok(Field::new(
+        input.name().clone(),
+        DataType::Struct(fields.to_vec()),
+    ))
+}
+
+/// Same as `process_ibans`, with the three values in the fields of a struct: nothing to
+/// join here, nor to split afterwards.
+#[polars_expr(output_type_func=struct_output)]
+fn process_ibans_struct(inputs: &[Series], kwargs: ProcessKwargs) -> PolarsResult<Series> {
+    let set: CountrySet = kwargs.allow_non_registry.into();
+    let ca = inputs[0].str()?;
+
+    let [mut ibans, mut bank_ids, mut branch_ids] =
+        STRUCT_FIELDS.map(|name| StringChunkedBuilder::new(name.into(), ca.len()));
+    for value in ca.iter() {
+        let iban = value.and_then(|value| Iban::new_with(value, set).ok());
+        ibans.append_option(iban.as_ref().map(|iban| iban.get_iban()));
+        bank_ids.append_option(iban.as_ref().and_then(|iban| iban.iban_bank_id));
+        branch_ids.append_option(iban.as_ref().and_then(|iban| iban.iban_branch_id));
+    }
+
+    let columns = [ibans, bank_ids, branch_ids].map(|column| column.finish().into_series());
+    let out = StructChunked::from_series(ca.name().clone(), ca.len(), columns.iter())?;
+    Ok(out.into_series())
+}
+
 /// Classifies each IBAN as "registry", "non_registry", or "invalid", regardless of
 /// caller-side `allow_non_registry` choice for `process_ibans` - this lets pipelines
 /// filter/group on the country set in pure Polars.

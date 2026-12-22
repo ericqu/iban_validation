@@ -22,4 +22,6 @@ pyo3 = {version = "0.29.2" ,  features = ["extension-module", "generate-import-l
 pyo3-polars = {version = "0.28.0" ,  features = ["derive"] }
 serde = {version = "1" ,  features = ["derive"] }
 polars = {version = "0.55.2" , features=[], default-features = false}
+# Only to enable the struct type: the same feature on `polars` also compiles its lazy engine.
+polars-core = {version = "0.55.2" , features=["dtype-struct"], default-features = false}
 

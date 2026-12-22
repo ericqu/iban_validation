@@ -1,7 +1,7 @@
 import polars as pl
 import pytest
 from polars.testing import assert_frame_equal
-from iban_validation_polars import process_ibans, country_status
+from iban_validation_polars import process_ibans, process_ibans_struct, country_status
 
 
 def test_plugin():
@@ -105,7 +105,7 @@ def test_ipl_enrich_df_polars(csvfile="iban_validation_bench_py/data/test_file.c
     print(df)
 
 
-@pytest.mark.parametrize("expression", [process_ibans, country_status])
+@pytest.mark.parametrize("expression", [process_ibans, process_ibans_struct, country_status])
 @pytest.mark.parametrize(
     "dtype",
     [
@@ -133,7 +133,79 @@ def test_unsupported_column_type_raises(expression, dtype):
 
     # Only the column given to the plugin matters.
     res = df.with_columns(iban=pl.lit(iban)).select(expression("iban"))
-    assert res.item() != ""
+    assert res.item() not in ("", None)
+
+
+STRUCT = pl.Struct({"valid_iban": pl.String, "bank_id": pl.String, "branch_id": pl.String})
+
+
+def test_struct():
+    df = pl.DataFrame(
+        {
+            "ibans": [
+                "CY17002001280000001200527600",
+                "AT611904300234573201",  # no branch
+                "AO49012345678901234567890",  # non-registry, no bank nor branch
+                "Test to fail",
+                "",
+                None,
+            ]
+        }
+    )
+    ao = df["ibans"][2]
+    for allowed, expected in ((False, None), (True, ao)):
+        expr = process_ibans_struct("ibans", allow_non_registry=allowed)
+        assert df.lazy().select(expr).collect_schema() == {"ibans": STRUCT}
+        assert_frame_equal(
+            df.select(expr).unnest("ibans"),
+            pl.DataFrame(
+                {
+                    "valid_iban": [df["ibans"][0], df["ibans"][1], expected, None, None, None],
+                    "bank_id": ["002", "19043", None, None, None, None],
+                    "branch_id": ["00128", None, None, None, None, None],
+                }
+            ),
+        )
+
+
+def test_struct_on_empty_and_all_null_columns():
+    for values in ([], [None, None]):
+        df = pl.DataFrame({"ibans": values}, schema={"ibans": pl.String})
+        res = df.select(process_ibans_struct("ibans"))
+        assert res.schema == {"ibans": STRUCT}
+        assert res.unnest("ibans").rows() == [(None, None, None)] * len(values)
+
+
+@pytest.mark.parametrize("engine", ["in-memory", "streaming"])
+def test_struct_agrees_with_string(engine, csvfile="iban_validation_bench_py/data/test_file.csv"):
+    """Same content as splitting `process_ibans`, where a missing value is an empty string."""
+    col = pl.col("IBAN Examples")
+    # One row in 7 is made invalid, one in 11 null.
+    ibans = (
+        pl.scan_csv(csvfile)
+        .with_row_index()
+        .select(
+            ibans=pl.when(pl.col("index") % 11 == 0)
+            .then(None)
+            .when(pl.col("index") % 7 == 0)
+            .then(col + "0")
+            .otherwise(col)
+        )
+    )
+    split = (
+        process_ibans("ibans")
+        .str.split_exact(",", 2)
+        .struct.rename_fields(["valid_iban", "bank_id", "branch_id"])
+    )
+    res = ibans.select(process_ibans_struct("ibans")).unnest("ibans").collect(engine=engine)
+    expected = (
+        ibans.select(ibans=split)
+        .unnest("ibans")
+        .with_columns(pl.all().replace("", None))
+        .collect(engine=engine)
+    )
+    assert_frame_equal(res, expected)
+    assert 0 < res["valid_iban"].null_count() < res.height
 
 
 def test_categorical_works_once_cast():

@@ -10,7 +10,8 @@ def process_ibans(expr: IntoExpr, *, allow_non_registry: bool = False) -> pl.Exp
     """validates IBANs and returns a String "iban,bank_id,branch_id" for each row
 
     An identifier the country does not define is left empty. An invalid IBAN gives an
-    empty string, and a null stays null. Use `.str.split_exact(",", 2)` to get a struct.
+    empty string, and a null stays null. To get three columns, `process_ibans_struct` is
+    faster than splitting this string.
 
     expr: must be a pl.String column; cast Categorical or Enum columns first.
 
@@ -20,6 +21,24 @@ def process_ibans(expr: IntoExpr, *, allow_non_registry: bool = False) -> pl.Exp
     return register_plugin_function(
         plugin_path=PLUGIN_PATH,
         function_name="process_ibans",
+        args=expr,
+        kwargs={"allow_non_registry": allow_non_registry},
+        is_elementwise=True,
+    )
+
+
+def process_ibans_struct(expr: IntoExpr, *, allow_non_registry: bool = False) -> pl.Expr:
+    """validates IBANs and returns a struct with the String fields valid_iban, bank_id, branch_id
+
+    An identifier the country does not define is null. An invalid or null IBAN gives
+    three nulls. Use `.unnest()` on the dataframe to get three columns.
+
+    expr: must be a pl.String column; cast Categorical or Enum columns first.
+
+    allow_non_registry: see `process_ibans`."""
+    return register_plugin_function(
+        plugin_path=PLUGIN_PATH,
+        function_name="process_ibans_struct",
         args=expr,
         kwargs={"allow_non_registry": allow_non_registry},
         is_elementwise=True,
