@@ -8,8 +8,9 @@ license = "MIT"
 repository = "https://github.com/ericqu/iban_validation"
 description = "Benchmark iban_validation_rs against similar libraries"
 
+# The code of this repository, not the version published on crates.io.
 [dependencies]
-iban_validation_rs = "0.1"
+iban_validation_rs = { path = "../iban_validation_rs" }
 
 # Only the benchmarks (benches/) use the libraries compared against.
 [dev-dependencies]

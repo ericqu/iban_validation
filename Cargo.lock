@@ -996,7 +996,7 @@ dependencies = [
  "iban-check",
  "iban_parser",
  "iban_validate",
- "iban_validation_rs 0.1.31",
+ "iban_validation_rs",
  "schwifty",
  "use-iban",
 ]
@@ -1005,14 +1005,14 @@ dependencies = [
 name = "iban_validation_c"
 version = "0.1.32"
 dependencies = [
- "iban_validation_rs 0.1.32",
+ "iban_validation_rs",
 ]
 
 [[package]]
 name = "iban_validation_cli"
 version = "0.1.32"
 dependencies = [
- "iban_validation_rs 0.1.32",
+ "iban_validation_rs",
  "proptest",
 ]
 
@@ -1020,7 +1020,7 @@ dependencies = [
 name = "iban_validation_polars"
 version = "0.1.32"
 dependencies = [
- "iban_validation_rs 0.1.32",
+ "iban_validation_rs",
  "polars",
  "pyo3",
  "pyo3-polars",
@@ -1031,15 +1031,9 @@ dependencies = [
 name = "iban_validation_py"
 version = "0.1.32"
 dependencies = [
- "iban_validation_rs 0.1.32",
+ "iban_validation_rs",
  "pyo3",
 ]
-
-[[package]]
-name = "iban_validation_rs"
-version = "0.1.31"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c70434378cf8051b06a28ed048b55bd1d72045b975320dca09b68b2cdad70902"
 
 [[package]]
 name = "iban_validation_rs"
@@ -1055,7 +1049,7 @@ name = "iban_validation_rs-fuzz"
 version = "0.1.32"
 dependencies = [
  "iban_validation_c",
- "iban_validation_rs 0.1.32",
+ "iban_validation_rs",
  "libfuzzer-sys",
 ]
 
@@ -1063,7 +1057,7 @@ dependencies = [
 name = "iban_validation_wasm"
 version = "0.1.32"
 dependencies = [
- "iban_validation_rs 0.1.32",
+ "iban_validation_rs",
  "wasm-bindgen",
 ]
 

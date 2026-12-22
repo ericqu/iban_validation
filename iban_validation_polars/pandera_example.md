@@ -13,7 +13,7 @@ Two variants below:
 
 - **Polars** (recommended): uses the `iban_validation_polars` plugin, fully
   vectorized and multi-threaded — suitable for millions of rows.
-- **pandas**: uses `iban_validation_py` element-wise. Simple, but roughly 60x
+- **pandas**: uses `iban_validation_py` element-wise. Simple, but roughly 40x
   slower than the Polars plugin on large data (see the
   [benchmarks](https://github.com/ericqu/iban_validation/blob/main/iban_validation_bench_py/README.md)).
 

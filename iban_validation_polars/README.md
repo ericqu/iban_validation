@@ -53,7 +53,7 @@ iban_validation_polars 0.1.32 works with Python polars 1.25.0 to 2.2.0 (tested: 
 <!-- polars-compat:end -->
 
 ## Performance Benchmarks
-This polars plugin was the principal objective of this library; the benchmarks [here](../iban_validation_bench_py/README.md) highlight how much faster it is to use the plugin than to call the Python library with `map_elements` (about 60 times faster).
+This polars plugin was the principal objective of this library; the benchmarks [here](../iban_validation_bench_py/README.md) highlight how much faster it is to use the plugin than to call the Python library with `map_elements` (about 40 times faster).
 
 ## API Reference
 `process_ibans(expr, *, allow_non_registry=False) -> pl.Expr`

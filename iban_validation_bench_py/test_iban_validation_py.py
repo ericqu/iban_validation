@@ -213,7 +213,9 @@ def test_ivp_polars(benchmark):
 
 @pytest.mark.benchmark(group="polars")
 def test_ipl_polars(benchmark):
-    benchmark(ipl_enrich_df_polars)
+    # Fixed rounds: the number is otherwise derived from the first call, which is much
+    # slower when the plugin was just built, leaving only 5 rounds of a few ms.
+    benchmark.pedantic(ipl_enrich_df_polars, rounds=100, warmup_rounds=5)
 
 
 @pytest.mark.benchmark(group="single", warmup=True)
