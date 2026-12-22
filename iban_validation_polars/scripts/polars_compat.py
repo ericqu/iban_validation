@@ -28,7 +28,6 @@ from pathlib import Path
 
 PLUGIN_DIR = Path("iban_validation_polars")
 TESTS_DIR = PLUGIN_DIR / "tests"
-TEST_DATA = Path("iban_validation_bench_py/data/test_file.csv")
 START, END = "<!-- polars-compat:start -->", "<!-- polars-compat:end -->"
 
 
@@ -150,8 +149,6 @@ def main() -> None:
 
     if not TESTS_DIR.is_dir():
         sys.exit("Run this from the repository root.")
-    if not TEST_DATA.exists():
-        sys.exit(f"{TEST_DATA} is missing (needed by the streaming test); generate it first.")
 
     wheel, python = find_wheel(args.wheel_dir)
     minimum = declared_minimum()

@@ -1,7 +1,19 @@
+from pathlib import Path
+
 import polars as pl
 import pytest
 from polars.testing import assert_frame_equal
 from iban_validation_polars import process_ibans, process_ibans_struct, country_status
+
+EXAMPLES = Path(__file__).parents[2] / "iban_validation_rs" / "data" / "IBAN Examples.txt"
+
+
+@pytest.fixture(scope="module")
+def csvfile(tmp_path_factory):
+    """100,000 valid IBANs, so that polars splits the column into several pieces."""
+    path = tmp_path_factory.mktemp("data") / "test_file.csv"
+    pl.read_csv(EXAMPLES).sample(100_000, with_replacement=True, seed=1).write_csv(path)
+    return path
 
 
 def test_plugin():
@@ -90,7 +102,7 @@ def test_country_status_classification():
     assert res["status"].to_list() == ["registry", "non_registry", "invalid"]
 
 
-def test_ipl_enrich_df_polars(csvfile="iban_validation_bench_py/data/test_file.csv"):
+def test_ipl_enrich_df_polars(csvfile):
     df = (
         pl.scan_csv(csvfile)
         .with_columns(
@@ -102,7 +114,8 @@ def test_ipl_enrich_df_polars(csvfile="iban_validation_bench_py/data/test_file.c
         .collect(engine="streaming")
     )
 
-    print(df)
+    assert df.height == 100_000
+    assert df["valid_ibans"].to_list() == df["IBAN Examples"].to_list()
 
 
 @pytest.mark.parametrize("expression", [process_ibans, process_ibans_struct, country_status])
@@ -177,7 +190,7 @@ def test_struct_on_empty_and_all_null_columns():
 
 
 @pytest.mark.parametrize("engine", ["in-memory", "streaming"])
-def test_struct_agrees_with_string(engine, csvfile="iban_validation_bench_py/data/test_file.csv"):
+def test_struct_agrees_with_string(engine, csvfile):
     """Same content as splitting `process_ibans`, where a missing value is an empty string."""
     col = pl.col("IBAN Examples")
     # One row in 7 is made invalid, one in 11 null.

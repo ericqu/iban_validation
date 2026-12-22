@@ -189,6 +189,34 @@ def test_forbidden_checksum_error_code():
         )
 
 
+def test_error_codes():
+    m = iban_validation_py
+    # `TooShort` is missing because it is never returned.
+    cases = [
+        (VALID_IBAN, m.ERROR_VALID, 0),
+        ("", m.ERROR_MISSING_COUNTRY, 2),
+        ("ZZ47212110090000000235698741", m.ERROR_INVALID_COUNTRY, 3),
+        ("ALX7212110090000000235698741", m.ERROR_STRUCTURE_INCORRECT, 4),
+        ("AL4721211009000000023569874", m.ERROR_INVALID_SIZE, 5),
+        (INVALID_IBAN, m.ERROR_MODULO_INCORRECT, 6),
+        ("AL00212110090000000235698741", m.ERROR_INVALID_CHECKSUM, 7),
+    ]
+    for iban, constant, value in cases:
+        assert constant == value
+        assert m.validate_iban_error_code(iban) == value, iban
+        assert m.validate_iban_with_error(iban)[0] is (value == 0), iban
+
+        spaced = " ".join(iban[i : i + 4] for i in range(0, len(iban), 4))
+        # Documented difference: the print functions report "" as a wrong size.
+        expected = value if iban else m.ERROR_INVALID_SIZE
+        assert m.validate_print_iban_error_code(spaced) == expected, spaced
+    assert m.validate_iban_with_error(VALID_IBAN) == (True, "")
+
+
+def test_iban_source_file():
+    assert iban_validation_py.iban_source_file().startswith("iban_registry")
+
+
 def test_type_stub_covers_public_api():
     """The .pyi is maintained by hand: fail loudly when it drifts from the module."""
     import ast
@@ -228,3 +256,5 @@ test_non_registry_country_set_membership()
 test_is_non_registry_getter_for_registry_country()
 test_type_stub_covers_public_api()
 test_forbidden_checksum_error_code()
+test_error_codes()
+test_iban_source_file()

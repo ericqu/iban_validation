@@ -1543,6 +1543,16 @@ mod tests {
     }
 
     #[test]
+    fn test_invalid_utf8_in_the_c_string_functions() {
+        let iban = c"DE\xFF".as_ptr();
+        assert_eq!(
+            unsafe { iban_validate(iban) },
+            IbanErrorCode::StructureIncorrectForCountry as c_int
+        );
+        assert!(unsafe { iban_new(iban) }.is_null());
+    }
+
+    #[test]
     fn test_boundary_lengths() {
         // Test minimum and maximum plausible IBAN lengths
         let test_cases = [
@@ -1993,5 +2003,10 @@ mod tests {
         assert!(!unsafe { iban_country_is_non_registry(de.as_ptr()) });
 
         assert!(!unsafe { iban_country_is_non_registry(ptr::null()) });
+
+        // Shorter than a country code
+        for short in [c"", c"A"] {
+            assert!(!unsafe { iban_country_is_non_registry(short.as_ptr()) });
+        }
     }
 }

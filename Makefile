@@ -259,17 +259,33 @@ polars_compat:
 		--readme iban_validation_polars/README.md \
 		$(if $(POLARS_VERSIONS),--versions $(POLARS_VERSIONS)) $(if $(POLARS_PRE),--pre)
 
+# Rust, C, CLI, Python and Polars suites merged into target/llvm-cov/html (needs a recent
+# cargo-llvm-cov, 0.9 or later). Everything is built and installed under $(COV_DIR), so that
+# no instrumented module ends up in $(VENV_DIR) or in the package folders.
+# Code linked into several test binaries can be under-counted in the merged report, and the
+# `const fn` that build the lookup tables of iban_validation_rs always show as missed: they
+# only run at compile time.
+COV_DIR := $(CURDIR)/target/coverage
+COV_BIN := $(COV_DIR)/venv/$(notdir $(VENV_BIN))
+COV_WHEEL = $(COV_BIN)/maturin build --locked -i $(COV_BIN)/python --out $(COV_DIR)/whl
+
 .PHONY: coverage
-# All suites merged into target/llvm-cov/html (needs cargo-llvm-cov >= 0.9 with current cargo).
-# Code linked into several test binaries can be under-counted in the merged report.
 coverage:
-	cargo llvm-cov clean --workspace
-	cargo llvm-cov --no-report -p iban_validation_rs
-	cargo llvm-cov --no-report -p iban_validation_rs --features non_registry
-	cargo llvm-cov --no-report -p iban_validation_c
-	cargo llvm-cov --no-report -p iban_validation_cli
-	cargo llvm-cov --no-report -p iban_validation_rs-fuzz
-	cargo llvm-cov report --html
+	$(RMRF) $(COV_DIR)/venv $(COV_DIR)/whl
+	uv venv $(COV_DIR)/venv
+	uv pip install --python $(COV_BIN)/python --no-build -r requirements-python.txt
+	set -e; export CARGO_TARGET_DIR="$(COV_DIR)/target"; eval "$$(cargo llvm-cov show-env --sh)"; \
+	cargo llvm-cov clean --workspace; \
+	cargo test --locked -p iban_validation_rs; \
+	cargo test --locked -p iban_validation_rs --features non_registry; \
+	cargo test --locked -p iban_validation_c; \
+	cargo test --locked -p iban_validation_cli; \
+	cargo test --locked -p iban_validation_rs-fuzz; \
+	$(COV_WHEEL) -m iban_validation_py/Cargo.toml; \
+	$(COV_WHEEL) -m iban_validation_polars/Cargo.toml; \
+	uv pip install --python $(COV_BIN)/python --no-deps $(COV_DIR)/whl/*.whl; \
+	$(COV_BIN)/pytest --ignore=iban_validation_bench_py; \
+	cargo llvm-cov report --html --output-dir target/llvm-cov; \
 	cargo llvm-cov report --summary-only --show-missing-lines
 
 # The only target that changes dependency versions: run it on purpose, then test and

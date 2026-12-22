@@ -225,6 +225,8 @@ Unit and property tests (`proptest`) run with `make test`. The Rust library and 
 also fuzzed with libFuzzer and AddressSanitizer by `make fuzz` (nightly, see
 [fuzz/README.md](fuzz/README.md)). Past crashes are kept in `fuzz/regressions/` and replayed by
 `make test`. The all-platform release builds first run `make release_check` (tests + fuzzing).
+`make coverage` measures the Rust, C, CLI, Python and Polars tests together (needs `cargo-llvm-cov`)
+and writes the report to `target/llvm-cov/html`.
 
 ## Credits
 Some of the Makefile were inspired by the makefiles on the [Polars project](https://github.com/pola-rs/polars).
