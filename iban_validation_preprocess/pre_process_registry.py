@@ -216,7 +216,7 @@ def get_non_registry_df_from_input(inputfile):
 
 
 def generate_iban_fields_array(rows, array_name: str) -> tuple[str, list[str]]:
-    """Build the `pub const {array_name}: [IbanFields; N] = [...]` literal plus
+    """Build the `pub static {array_name}: [IbanFields; N] = [...]` literal plus
     a compile-time length assertion per row."""
     entries = []
     assertions = []
@@ -249,7 +249,7 @@ def generate_iban_fields_array(rows, array_name: str) -> tuple[str, list[str]]:
             chr(ctry_cd[0]) + chr(ctry_cd[1]) if isinstance(ctry_cd, list) else "??"
         )
         assertions.append(
-            f"""let _ = [(); ({iban_len} >= 4) as usize - 1]; // {country_str}"""
+            f"assert!({array_name}[{len(entries)}].bban_structure.len() + 4 == {iban_len}); // {country_str}"
         )
 
         entries.append(
@@ -259,7 +259,7 @@ def generate_iban_fields_array(rows, array_name: str) -> tuple[str, list[str]]:
         bank_id_pos_e: {},
         branch_id_pos_s: {},
         branch_id_pos_e: {},
-        iban_struct_validators: &{}
+        bban_structure: &{},
     }},""".format(
                 ctry_cd[0],
                 ctry_cd[1],
@@ -269,67 +269,27 @@ def generate_iban_fields_array(rows, array_name: str) -> tuple[str, list[str]]:
                 bank_id_pos_e,
                 branch_id_pos_s,
                 branch_id_pos_e,
-                generate_from_struct_to_validator(iban_struct),
+                generate_bban_structure(iban_struct),
             )
         )
 
-    array_code = "pub const {}: [IbanFields; {}] = [\n".format(array_name, len(entries))
+    array_code = "pub static {}: [IbanFields; {}] = [\n".format(array_name, len(entries))
     array_code += "\n".join(entries)
     array_code += "\n];\n"
     return array_code, assertions
 
 
-def generate_lookup_arms(rows, array_name: str) -> str:
-    """Build the `[cc0, cc1] => Some(&{array_name}[i]), // CC` match arms."""
-    arms = []
-    for counter, row in enumerate(rows):
-        ctry_cd = row["ctry_cd"]
-        country_str = (
-            chr(ctry_cd[0]) + chr(ctry_cd[1]) if isinstance(ctry_cd, list) else "??"
-        )
-        arms.append(
-            "      [{}, {}] => Some(&{}[{}]), // {}".format(
-                ctry_cd[0], ctry_cd[1], array_name, counter, country_str
-            )
-        )
-    return "\n".join(arms) + "\n"
+def generate_bban_structure(iban_struct: str) -> str:
+    """Rust array of the character class (N, A or C) of each BBAN position.
 
-
-def generate_literal_validators() -> str:
-    """Generate all literal_XX functions for A-Z"""
-    functions = []
-
-    for ascii_val in range(65, 91):  # A-Z
-        char = chr(ascii_val).lower()
-        func = f"""#[inline]
-fn literal_{char}(c: u8) -> Result<usize, ValidationLetterError> {{
-    if c == {ascii_val} {{ // '{char.upper()}'
-        Ok((c - 55) as usize)
-    }} else {{
-        Err(ValidationLetterError::NotPartOfRequiredSet)
-    }}
-}}"""
-        functions.append(func)
-
-    return "\n\n".join(functions)
-
-
-def generate_from_struct_to_validator(iban_struct: str) -> str:
-    """ "Given an iban_gives a validator code"""
-    rust_code = "["
-    for idx, c in enumerate(iban_struct):
-        if c.islower():
-            if c == "n":
-                rust_code += "\n\t\t\tsimple_contains_n,"
-            elif c == "c":
-                rust_code += "\n\t\t\tsimple_contains_c,"
-            elif c == "a":
-                rust_code += "\n\t\t\tsimple_contains_a,"
-        else:
-            rust_code += "\n\t\t\tliteral_{},".format(c.lower())
-
-    rust_code += "\n\t\t],"
-    return rust_code
+    iban_struct is the expanded structure with the country code and check digits moved
+    to the end, e.g. "nnnnnnnnnnnnnnnnnnDEnn"; those last 4 are the same for every
+    country and handled by the library."""
+    bban = iban_struct[:-4]
+    unknown = set(bban) - set("nac")
+    if unknown:
+        raise ValueError(f"Unexpected character classes {unknown} in {iban_struct!r}")
+    return "[" + ", ".join(bban.upper()) + "]"
 
 
 def pre_process_to_rust(inputfile, output_rust_codegen, non_registry_inputfile=None):
@@ -352,8 +312,8 @@ def pre_process_to_rust(inputfile, output_rust_codegen, non_registry_inputfile=N
             )
 
     rs_code = """// Auto-generated from iban_validation_preprocess/pre_process_registry.py, do not edit manually
-use crate::{{IbanFields, ValidationLetterError}};
-use crate::{{simple_contains_a, simple_contains_c, simple_contains_n}};
+use crate::CharClass::{{A, C, N}};
+use crate::IbanFields;
 
 pub const IBAN_MIN_LEN: u8 = {};
 pub const IBAN_MAX_LEN: u8 = {};
@@ -367,44 +327,7 @@ pub const IBAN_MAX_LEN: u8 = {};
     rs_code += official_array
 
     rs_code += """
-pub fn get_iban_fields(cc: [u8; 2]) -> Option<&'static IbanFields> {
-    match cc {
-"""
-    rs_code += generate_lookup_arms(official_rows, "IBAN_DEFINITIONS")
-    rs_code += """     _ => None,
-    }
-}
-
-/// Look up a country's `IbanFields` across the given [`crate::CountrySet`]: the
-/// official registry first, falling back to the opt-in non-registry table when
-/// `set` is [`crate::CountrySet::WithNonRegistry`] (a no-op when the `non_registry`
-/// feature is not compiled in).
-pub fn get_iban_fields_with(cc: [u8; 2], set: crate::CountrySet) -> Option<&'static IbanFields> {
-    get_iban_fields(cc).or_else(|| match set {
-        crate::CountrySet::Registry => None,
-        crate::CountrySet::WithNonRegistry => get_non_registry_fields(cc),
-    })
-}
-
-/// Whether `cc` identifies one of the opt-in, non-registry countries (always
-/// `false` when the `non_registry` feature is not compiled in).
-pub fn is_non_registry_country(cc: [u8; 2]) -> bool {
-    get_non_registry_fields(cc).is_some()
-}
-
-"""
-
-    has_non_registry = non_registry_df is not None and len(non_registry_df) > 0
-    if not has_non_registry:
-        rs_code += """fn get_non_registry_fields(_cc: [u8; 2]) -> Option<&'static IbanFields> {
-    None
-}
-
-"""
-
-    rs_code += generate_literal_validators()
-    rs_code += """
-// Compile-time invariants
+// Compile-time check: each structure has the length given by the registry.
 const _: () = {
 """
     rs_code += "\n".join(official_assertions)
@@ -412,25 +335,20 @@ const _: () = {
 };
 """
 
-    if has_non_registry:
-        non_registry_rows = list(non_registry_df.iter_rows(named=True))
-        non_registry_array, non_registry_assertions = generate_iban_fields_array(
-            non_registry_rows, "NON_REGISTRY_IBAN_DEFINITIONS"
-        )
-
-        countries_entries = ",\n    ".join(
-            '*b"{}{}"'.format(chr(row["ctry_cd"][0]), chr(row["ctry_cd"][1]))
-            for row in non_registry_rows
-        )
-
-        rs_code += """
-#[cfg(not(feature = "non_registry"))]
-fn get_non_registry_fields(_cc: [u8; 2]) -> Option<&'static IbanFields> {{
-    None
-}}
-
+    # Always generated, possibly empty, so the library code does not depend on it.
+    non_registry_rows = (
+        list(non_registry_df.iter_rows(named=True)) if non_registry_df is not None else []
+    )
+    non_registry_array, non_registry_assertions = generate_iban_fields_array(
+        non_registry_rows, "NON_REGISTRY_IBAN_DEFINITIONS"
+    )
+    countries_entries = ",\n    ".join(
+        '*b"{}{}"'.format(chr(row["ctry_cd"][0]), chr(row["ctry_cd"][1]))
+        for row in non_registry_rows
+    )
+    rs_code += """
 /// Two-letter codes of the opt-in, non-registry countries, in the same order as
-/// [`NON_REGISTRY_IBAN_DEFINITIONS`].
+/// `NON_REGISTRY_IBAN_DEFINITIONS`.
 #[cfg(feature = "non_registry")]
 pub const NON_REGISTRY_COUNTRIES: &[[u8; 2]] = &[
     {}
@@ -438,24 +356,16 @@ pub const NON_REGISTRY_COUNTRIES: &[[u8; 2]] = &[
 
 #[cfg(feature = "non_registry")]
 """.format(countries_entries)
-        rs_code += non_registry_array
-        rs_code += """
-#[cfg(feature = "non_registry")]
-fn get_non_registry_fields(cc: [u8; 2]) -> Option<&'static IbanFields> {
-    match cc {
-"""
-        rs_code += generate_lookup_arms(
-            non_registry_rows, "NON_REGISTRY_IBAN_DEFINITIONS"
-        )
-        rs_code += """     _ => None,
-    }
-}
+    rs_code += non_registry_array
+    rs_code += """
+#[cfg(not(feature = "non_registry"))]
+pub static NON_REGISTRY_IBAN_DEFINITIONS: [IbanFields; 0] = [];
 
 #[cfg(feature = "non_registry")]
 const _: () = {
 """
-        rs_code += "\n".join(non_registry_assertions)
-        rs_code += """
+    rs_code += "\n".join(non_registry_assertions)
+    rs_code += """
 };
 """
 

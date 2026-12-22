@@ -1,6 +1,13 @@
 # iban_validation_py
 A package to facilitate validation of IBANs and getting the bank identifier and branch identifier in Python.
 
+## Installation
+```bash
+pip install iban_validation_py
+```
+The x86-64 wheels need a CPU with AVX2 (x86-64-v3: Intel since 2013, AMD since 2015, except some low-end models).
+On an older CPU, or a virtual machine that hides AVX2, install from source: `pip install --no-binary iban_validation_py iban_validation_py` (needs Rust).
+
 ## Short examples
 
 There are four ways to interact with the API:
@@ -21,7 +28,7 @@ result = iban_validation_py.validate_iban('AL47212110090000000235698741VV')
 assert(result is False)
 result, message = iban_validation_py.validate_iban_with_error('AL47212110090000000235698741VV')
 assert(result is False)
-assert(message == 'IBAN Validation failed: The length of the input Iban does match the length for that country')   
+assert(message == 'IBAN Validation failed: The length of the input Iban does not match the length for that country')   
 
 # Using error codes
 error_code = iban_validation_py.validate_iban_error_code('AL47212110090000000235698741')
@@ -97,6 +104,7 @@ and of `IbanValidation` without any extra stub package.
 Cheers to the [Pyo3 Maturin](https://github.com/PyO3/maturin) project! It made this package possible.
 
 ## Changes
+ - 0.1.32: corrected the error message for an IBAN of the wrong length (it said the length "does match"). Faster validation: characters are checked with a lookup table instead of one function call each (about 1.3 to 1.9 times faster on valid IBANs). The `validate_print_iban_*` functions now report most IBANs of the wrong length as `ERROR_INVALID_SIZE` instead of `ERROR_STRUCTURE_INCORRECT`.
  - 0.1.31: added the Åland Islands (`AX`), which the registry lists under Finland and which were wrongly rejected. The `TooShort` error code is never returned; it will be deprecated and changed in a future release. rust updated to 1.100.1.
  - 0.1.30: updated to registry version 103 (a change to Brazil IBAN definition). rust updated to 1.99.0.
  - 0.1.29: added the `ERROR_INVALID_CHECKSUM` (7) constant, which `validate_iban_error_code` could already return; added inline type stubs (`py.typed` + `__init__.pyi`) so the package is typed for mypy/pyright; added opt-in `allow_non_registry` keyword argument (default `False`) to every validation function and to `IbanValidation`, plus `IbanValidation.is_non_registry` and the `NON_REGISTRY_COUNTRIES` constant.

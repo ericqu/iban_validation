@@ -79,9 +79,17 @@ pub fn check_rust_api(data: &[u8]) {
 
         let (fields, _) = with_data.unwrap();
         assert_eq!(&fields.ctry_cd, &b[..2]);
+        let ranges = (fields.bank_id_range(), fields.branch_id_range());
 
         let iban = iban.unwrap();
         assert_eq!(iban.get_iban(), s);
+        assert_eq!(iban.country_code(), &s[..2]);
+        assert_eq!(
+            iban.is_non_registry(),
+            is_non_registry_country(fields.ctry_cd)
+        );
+        assert_eq!(iban.iban_bank_id, ranges.0.map(|r| &s[r]));
+        assert_eq!(iban.iban_branch_id, ranges.1.map(|r| &s[r]));
 
         // The numeric offsets (used by the C wrapper) and the &str slices (used by
         // Rust/Python/Polars) must describe the same identifiers.
@@ -143,11 +151,16 @@ fn poisoned() -> c::IbanValidationResult {
     }
 }
 
-fn empty_view() -> c::StringView {
+/// Never dereferenced unless the C function forgot to overwrite it.
+fn poisoned_view() -> c::StringView {
     c::StringView {
-        ptr: std::ptr::null(),
-        len: 0,
+        ptr: NonNull::dangling().as_ptr(),
+        len: usize::MAX,
     }
+}
+
+fn is_empty_view(view: &c::StringView) -> bool {
+    view.ptr.is_null() && view.len == 0
 }
 
 /// Expected validity of `bytes` as seen by the core library.
@@ -176,7 +189,7 @@ unsafe fn check_view(buf: *const c_char, view: &c::StringView, expected: Option<
             let got = unsafe { std::slice::from_raw_parts(view.ptr as *const u8, view.len) };
             assert_eq!(got, id.as_bytes());
         }
-        None => assert!(view.ptr.is_null() && view.len == 0),
+        None => assert!(is_empty_view(view)),
     }
 }
 
@@ -252,10 +265,10 @@ pub fn check_c_ffi(data: &[u8]) {
         assert_eq!(code == 1, valid_nul, "optimized_ex {data:?}");
 
         let mut view = c::IbanDataViewEx {
-            iban: empty_view(),
-            bank_id: empty_view(),
-            branch_id: empty_view(),
-            result_flags: 0,
+            iban: poisoned_view(),
+            bank_id: poisoned_view(),
+            branch_id: poisoned_view(),
+            result_flags: 0xA5A5_A5A5,
         };
         let code = unsafe { c::iban_get_view_ex(zp, flags, &mut view) };
         assert_eq!(code == 1, valid_nul, "get_view_ex {data:?}");
@@ -267,6 +280,16 @@ pub fn check_c_ffi(data: &[u8]) {
                 check_view(zp, &view.bank_id, iban.iban_bank_id);
                 check_view(zp, &view.branch_id, iban.iban_branch_id);
             }
+            let non_registry = is_non_registry_country([data[0], data[1]]);
+            assert_eq!(view.result_flags != 0, non_registry);
+        } else {
+            assert!(is_empty_view(&view.iban), "get_view_ex iban {data:?}");
+            assert!(is_empty_view(&view.bank_id), "get_view_ex bank {data:?}");
+            assert!(
+                is_empty_view(&view.branch_id),
+                "get_view_ex branch {data:?}"
+            );
+            assert_eq!(view.result_flags, 0, "get_view_ex flags {data:?}");
         }
     }
 
@@ -297,12 +320,26 @@ pub fn check_c_ffi(data: &[u8]) {
     assert_eq!(code == 1, valid_nul, "optimized {data:?}");
 
     let mut view = c::IbanDataView {
-        iban: empty_view(),
-        bank_id: empty_view(),
-        branch_id: empty_view(),
+        iban: poisoned_view(),
+        bank_id: poisoned_view(),
+        branch_id: poisoned_view(),
     };
     let code = unsafe { c::iban_get_view(zp, &mut view) };
     assert_eq!(code == 1, valid_nul, "get_view {data:?}");
+    let iban = nul_str.and_then(|s| Iban::new(s).ok());
+    unsafe {
+        check_view(
+            zp,
+            &view.bank_id,
+            iban.as_ref().and_then(|i| i.iban_bank_id),
+        );
+        check_view(
+            zp,
+            &view.branch_id,
+            iban.as_ref().and_then(|i| i.iban_branch_id),
+        );
+    }
+    assert_eq!(is_empty_view(&view.iban), !valid_nul);
 
     // Owned copies: iban_new succeeds exactly for valid IBANs, and iban_free
     // releases what it returned.

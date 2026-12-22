@@ -21,6 +21,7 @@ non_registry_countries_js(); // ["AO", "BF", ...]
 The argument defaults to `false`/omitted, so existing calls are unaffected.
 
 ## Changes
+ - 0.1.32: corrected the error message for an IBAN of the wrong length (it said the length "does match"). Faster validation: characters are checked with a lookup table instead of one function call each.
  - 0.1.31: added the Åland Islands (`AX`), which the registry lists under Finland and which were wrongly rejected. rust updated to 1.100.1.
  - 0.1.30: updated to registry version 103 (a change to Brazil IBAN definition). rust updated to 1.99.0.
  - 0.1.29: added an opt-in `allow_non_registry` argument (default `false`) to `validate_iban_js` and `parse_iban_js`, plus `JsIban.is_non_registry` and `non_registry_countries_js()`.

@@ -1,4 +1,5 @@
 import polars as pl
+import pytest
 from polars.testing import assert_frame_equal
 from iban_validation_polars import process_ibans, country_status
 
@@ -102,3 +103,40 @@ def test_ipl_enrich_df_polars(csvfile="iban_validation_bench_py/data/test_file.c
     )
 
     print(df)
+
+
+@pytest.mark.parametrize("expression", [process_ibans, country_status])
+@pytest.mark.parametrize(
+    "dtype",
+    [
+        pl.Categorical,
+        pl.Enum(["AT611904300234573201"]),
+        pl.Struct,
+        pl.Decimal(10, 2),
+        pl.Int64,
+    ],
+)
+def test_unsupported_column_type_raises(expression, dtype):
+    """These used to abort the whole Python process instead of raising."""
+    iban = "AT611904300234573201"
+    if dtype == pl.Struct:
+        df = pl.DataFrame({"col": [{"iban": iban}]})
+    elif dtype in (pl.Decimal, pl.Int64):
+        df = pl.DataFrame({"col": [1]}).with_columns(pl.col("col").cast(dtype))
+    else:
+        df = pl.DataFrame({"col": [iban]}, schema={"col": dtype})
+
+    with pytest.raises(pl.exceptions.ComputeError):
+        df.select(expression("col"))
+    with pytest.raises(pl.exceptions.ComputeError):
+        df.lazy().select(expression("col")).collect_schema()
+
+    # Only the column given to the plugin matters.
+    res = df.with_columns(iban=pl.lit(iban)).select(expression("iban"))
+    assert res.item() != ""
+
+
+def test_categorical_works_once_cast():
+    df = pl.DataFrame({"col": ["AT611904300234573201"]}, schema={"col": pl.Categorical})
+    res = df.select(process_ibans(pl.col("col").cast(pl.String)))
+    assert res.item() == "AT611904300234573201,19043,"

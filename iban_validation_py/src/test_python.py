@@ -22,7 +22,7 @@ def test_validate_iban():
     assert result is False
     assert (
         message
-        == "IBAN Validation failed: The length of the input Iban does match the length for that country"
+        == "IBAN Validation failed: The length of the input Iban does not match the length for that country"
     )
 
 

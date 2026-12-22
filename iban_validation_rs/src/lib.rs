@@ -43,14 +43,15 @@
 //! ([`validate_iban_str_with`], [`validate_iban_str_print_with`],
 //! [`Iban::new_with`]) with [`CountrySet::WithNonRegistry`].
 
-use iban_definition::get_iban_fields_with;
+use iban_definition::{IBAN_DEFINITIONS, NON_REGISTRY_IBAN_DEFINITIONS};
 use std::error::Error;
 use std::fmt;
+use std::ops::Range;
 
 mod iban_definition;
 #[cfg(feature = "non_registry")]
 pub use iban_definition::NON_REGISTRY_COUNTRIES;
-pub use iban_definition::{IBAN_MAX_LEN, IBAN_MIN_LEN, is_non_registry_country};
+pub use iban_definition::{IBAN_MAX_LEN, IBAN_MIN_LEN};
 
 /// Selects which country set validation should accept.
 ///
@@ -77,7 +78,16 @@ impl From<bool> for CountrySet {
     }
 }
 
-type ValidatorFn = fn(u8) -> Result<usize, ValidationLetterError>;
+/// The characters accepted at one position, as named by the registry.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum CharClass {
+    /// `n`: digits
+    N,
+    /// `a`: uppercase letters
+    A,
+    /// `c`: digits and letters of either case
+    C,
+}
 
 /// indicate which information is expected from the Iban Registry and in the record.
 #[derive(Default, Debug, Clone, PartialEq)]
@@ -92,8 +102,35 @@ pub struct IbanFields {
     pub branch_id_pos_s: Option<usize>,
     /// position of branch identifier end point
     pub branch_id_pos_e: Option<usize>,
-    /// array of validation functions for each position (generated from the python code)
-    iban_struct_validators: &'static [ValidatorFn],
+    /// accepted characters for each position of the BBAN (generated from the python code)
+    bban_structure: &'static [CharClass],
+}
+
+impl IbanFields {
+    /// Where the bank identifier is in a full IBAN of this country: 0-based, end
+    /// excluded, so `&iban[range]` is the identifier. `None` when the country defines none.
+    ///
+    /// The `bank_id_pos_*` fields are the registry's own positions instead: 1-based, end
+    /// included, and counted from the start of the BBAN (after the country code and the
+    /// check digits).
+    #[inline]
+    pub fn bank_id_range(&self) -> Option<Range<usize>> {
+        iban_range(self.bank_id_pos_s, self.bank_id_pos_e)
+    }
+
+    /// Same as [`IbanFields::bank_id_range`], for the branch identifier.
+    #[inline]
+    pub fn branch_id_range(&self) -> Option<Range<usize>> {
+        iban_range(self.branch_id_pos_s, self.branch_id_pos_e)
+    }
+}
+
+/// internal utility
+/// Convert registry positions (1-based, inclusive, within the BBAN) to a range in the IBAN.
+#[inline]
+fn iban_range(start: Option<usize>, end: Option<usize>) -> Option<Range<usize>> {
+    // The BBAN starts after 4 characters: country code and check digits.
+    Some(start? + 3..end? + 4)
 }
 
 /// indicate what types of error the iban validation can detect
@@ -138,7 +175,7 @@ impl fmt::Display for ValidationError {
             ),
             ValidationError::InvalidSizeForCountry => write!(
                 f,
-                "The length of the input Iban does match the length for that country"
+                "The length of the input Iban does not match the length for that country"
             ),
             ValidationError::ModuloIncorrect => write!(
                 f,
@@ -152,51 +189,112 @@ impl fmt::Display for ValidationError {
 }
 impl Error for ValidationError {}
 
-/// potential error for the per letter validation
-#[derive(Debug, PartialEq)]
-enum ValidationLetterError {
-    NotPartOfRequiredSet,
+/// Marks a character that its class does not accept in [`CHAR_VALUES`].
+const REJECTED: u8 = u8::MAX;
+
+/// `CHAR_VALUES[class][byte]` is the mod 97 value of `byte` (0-9 for a digit, 10-35 for a
+/// letter), or [`REJECTED`]. One lookup both checks and converts a character.
+static CHAR_VALUES: [[u8; 256]; 3] = generate_char_values();
+
+const fn generate_char_values() -> [[u8; 256]; 3] {
+    let mut table = [[REJECTED; 256]; 3];
+    let mut i = 0;
+    while i < 256 {
+        let byte = i as u8;
+        if byte.is_ascii_digit() {
+            table[CharClass::N as usize][i] = byte - b'0';
+            table[CharClass::C as usize][i] = byte - b'0';
+        } else if byte.is_ascii_uppercase() {
+            table[CharClass::A as usize][i] = byte - b'A' + 10;
+            table[CharClass::C as usize][i] = byte - b'A' + 10;
+        } else if byte.is_ascii_lowercase() {
+            table[CharClass::C as usize][i] = byte - b'a' + 10;
+        }
+        i += 1;
+    }
+    table
 }
 
-/// internal utility
-/// Check the character (byte) is a digit and return the value of that digit.
-#[inline]
-fn simple_contains_n(c: u8) -> Result<usize, ValidationLetterError> {
-    if c.is_ascii_digit() {
-        Ok((c - 48) as usize) // 48 is the ascii value of '0'
-    } else {
-        Err(ValidationLetterError::NotPartOfRequiredSet)
+/// Add one character to the mod 97 of the characters before it, checking its class.
+#[inline(always)]
+fn mod97_step(acc: u8, class: CharClass, byte: u8) -> Result<u8, ValidationError> {
+    match CHAR_VALUES[class as usize][byte as usize] {
+        REJECTED => Err(ValidationError::StructureIncorrectForCountry),
+        value => Ok(MFF_ARRAY[acc as usize][value as usize]),
     }
 }
 
-/// internal utility
-/// check the character is an uppercase A-Z and return a value between 10-36
+/// Add the first 4 characters, which the IBAN checksum takes last.
+#[inline(always)]
+fn mod97_head(acc: u8, head: [u8; 4]) -> Result<u8, ValidationError> {
+    let acc = mod97_step(acc, CharClass::A, head[0])?;
+    let acc = mod97_step(acc, CharClass::A, head[1])?;
+    let acc = mod97_step(acc, CharClass::N, head[2])?;
+    mod97_step(acc, CharClass::N, head[3])
+}
+
+/// Position of a country code in a [`CountryIndex`], `None` when not two uppercase letters.
 #[inline]
-fn simple_contains_a(c: u8) -> Result<usize, ValidationLetterError> {
-    if c.is_ascii_uppercase() {
-        Ok((c - 55) as usize) // 55 is to get a 10 from a 'A'
+const fn index_position(cc: [u8; 2]) -> Option<usize> {
+    if cc[0].is_ascii_uppercase() && cc[1].is_ascii_uppercase() {
+        Some((cc[0] - b'A') as usize * 26 + (cc[1] - b'A') as usize)
     } else {
-        Err(ValidationLetterError::NotPartOfRequiredSet)
+        None
     }
 }
 
-/// internal utility
-/// Check the character is alphanumeric an return the value (0-9 for digit,) 10-36 for letters.
-#[inline]
-fn simple_contains_c(c: u8) -> Result<usize, ValidationLetterError> {
-    if c.is_ascii_digit() {
-        Ok((c - 48) as usize)
-    } else if c.is_ascii_uppercase() {
-        Ok((c - 55) as usize)
-    } else if c.is_ascii_lowercase() {
-        Ok((c - 87) as usize) // 87 is to get a 10 from a 'a'
-    } else {
-        Err(ValidationLetterError::NotPartOfRequiredSet)
+/// For every possible country code, where its definition is in a table, or [`NO_COUNTRY`].
+type CountryIndex = [u8; 26 * 26];
+const NO_COUNTRY: u8 = u8::MAX;
+static REGISTRY_INDEX: CountryIndex = generate_index(&IBAN_DEFINITIONS);
+static NON_REGISTRY_INDEX: CountryIndex = generate_index(&NON_REGISTRY_IBAN_DEFINITIONS);
+
+/// Evaluated at compile time, so the assertions are compile errors.
+const fn generate_index(definitions: &[IbanFields]) -> CountryIndex {
+    assert!(definitions.len() < NO_COUNTRY as usize);
+    let mut index = [NO_COUNTRY; 26 * 26];
+    let mut i = 0;
+    while i < definitions.len() {
+        let Some(position) = index_position(definitions[i].ctry_cd) else {
+            panic!("a country code is not two uppercase letters");
+        };
+        assert!(index[position] == NO_COUNTRY, "duplicate country code");
+        index[position] = i as u8;
+        i += 1;
     }
+    index
+}
+
+#[inline]
+fn find(
+    cc: [u8; 2],
+    index: &CountryIndex,
+    definitions: &'static [IbanFields],
+) -> Option<&'static IbanFields> {
+    // `get` covers NO_COUNTRY: no table is that long, see `generate_index`.
+    definitions.get(index[index_position(cc)?] as usize)
+}
+
+/// Look up a country's definition in the given [`CountrySet`]: the registry first, then
+/// the opt-in countries (none when the `non_registry` feature is not compiled in).
+#[inline]
+fn get_iban_fields_with(cc: [u8; 2], set: CountrySet) -> Option<&'static IbanFields> {
+    find(cc, &REGISTRY_INDEX, &IBAN_DEFINITIONS).or_else(|| match set {
+        CountrySet::Registry => None,
+        CountrySet::WithNonRegistry => {
+            find(cc, &NON_REGISTRY_INDEX, &NON_REGISTRY_IBAN_DEFINITIONS)
+        }
+    })
+}
+
+/// Whether `cc` identifies one of the opt-in, non-registry countries (always
+/// `false` when the `non_registry` feature is not compiled in).
+pub fn is_non_registry_country(cc: [u8; 2]) -> bool {
+    find(cc, &NON_REGISTRY_INDEX, &NON_REGISTRY_IBAN_DEFINITIONS).is_some()
 }
 
 /// const storage for the comprehensive modulo operation
-const MFF_ARRAY: [[u8; 36]; 97] = generate_mff_array();
+static MFF_ARRAY: [[u8; 36]; 97] = generate_mff_array();
 
 /// internal utility
 /// build an array of precomputed modulo operations
@@ -243,46 +341,32 @@ pub fn validate_iban_with_data_with(
     input_iban: &str,
     set: CountrySet,
 ) -> Result<(&IbanFields, bool), ValidationError> {
+    // Bytes are enough: any non-ASCII byte is rejected by the lookups below.
+    let bytes = input_iban.as_bytes();
     // `get(..2)` fails on short input or when byte 2 is inside a multi-byte char.
-    let identified_country: [u8; 2] = match input_iban.get(..2) {
-        Some(value) => {
-            let cc = value.as_bytes();
-            [cc[0], cc[1]]
-        }
-        None => return Err(ValidationError::MissingCountry),
+    let country = match input_iban.get(..2).map(str::as_bytes) {
+        Some(&[first, second]) => [first, second],
+        _ => return Err(ValidationError::MissingCountry),
     };
+    let iban_data = get_iban_fields_with(country, set).ok_or(ValidationError::InvalidCountry)?;
 
-    let iban_data: &IbanFields = match get_iban_fields_with(identified_country, set) {
-        Some(pattern) => pattern,
-        None => return Err(ValidationError::InvalidCountry),
+    let Some((&head, bban)) = bytes.split_first_chunk::<4>() else {
+        return Err(ValidationError::InvalidSizeForCountry);
     };
-
-    let validators = &iban_data.iban_struct_validators;
-
-    if validators.len() != input_iban.len() {
+    if bban.len() != iban_data.bban_structure.len() {
         return Err(ValidationError::InvalidSizeForCountry);
     }
 
-    // if we have invalid character at the boundary before starting to check them
-    if !input_iban.is_char_boundary(4) {
-        return Err(ValidationError::StructureIncorrectForCountry);
-    }
-
     // forbidden checksums: it cannot be 00, 01 or 99
-    let check_code = &input_iban.as_bytes()[2..4];
-    if matches!(check_code, &[b'0', b'0'] | &[b'0', b'1'] | &[b'9', b'9']) {
+    if matches!(&head[2..], b"00" | b"01" | b"99") {
         return Err(ValidationError::InvalidChecksum);
     }
 
-    let input_re = input_iban[4..].bytes().chain(input_iban[..4].bytes());
-
-    let mut acc: usize = 0;
-
-    for (validator, byte) in validators.iter().zip(input_re) {
-        let m97digit =
-            validator(byte).map_err(|_| ValidationError::StructureIncorrectForCountry)?;
-        acc = MFF_ARRAY[acc][m97digit] as usize;
+    let mut acc = 0;
+    for (&class, &byte) in iban_data.bban_structure.iter().zip(bban) {
+        acc = mod97_step(acc, class, byte)?;
     }
+    acc = mod97_head(acc, head)?;
 
     if acc == 1 {
         Ok((iban_data, true))
@@ -306,6 +390,13 @@ pub fn validate_iban_str_with(input_iban: &str, set: CountrySet) -> Result<bool,
 /// Validate an IBAN in user-friendly (print) format.
 /// Spaces are allowed and ignored.
 /// Other characters are rejected.
+///
+/// Accepts exactly the IBANs that [`validate_iban_str`] accepts once the spaces are
+/// removed, for an input of at most 65 bytes, spaces included. For an *invalid* input the
+/// two can report a different [`ValidationError`]: the length is only known at the end of
+/// the single pass here, so another problem may be found first. For example a German IBAN
+/// with a missing digit and a `?` is `InvalidSizeForCountry` in strict mode and
+/// `StructureIncorrectForCountry` here.
 pub fn validate_iban_str_print(input: &str) -> Result<bool, ValidationError> {
     validate_iban_str_print_with(input, CountrySet::Registry)
 }
@@ -338,33 +429,20 @@ pub fn validate_iban_str_print_with(input: &str, set: CountrySet) -> Result<bool
     let iban_data =
         get_iban_fields_with(identified_country, set).ok_or(ValidationError::InvalidCountry)?;
 
-    let validators = iban_data.iban_struct_validators;
-
-    // remaining characters + checksum moved to end
-    let mut reordered = logical.chain(head);
-
-    // Mod97 computation
-    let mut acc: usize = 0;
-
-    for validator in validators {
-        let byte = reordered
+    let mut acc = 0;
+    for &class in iban_data.bban_structure {
+        let byte = logical
             .next()
             .ok_or(ValidationError::InvalidSizeForCountry)?;
-
-        let m97digit =
-            validator(byte).map_err(|_| ValidationError::StructureIncorrectForCountry)?;
-        acc = MFF_ARRAY[acc][m97digit] as usize;
+        acc = mod97_step(acc, class, byte)?;
     }
 
-    // if remaining reordered characters: input too long
-    if reordered.next().is_some() {
+    // Anything left, even a space past the raw limit: input too long
+    if logical.next().is_some() || raw.next().is_some() {
         return Err(ValidationError::InvalidSizeForCountry);
     }
 
-    // Any remaining raw characters = raw input too long
-    if raw.next().is_some() {
-        return Err(ValidationError::InvalidSizeForCountry);
-    }
+    acc = mod97_head(acc, head)?;
 
     if acc == 1 {
         Ok(true)
@@ -390,22 +468,15 @@ pub fn validate_iban_get_numeric_with(
 ) -> Result<(bool, u8, u8, u8, u8), ValidationError> {
     let (iban_data, result) = validate_iban_with_data_with(input_iban, set)?;
 
-    let (bank_s, bank_e) = match (iban_data.bank_id_pos_s, iban_data.bank_id_pos_e) {
-        (Some(start), Some(end)) => (start + 3, end + 4),
-        _ => (0, 0),
-    };
-
-    let (branch_s, branch_e) = match (iban_data.branch_id_pos_s, iban_data.branch_id_pos_e) {
-        (Some(start), Some(end)) => (start + 3, end + 4),
-        _ => (0, 0),
-    };
+    let bank = iban_data.bank_id_range().unwrap_or(0..0);
+    let branch = iban_data.branch_id_range().unwrap_or(0..0);
 
     Ok((
         result,
-        bank_s as u8,
-        bank_e as u8,
-        branch_s as u8,
-        branch_e as u8,
+        bank.start as u8,
+        bank.end as u8,
+        branch.start as u8,
+        branch.end as u8,
     ))
 }
 
@@ -435,14 +506,10 @@ impl<'a> Iban<'a> {
     pub fn new_with(s: &'a str, set: CountrySet) -> Result<Self, ValidationError> {
         let (iban_data, _) = validate_iban_with_data_with(s, set)?;
 
-        let bank_id = Self::extract_identifier(s, iban_data.bank_id_pos_s, iban_data.bank_id_pos_e);
-        let branch_id =
-            Self::extract_identifier(s, iban_data.branch_id_pos_s, iban_data.branch_id_pos_e);
-
         Ok(Self {
             stored_iban: s,
-            iban_bank_id: bank_id,
-            iban_branch_id: branch_id,
+            iban_bank_id: iban_data.bank_id_range().and_then(|range| s.get(range)),
+            iban_branch_id: iban_data.branch_id_range().and_then(|range| s.get(range)),
         })
     }
 
@@ -451,19 +518,16 @@ impl<'a> Iban<'a> {
         self.stored_iban
     }
 
-    /// helper function to fill the bank_id and branch_id
-    #[inline]
-    fn extract_identifier(
-        s: &'a str,
-        start_pos: Option<usize>,
-        end_pos: Option<usize>,
-    ) -> Option<&'a str> {
-        match (start_pos, end_pos) {
-            (Some(start), Some(end)) if start <= end && (4 + end) <= s.len() => {
-                Some(&s[start + 3..end + 4])
-            }
-            _ => None,
-        }
+    /// The two-letter country code, e.g. `"DE"`.
+    pub fn country_code(&self) -> &'a str {
+        &self.stored_iban[..2]
+    }
+
+    /// Whether the country is one of the opt-in, non-registry ones. Only possible with
+    /// [`Iban::new_with`] and [`CountrySet::WithNonRegistry`].
+    pub fn is_non_registry(&self) -> bool {
+        let cc = self.stored_iban.as_bytes();
+        is_non_registry_country([cc[0], cc[1]])
     }
 }
 
@@ -476,68 +540,20 @@ mod tests {
     // access to private internals (char classifiers, the mod97 table, the generated
     // registry data).
 
+    /// Every byte in every class, against the plain definition of the classes.
     #[test]
-    fn simple_contains_n_boundaries() {
-        assert_eq!(simple_contains_n(b'0'), Ok(0));
-        assert_eq!(simple_contains_n(b'9'), Ok(9));
-        assert_eq!(
-            simple_contains_n(b'/'),
-            Err(ValidationLetterError::NotPartOfRequiredSet)
-        );
-        assert_eq!(
-            simple_contains_n(b':'),
-            Err(ValidationLetterError::NotPartOfRequiredSet)
-        );
-        assert_eq!(
-            simple_contains_n(b'A'),
-            Err(ValidationLetterError::NotPartOfRequiredSet)
-        );
-        assert_eq!(
-            simple_contains_n(0xFF),
-            Err(ValidationLetterError::NotPartOfRequiredSet)
-        );
-    }
-
-    #[test]
-    fn simple_contains_a_boundaries() {
-        assert_eq!(simple_contains_a(b'A'), Ok(10));
-        assert_eq!(simple_contains_a(b'Z'), Ok(35));
-        assert_eq!(
-            simple_contains_a(b'@'),
-            Err(ValidationLetterError::NotPartOfRequiredSet)
-        );
-        assert_eq!(
-            simple_contains_a(b'['),
-            Err(ValidationLetterError::NotPartOfRequiredSet)
-        );
-        // uppercase-only: lowercase letters must be rejected, unlike simple_contains_c
-        assert_eq!(
-            simple_contains_a(b'a'),
-            Err(ValidationLetterError::NotPartOfRequiredSet)
-        );
-        assert_eq!(
-            simple_contains_a(b'0'),
-            Err(ValidationLetterError::NotPartOfRequiredSet)
-        );
-    }
-
-    #[test]
-    fn simple_contains_c_boundaries_and_case_fold() {
-        assert_eq!(simple_contains_c(b'0'), Ok(0));
-        assert_eq!(simple_contains_c(b'9'), Ok(9));
-        assert_eq!(simple_contains_c(b'A'), Ok(10));
-        assert_eq!(simple_contains_c(b'Z'), Ok(35));
-        // lowercase letters fold to the same value as their uppercase counterpart
-        assert_eq!(simple_contains_c(b'a'), simple_contains_c(b'A'));
-        assert_eq!(simple_contains_c(b'z'), simple_contains_c(b'Z'));
-        assert_eq!(
-            simple_contains_c(b'@'),
-            Err(ValidationLetterError::NotPartOfRequiredSet)
-        );
-        assert_eq!(
-            simple_contains_c(b' '),
-            Err(ValidationLetterError::NotPartOfRequiredSet)
-        );
+    fn char_values_match_the_class_definitions() {
+        for byte in 0..=u8::MAX {
+            let value = (byte as char).to_digit(36).map(|v| v as u8);
+            for (class, accepted) in [
+                (CharClass::N, byte.is_ascii_digit()),
+                (CharClass::A, byte.is_ascii_uppercase()),
+                (CharClass::C, byte.is_ascii_alphanumeric()),
+            ] {
+                let expected = if accepted { value.unwrap() } else { REJECTED };
+                assert_eq!(CHAR_VALUES[class as usize][byte as usize], expected);
+            }
+        }
     }
 
     /// Independently recomputes the mod-97 folding step (ISO 7064 MOD 97-10) for every
@@ -562,17 +578,17 @@ mod tests {
     /// against a bad regeneration from `iban_validation_preprocess/pre_process_registry.py`.
     fn assert_definitions_consistent(defs: &[IbanFields]) {
         for fields in defs {
-            let len = fields.iban_struct_validators.len();
-            assert!(len > 0, "{:?} has no validators", fields.ctry_cd);
+            let len = fields.bban_structure.len();
+            assert!(len > 0, "{:?} has no structure", fields.ctry_cd);
 
             if let (Some(s), Some(e)) = (fields.bank_id_pos_s, fields.bank_id_pos_e) {
                 assert!(s <= e, "{:?} bank_id start after end", fields.ctry_cd);
-                assert!(e < len, "{:?} bank_id end out of bounds", fields.ctry_cd);
+                assert!(e <= len, "{:?} bank_id end out of bounds", fields.ctry_cd);
             }
 
             if let (Some(s), Some(e)) = (fields.branch_id_pos_s, fields.branch_id_pos_e) {
                 assert!(s <= e, "{:?} branch_id start after end", fields.ctry_cd);
-                assert!(e < len, "{:?} branch_id end out of bounds", fields.ctry_cd);
+                assert!(e <= len, "{:?} branch_id end out of bounds", fields.ctry_cd);
             }
 
             if let (Some(bank_e), Some(branch_s)) = (fields.bank_id_pos_e, fields.branch_id_pos_s) {
@@ -598,9 +614,21 @@ mod tests {
         assert_definitions_consistent(&iban_definition::NON_REGISTRY_IBAN_DEFINITIONS);
     }
 
+    /// Every possible two-byte code finds exactly the definition carrying that code.
     #[test]
-    fn get_iban_fields_looks_up_by_country_code() {
-        assert!(iban_definition::get_iban_fields(*b"DE").is_some());
-        assert!(iban_definition::get_iban_fields(*b"ZZ").is_none());
+    fn country_index_finds_every_definition_and_nothing_else() {
+        for code in 0..=u16::MAX {
+            let cc = code.to_be_bytes();
+            for (set, tables) in [
+                (CountrySet::Registry, vec![&IBAN_DEFINITIONS[..]]),
+                (
+                    CountrySet::WithNonRegistry,
+                    vec![&IBAN_DEFINITIONS[..], &NON_REGISTRY_IBAN_DEFINITIONS[..]],
+                ),
+            ] {
+                let expected = tables.into_iter().flatten().find(|f| f.ctry_cd == cc);
+                assert_eq!(get_iban_fields_with(cc, set), expected, "{cc:?}");
+            }
+        }
     }
 }

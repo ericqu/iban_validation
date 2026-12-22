@@ -354,7 +354,7 @@ fn test_fmt_display() {
     let error = ValidationError::InvalidSizeForCountry;
     assert_eq!(
         format!("{}", error),
-        "The length of the input Iban does match the length for that country"
+        "The length of the input Iban does not match the length for that country"
     );
 }
 
@@ -877,4 +877,46 @@ fn with_non_registry_set_is_registry_only_without_feature() {
         Iban::new_with(iban, CountrySet::WithNonRegistry).unwrap_err(),
         ValidationError::InvalidCountry
     );
+}
+
+/// The differences listed in the README and in the `validate_iban_str_print` docs.
+#[test]
+fn strict_and_print_error_differences_are_as_documented() {
+    use ValidationError::*;
+    for (input, strict, print) in [
+        ("", MissingCountry, InvalidSizeForCountry),
+        ("XX00", InvalidCountry, InvalidChecksum),
+        (
+            "DE445001051754073249?",
+            InvalidSizeForCountry,
+            StructureIncorrectForCountry,
+        ),
+        (
+            "DE4450010517540732493",
+            InvalidSizeForCountry,
+            InvalidSizeForCountry,
+        ),
+    ] {
+        assert_eq!(validate_iban_str(input), Err(strict), "{input:?}");
+        assert_eq!(validate_iban_str_print(input), Err(print), "{input:?}");
+    }
+}
+
+#[test]
+fn country_code_and_identifier_ranges() {
+    let gb = "GB29NWBK60161331926819";
+    let (fields, _) = validate_iban_with_data(gb).unwrap();
+    assert_eq!(fields.bank_id_range(), Some(4..8));
+    assert_eq!(fields.branch_id_range(), Some(8..14));
+    assert_eq!(&gb[fields.bank_id_range().unwrap()], "NWBK");
+    assert_eq!(&gb[fields.branch_id_range().unwrap()], "601613");
+
+    // Germany defines no branch identifier.
+    let (fields, _) = validate_iban_with_data("DE89370400440532013000").unwrap();
+    assert_eq!(fields.bank_id_range(), Some(4..12));
+    assert_eq!(fields.branch_id_range(), None);
+
+    let iban = Iban::new(gb).unwrap();
+    assert_eq!(iban.country_code(), "GB");
+    assert!(!iban.is_non_registry());
 }

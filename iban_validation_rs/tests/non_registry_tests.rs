@@ -98,6 +98,8 @@ fn is_non_registry_country_discriminates_correctly() {
     for (_, iban) in NON_REGISTRY_EXAMPLES {
         let cc: [u8; 2] = iban.as_bytes()[0..2].try_into().unwrap();
         assert!(is_non_registry_country(cc), "{iban} should be non-registry");
+        let parsed = Iban::new_with(iban, CountrySet::WithNonRegistry).unwrap();
+        assert!(parsed.is_non_registry(), "{iban} should be non-registry");
     }
     assert!(!is_non_registry_country(*b"DE"));
     assert!(!is_non_registry_country(*b"ZZ"));

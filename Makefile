@@ -57,7 +57,7 @@ iban_validation_preprocess:
 
 .PHONY: iban_validation_rs_release
 iban_validation_rs_release:	iban_validation_preprocess clippy
-	cargo build -p iban_validation_rs -r
+	cargo build --locked -p iban_validation_rs -r
 
 .PHONY: clean
 clean:
@@ -87,43 +87,43 @@ iban_validation_wasm: iban_validation_rs_release
 
 .PHONY: iban_validation_c
 iban_validation_c:
-	cargo build -p $(C_WRAPPER_DIR) --release
+	cargo build --locked -p $(C_WRAPPER_DIR) --release
 
 .PHONY: iban_validation_cli
 iban_validation_cli:
-	cargo build -p iban_validation_cli --release
+	cargo build --locked -p iban_validation_cli --release
 
 .PHONY: iban_validation_cli_install
 iban_validation_cli_install: iban_validation_cli
-	cargo install --path iban_validation_cli --force
+	cargo install --locked --path iban_validation_cli --force
 
 .PHONY: iban_validation_c_release
 iban_validation_c_release: release_check iban_validation_rs_release
 	$(call create_venv)
 	mkdir -p $(DIST_C_DIR)
 # current machine
-	cargo build -p $(C_WRAPPER_DIR) --release ;\
+	cargo build --locked -p $(C_WRAPPER_DIR) --release ;\
 	mkdir -p $(DIST_C_DIR) ;\
 	cp target/release/lib$(C_WRAPPER_DIR).a $(DIST_C_DIR) ;\
 	cp target/release/lib$(C_WRAPPER_DIR).dylib $(DIST_C_DIR) ;\
 	cp $(C_WRAPPER_DIR)/include/*.h $(DIST_C_DIR)/ ;
 # macos gnu
 	rustup target add aarch64-apple-darwin
-	RUSTFLAGS="$(RUSTFLAGS_APPLE_M1)" cargo build -p $(C_WRAPPER_DIR) --release --target aarch64-apple-darwin
+	RUSTFLAGS="$(RUSTFLAGS_APPLE_M1)" cargo build --locked -p $(C_WRAPPER_DIR) --release --target aarch64-apple-darwin
 	mkdir -p $(DIST_C_DIR)/aarch64-apple-darwin
 	cp target/aarch64-apple-darwin/release/lib$(C_WRAPPER_DIR).a $(DIST_C_DIR)/aarch64-apple-darwin/
 	cp target/aarch64-apple-darwin/release/lib$(C_WRAPPER_DIR).dylib $(DIST_C_DIR)/aarch64-apple-darwin/ || true
 	cp $(C_WRAPPER_DIR)/include/*.h $(DIST_C_DIR)/aarch64-apple-darwin/
 # linux gnu
 	rustup target add x86_64-unknown-linux-gnu
-	RUSTFLAGS="$(RUSTFLAGS_X86_64_V3)" CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER="$(LINUX_X8_LINKER)" cargo build -p $(C_WRAPPER_DIR) --release --target x86_64-unknown-linux-gnu
+	RUSTFLAGS="$(RUSTFLAGS_X86_64_V3)" CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER="$(LINUX_X8_LINKER)" cargo build --locked -p $(C_WRAPPER_DIR) --release --target x86_64-unknown-linux-gnu
 	mkdir -p $(DIST_C_DIR)/x86_64-unknown-linux-gnu
 	cp target/x86_64-unknown-linux-gnu/release/lib$(C_WRAPPER_DIR).a $(DIST_C_DIR)/x86_64-unknown-linux-gnu/
 	cp target/x86_64-unknown-linux-gnu/release/lib$(C_WRAPPER_DIR).so $(DIST_C_DIR)/x86_64-unknown-linux-gnu/ || true
 	cp $(C_WRAPPER_DIR)/include/*.h $(DIST_C_DIR)/x86_64-unknown-linux-gnu/
 # build-windows:
 	rustup target add x86_64-pc-windows-gnu
-	RUSTFLAGS="$(RUSTFLAGS_X86_64_V3)" CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER="$(WINDOWS_GNU_LINKER)" cargo build -p $(C_WRAPPER_DIR) --release --target x86_64-pc-windows-gnu
+	RUSTFLAGS="$(RUSTFLAGS_X86_64_V3)" CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER="$(WINDOWS_GNU_LINKER)" cargo build --locked -p $(C_WRAPPER_DIR) --release --target x86_64-pc-windows-gnu
 	mkdir -p $(DIST_C_DIR)/x86_64-pc-windows-gnu
 	cp target/x86_64-pc-windows-gnu/release/lib$(C_WRAPPER_DIR).a $(DIST_C_DIR)/x86_64-pc-windows-gnu/
 	cp target/x86_64-pc-windows-gnu/release/$(C_WRAPPER_DIR).dll $(DIST_C_DIR)/x86_64-pc-windows-gnu/ || true
@@ -139,12 +139,12 @@ iban_validation_c_examples: iban_validation_c_release
 .PHONY: iban_validation_py
 iban_validation_py:
 	$(call create_venv)
-	$(VENV_BIN)/maturin develop -m iban_validation_py/Cargo.toml
+	$(VENV_BIN)/maturin develop --locked -m iban_validation_py/Cargo.toml
 
 .PHONY: iban_validation_py_release
 iban_validation_py_release:	clippy
 	$(call create_venv)
-	$(VENV_BIN)/maturin develop -m iban_validation_py/Cargo.toml --release
+	$(VENV_BIN)/maturin develop --locked -m iban_validation_py/Cargo.toml --release
 
 # Polars loads whichever library it finds in the package folder, so remove modules left
 # by earlier builds (their file name differs between abi3 and per-version builds).
@@ -156,7 +156,7 @@ endef
 iban_validation_polars_release:	clippy
 	$(call create_venv)
 	$(call clean_polars_module)
-	$(VENV_BIN)/maturin develop -m iban_validation_polars/Cargo.toml --release 
+	$(VENV_BIN)/maturin develop --locked -m iban_validation_polars/Cargo.toml --release 
 
 .PHONY: build_iban_validation_py_release
 build_iban_validation_py_release:	release_check
@@ -165,31 +165,31 @@ build_iban_validation_py_release:	release_check
 	$(foreach target,$(MACOS_AA_TARGETS),\
 		$(foreach pyver,$(PYTHON_VERSIONS),\
 			$(call create_venv_py, $(pyver)) ;\
-			RUSTFLAGS="$(RUSTFLAGS_APPLE_M1)" $(VENV_BIN)/uv run --python $(pyver) python -m maturin build -m iban_validation_py/Cargo.toml --release --strip --target $(target) --out $(DIST_WHL_DIR) ;\
+			RUSTFLAGS="$(RUSTFLAGS_APPLE_M1)" $(VENV_BIN)/uv run --python $(pyver) python -m maturin build --locked -m iban_validation_py/Cargo.toml --release --strip --target $(target) --out $(DIST_WHL_DIR) ;\
 		)\
 	)
 	$(foreach target,$(MACOS_X8_TARGETS),\
 		$(foreach pyver,$(PYTHON_VERSIONS),\
 			$(call create_venv_py, $(pyver)) ;\
-			RUSTFLAGS="$(RUSTFLAGS_X86_64_V3)" $(VENV_BIN)/uv run --python $(pyver) python -m maturin build -m iban_validation_py/Cargo.toml --release --strip --target $(target) --out $(DIST_WHL_DIR) ;\
+			RUSTFLAGS="$(RUSTFLAGS_X86_64_V3)" $(VENV_BIN)/uv run --python $(pyver) python -m maturin build --locked -m iban_validation_py/Cargo.toml --release --strip --target $(target) --out $(DIST_WHL_DIR) ;\
 		)\
 	)
 	$(foreach target,$(LINUX_AA_TARGETS),\
 		$(foreach pyver,$(PYTHON_VERSIONS),\
 			$(call create_venv_py, $(pyver)) ;\
-			$(VENV_BIN)/uv run --python $(pyver) python -m maturin build -m iban_validation_py/Cargo.toml --release -i python$(pyver) --strip --target $(target) --manylinux 2014 --zig --out $(DIST_WHL_DIR) ;\
+			$(VENV_BIN)/uv run --python $(pyver) python -m maturin build --locked -m iban_validation_py/Cargo.toml --release -i python$(pyver) --strip --target $(target) --manylinux 2014 --zig --out $(DIST_WHL_DIR) ;\
 		)\
 	)
 	$(foreach target,$(LINUX_X8_TARGETS),\
 		$(foreach pyver,$(PYTHON_VERSIONS),\
 			$(call create_venv_py, $(pyver)) ;\
-			RUSTFLAGS="$(RUSTFLAGS_X86_64_V3)" $(VENV_BIN)/uv run --python $(pyver) python -m maturin build -m iban_validation_py/Cargo.toml --release -i python$(pyver) --strip --target $(target) --manylinux 2014 --zig --out $(DIST_WHL_DIR) ;\
+			RUSTFLAGS="$(RUSTFLAGS_X86_64_V3)" $(VENV_BIN)/uv run --python $(pyver) python -m maturin build --locked -m iban_validation_py/Cargo.toml --release -i python$(pyver) --strip --target $(target) --manylinux 2014 --zig --out $(DIST_WHL_DIR) ;\
 		)\
 	)
 	$(foreach target,$(WINDOWS_TARGETS),\
 		$(foreach pyver,$(PYTHON_VERSIONS),\
 			$(call create_venv_py, $(pyver)) ;\
-			RUSTFLAGS="$(RUSTFLAGS_X86_64_V3)" $(VENV_BIN)/uv run --python $(pyver) python -m maturin build -m iban_validation_py/Cargo.toml --release -i python$(pyver) --strip --target $(target) --out $(DIST_WHL_DIR) ;\
+			RUSTFLAGS="$(RUSTFLAGS_X86_64_V3)" $(VENV_BIN)/uv run --python $(pyver) python -m maturin build --locked -m iban_validation_py/Cargo.toml --release -i python$(pyver) --strip --target $(target) --out $(DIST_WHL_DIR) ;\
 		)\
 	)
 
@@ -197,7 +197,9 @@ build_iban_validation_py_release:	release_check
 # iban_validation_polars/Cargo.toml). iban_validation_py keeps one wheel per Python
 # version: abi3 makes its IbanValidation constructor measurably slower.
 POLARS_ABI3_PYTHON := 3.10
-POLARS_WHEEL = $(VENV_BIN)/maturin build -m iban_validation_polars/Cargo.toml --release --strip --out $(DIST_WHL_DIR)
+# Through `uv run`, which activates the venv: --zig needs the ziglang package installed
+# there, and calling $(VENV_BIN)/maturin directly does not find it.
+POLARS_WHEEL = $(VENV_BIN)/uv run --python $(POLARS_ABI3_PYTHON) python -m maturin build --locked -m iban_validation_polars/Cargo.toml --release --strip --out $(DIST_WHL_DIR)
 
 .PHONY: build_iban_validation_polars_release
 build_iban_validation_polars_release:	release_check
@@ -216,20 +218,20 @@ endif
 publish_iban_validation_rs: release_check
 	cargo about generate about.hbs > THIRD_PARTY_LICENCES.html
 	cargo doc
-	cargo publish -p iban_validation_rs 
-	cargo publish -p iban_validation_cli
+	cargo publish --locked -p iban_validation_rs 
+	cargo publish --locked -p iban_validation_cli
 
 .PHONY: test
 test:	clippy iban_validation_preprocess iban_validation_wasm
-	RUSTFLAGS="$(RUSTFLAGS_NATIVE)" cargo test
-	RUSTFLAGS="$(RUSTFLAGS_NATIVE)" cargo test -p iban_validation_rs --features non_registry
-	RUSTFLAGS="$(RUSTFLAGS_NATIVE)" cargo test -p iban_validation_c
-	RUSTFLAGS="$(RUSTFLAGS_NATIVE)" cargo test -p iban_validation_cli
-	cargo test -p iban_validation_rs-fuzz
+	RUSTFLAGS="$(RUSTFLAGS_NATIVE)" cargo test --locked
+	RUSTFLAGS="$(RUSTFLAGS_NATIVE)" cargo test --locked -p iban_validation_rs --features non_registry
+	RUSTFLAGS="$(RUSTFLAGS_NATIVE)" cargo test --locked -p iban_validation_c
+	RUSTFLAGS="$(RUSTFLAGS_NATIVE)" cargo test --locked -p iban_validation_cli
+	cargo test --locked -p iban_validation_rs-fuzz
 	$(call create_venv)
 	$(call clean_polars_module)
-	RUSTFLAGS="$(RUSTFLAGS_NATIVE)"  $(VENV_BIN)/maturin develop -m iban_validation_polars/Cargo.toml
-	RUSTFLAGS="$(RUSTFLAGS_NATIVE)"  $(VENV_BIN)/maturin develop -m iban_validation_py/Cargo.toml
+	RUSTFLAGS="$(RUSTFLAGS_NATIVE)"  $(VENV_BIN)/maturin develop --locked -m iban_validation_polars/Cargo.toml
+	RUSTFLAGS="$(RUSTFLAGS_NATIVE)"  $(VENV_BIN)/maturin develop --locked -m iban_validation_py/Cargo.toml
 	$(VENV_BIN)/pytest --ignore=iban_validation_bench_py
 
 # Python polars compatibility check for the polars plugin.
@@ -252,7 +254,7 @@ POLARS_PRE ?=
 .PHONY: polars_compat
 polars_compat:
 	$(RMRF) $(COMPAT_DIR)
-	$(VENV_BIN)/maturin build -m iban_validation_polars/Cargo.toml --release --out $(COMPAT_DIR)
+	$(VENV_BIN)/maturin build --locked -m iban_validation_polars/Cargo.toml --release --out $(COMPAT_DIR)
 	$(VENV_BIN)/python iban_validation_polars/scripts/polars_compat.py --wheel-dir $(COMPAT_DIR) \
 		--readme iban_validation_polars/README.md \
 		$(if $(POLARS_VERSIONS),--versions $(POLARS_VERSIONS)) $(if $(POLARS_PRE),--pre)
@@ -270,21 +272,26 @@ coverage:
 	cargo llvm-cov report --html
 	cargo llvm-cov report --summary-only --show-missing-lines
 
+# The only target that changes dependency versions: run it on purpose, then test and
+# commit Cargo.lock.
+.PHONY: update_deps
+update_deps:
+	cargo update
+
 .PHONY: clippy
 clippy:
-	cargo update
 	cargo fmt -p iban_validation_rs
 	cargo fmt -p iban_validation_c
 	cargo fmt -p iban_validation_cli
 	cargo fmt -p iban_validation_py
 	cargo fmt -p iban_validation_polars
 	cargo fmt -p iban_validation_bench_rs
-	cargo clippy -p iban_validation_rs
-	cargo clippy -p iban_validation_c
-	cargo clippy -p iban_validation_cli
-	cargo clippy -p iban_validation_py
-	cargo clippy -p iban_validation_polars
-	cargo clippy -p iban_validation_bench_rs
+	cargo clippy --locked -p iban_validation_rs
+	cargo clippy --locked -p iban_validation_c
+	cargo clippy --locked -p iban_validation_cli
+	cargo clippy --locked -p iban_validation_py
+	cargo clippy --locked -p iban_validation_polars
+	cargo clippy --locked -p iban_validation_bench_rs
 
 # only manual when local dist is filled with the artifacts
 .PHONY: publishing_pipy
@@ -360,7 +367,7 @@ fuzz_c: fuzz_seed fuzz_c_build
 # Stable, no fuzzing: replays seeds and past crashes (part of `make test`).
 .PHONY: fuzz_regress
 fuzz_regress:
-	cargo test -p iban_validation_rs-fuzz
+	cargo test --locked -p iban_validation_rs-fuzz
 
 .PHONY: fuzz_cmin
 fuzz_cmin:

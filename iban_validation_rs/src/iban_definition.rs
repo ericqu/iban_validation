@@ -1,43 +1,18 @@
 // Auto-generated from iban_validation_preprocess/pre_process_registry.py, do not edit manually
-use crate::{IbanFields, ValidationLetterError};
-use crate::{simple_contains_a, simple_contains_c, simple_contains_n};
+use crate::CharClass::{A, C, N};
+use crate::IbanFields;
 
 pub const IBAN_MIN_LEN: u8 = 15;
 pub const IBAN_MAX_LEN: u8 = 33;
 
-pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
+pub static IBAN_DEFINITIONS: [IbanFields; 105] = [
     IbanFields {
         ctry_cd: [65, 68], // "AD" 24 characters
         bank_id_pos_s: Some(1),
         bank_id_pos_e: Some(4),
         branch_id_pos_s: Some(5),
         branch_id_pos_e: Some(8),
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            literal_a,
-            literal_d,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, N, N, N, N, N, C, C, C, C, C, C, C, C, C, C, C, C],
     },
     IbanFields {
         ctry_cd: [65, 69], // "AE" 23 characters
@@ -45,31 +20,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(3),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_a,
-            literal_e,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [65, 76], // "AL" 28 characters
@@ -77,35 +28,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(3),
         branch_id_pos_s: Some(4),
         branch_id_pos_e: Some(8),
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            literal_a,
-            literal_l,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C,
         ],
     },
     IbanFields {
@@ -114,28 +38,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_a,
-            literal_t,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [65, 90], // "AZ" 28 characters
@@ -143,35 +46,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            literal_a,
-            literal_z,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            A, A, A, A, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C,
         ],
     },
     IbanFields {
@@ -180,28 +56,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(3),
         branch_id_pos_s: Some(4),
         branch_id_pos_e: Some(6),
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_b,
-            literal_a,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [66, 69], // "BE" 16 characters
@@ -209,24 +64,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(3),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_b,
-            literal_e,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [66, 71], // "BG" 22 characters
@@ -234,30 +72,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: Some(5),
         branch_id_pos_e: Some(8),
-        iban_struct_validators: &[
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            literal_b,
-            literal_g,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[A, A, A, A, N, N, N, N, N, N, C, C, C, C, C, C, C, C],
     },
     IbanFields {
         ctry_cd: [66, 72], // "BH" 22 characters
@@ -265,30 +80,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            literal_b,
-            literal_h,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[A, A, A, A, C, C, C, C, C, C, C, C, C, C, C, C, C, C],
     },
     IbanFields {
         ctry_cd: [66, 73], // "BI" 27 characters
@@ -296,34 +88,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: Some(6),
         branch_id_pos_e: Some(10),
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_b,
-            literal_i,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
     IbanFields {
@@ -332,36 +98,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(8),
         branch_id_pos_s: Some(9),
         branch_id_pos_e: Some(13),
-        iban_struct_validators: &[
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            literal_b,
-            literal_r,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            C, C, C, C, C, C, C, C, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, C, C,
         ],
     },
     IbanFields {
@@ -370,35 +108,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            literal_b,
-            literal_y,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            C, C, C, C, N, N, N, N, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C,
         ],
     },
     IbanFields {
@@ -407,29 +118,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            literal_c,
-            literal_h,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, N, N, C, C, C, C, C, C, C, C, C, C, C, C],
     },
     IbanFields {
         ctry_cd: [67, 82], // "CR" 22 characters
@@ -437,30 +126,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_c,
-            literal_r,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [67, 89], // "CY" 28 characters
@@ -468,35 +134,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(3),
         branch_id_pos_s: Some(4),
         branch_id_pos_e: Some(8),
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            literal_c,
-            literal_y,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C,
         ],
     },
     IbanFields {
@@ -505,32 +144,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_c,
-            literal_z,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [68, 69], // "DE" 22 characters
@@ -538,30 +152,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(8),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_d,
-            literal_e,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [68, 74], // "DJ" 27 characters
@@ -569,34 +160,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: Some(6),
         branch_id_pos_e: Some(10),
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_d,
-            literal_j,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
     IbanFields {
@@ -605,26 +170,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_d,
-            literal_k,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [68, 79], // "DO" 28 characters
@@ -632,35 +178,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_d,
-            literal_o,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            C, C, C, C, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
     IbanFields {
@@ -669,28 +188,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(2),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_e,
-            literal_e,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [69, 71], // "EG" 29 characters
@@ -698,36 +196,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: Some(5),
         branch_id_pos_e: Some(8),
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_e,
-            literal_g,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
     IbanFields {
@@ -736,32 +206,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: Some(5),
         branch_id_pos_e: Some(8),
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_e,
-            literal_s,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [70, 73], // "FI" 18 characters
@@ -769,26 +214,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(3),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_f,
-            literal_i,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [65, 88], // "AX" 18 characters
@@ -796,26 +222,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(3),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_a,
-            literal_x,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [70, 75], // "FK" 18 characters
@@ -823,26 +230,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(2),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_f,
-            literal_k,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[A, A, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [70, 79], // "FO" 18 characters
@@ -850,26 +238,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_f,
-            literal_o,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [70, 82], // "FR" 27 characters
@@ -877,34 +246,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_n,
-            simple_contains_n,
-            literal_f,
-            literal_r,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, C, C, C, C, C, C, C, C, C, C, C, N, N,
         ],
     },
     IbanFields {
@@ -913,34 +256,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_n,
-            simple_contains_n,
-            literal_g,
-            literal_f,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, C, C, C, C, C, C, C, C, C, C, C, N, N,
         ],
     },
     IbanFields {
@@ -949,34 +266,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_n,
-            simple_contains_n,
-            literal_g,
-            literal_p,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, C, C, C, C, C, C, C, C, C, C, C, N, N,
         ],
     },
     IbanFields {
@@ -985,34 +276,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_n,
-            simple_contains_n,
-            literal_m,
-            literal_q,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, C, C, C, C, C, C, C, C, C, C, C, N, N,
         ],
     },
     IbanFields {
@@ -1021,34 +286,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_n,
-            simple_contains_n,
-            literal_r,
-            literal_e,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, C, C, C, C, C, C, C, C, C, C, C, N, N,
         ],
     },
     IbanFields {
@@ -1057,34 +296,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_n,
-            simple_contains_n,
-            literal_p,
-            literal_f,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, C, C, C, C, C, C, C, C, C, C, C, N, N,
         ],
     },
     IbanFields {
@@ -1093,34 +306,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_n,
-            simple_contains_n,
-            literal_t,
-            literal_f,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, C, C, C, C, C, C, C, C, C, C, C, N, N,
         ],
     },
     IbanFields {
@@ -1129,34 +316,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_n,
-            simple_contains_n,
-            literal_y,
-            literal_t,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, C, C, C, C, C, C, C, C, C, C, C, N, N,
         ],
     },
     IbanFields {
@@ -1165,34 +326,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_n,
-            simple_contains_n,
-            literal_n,
-            literal_c,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, C, C, C, C, C, C, C, C, C, C, C, N, N,
         ],
     },
     IbanFields {
@@ -1201,34 +336,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_n,
-            simple_contains_n,
-            literal_b,
-            literal_l,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, C, C, C, C, C, C, C, C, C, C, C, N, N,
         ],
     },
     IbanFields {
@@ -1237,34 +346,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_n,
-            simple_contains_n,
-            literal_m,
-            literal_f,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, C, C, C, C, C, C, C, C, C, C, C, N, N,
         ],
     },
     IbanFields {
@@ -1273,34 +356,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_n,
-            simple_contains_n,
-            literal_p,
-            literal_m,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, C, C, C, C, C, C, C, C, C, C, C, N, N,
         ],
     },
     IbanFields {
@@ -1309,34 +366,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_n,
-            simple_contains_n,
-            literal_w,
-            literal_f,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, C, C, C, C, C, C, C, C, C, C, C, N, N,
         ],
     },
     IbanFields {
@@ -1345,30 +376,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: Some(5),
         branch_id_pos_e: Some(10),
-        iban_struct_validators: &[
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_g,
-            literal_b,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[A, A, A, A, N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [73, 77], // "IM" 22 characters
@@ -1376,30 +384,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: Some(5),
         branch_id_pos_e: Some(10),
-        iban_struct_validators: &[
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_i,
-            literal_m,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[A, A, A, A, N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [74, 69], // "JE" 22 characters
@@ -1407,30 +392,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: Some(5),
         branch_id_pos_e: Some(10),
-        iban_struct_validators: &[
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_j,
-            literal_e,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[A, A, A, A, N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [71, 71], // "GG" 22 characters
@@ -1438,30 +400,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: Some(5),
         branch_id_pos_e: Some(10),
-        iban_struct_validators: &[
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_g,
-            literal_g,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[A, A, A, A, N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [71, 69], // "GE" 22 characters
@@ -1469,30 +408,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(2),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_g,
-            literal_e,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[A, A, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [71, 73], // "GI" 23 characters
@@ -1500,31 +416,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            literal_g,
-            literal_i,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[A, A, A, A, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C],
     },
     IbanFields {
         ctry_cd: [71, 76], // "GL" 18 characters
@@ -1532,26 +424,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_g,
-            literal_l,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [71, 82], // "GR" 27 characters
@@ -1559,34 +432,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(3),
         branch_id_pos_s: Some(4),
         branch_id_pos_e: Some(7),
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            literal_g,
-            literal_r,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C,
         ],
     },
     IbanFields {
@@ -1595,35 +442,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            literal_g,
-            literal_t,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C,
         ],
     },
     IbanFields {
@@ -1632,35 +452,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_h,
-            literal_n,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            A, A, A, A, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
     IbanFields {
@@ -1669,29 +462,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(7),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_h,
-            literal_r,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [72, 85], // "HU" 28 characters
@@ -1699,35 +470,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(3),
         branch_id_pos_s: Some(4),
         branch_id_pos_e: Some(7),
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_h,
-            literal_u,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
     IbanFields {
@@ -1736,30 +480,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: Some(5),
         branch_id_pos_e: Some(10),
-        iban_struct_validators: &[
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_i,
-            literal_e,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[A, A, A, A, N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [73, 76], // "IL" 23 characters
@@ -1767,31 +488,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(3),
         branch_id_pos_s: Some(4),
         branch_id_pos_e: Some(6),
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_i,
-            literal_l,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [73, 81], // "IQ" 23 characters
@@ -1799,31 +496,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: Some(5),
         branch_id_pos_e: Some(7),
-        iban_struct_validators: &[
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_i,
-            literal_q,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[A, A, A, A, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [73, 83], // "IS" 26 characters
@@ -1831,33 +504,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(2),
         branch_id_pos_s: Some(3),
         branch_id_pos_e: Some(4),
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_i,
-            literal_s,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
     IbanFields {
@@ -1866,34 +514,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(6),
         branch_id_pos_s: Some(7),
         branch_id_pos_e: Some(11),
-        iban_struct_validators: &[
-            simple_contains_a,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            literal_i,
-            literal_t,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            A, N, N, N, N, N, N, N, N, N, N, C, C, C, C, C, C, C, C, C, C, C, C,
         ],
     },
     IbanFields {
@@ -1902,37 +524,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: Some(5),
         branch_id_pos_e: Some(8),
-        iban_struct_validators: &[
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            literal_j,
-            literal_o,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            A, A, A, A, N, N, N, N, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C,
         ],
     },
     IbanFields {
@@ -1941,37 +534,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            literal_k,
-            literal_w,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            A, A, A, A, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C,
         ],
     },
     IbanFields {
@@ -1980,28 +544,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(3),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            literal_k,
-            literal_z,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, C, C, C, C, C, C, C, C, C, C, C, C, C],
     },
     IbanFields {
         ctry_cd: [76, 66], // "LB" 28 characters
@@ -2009,35 +552,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            literal_l,
-            literal_b,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C,
         ],
     },
     IbanFields {
@@ -2046,39 +562,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            literal_l,
-            literal_c,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            A, A, A, A, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C,
         ],
     },
     IbanFields {
@@ -2087,29 +572,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            literal_l,
-            literal_i,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, N, N, C, C, C, C, C, C, C, C, C, C, C, C],
     },
     IbanFields {
         ctry_cd: [76, 84], // "LT" 20 characters
@@ -2117,28 +580,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_l,
-            literal_t,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [76, 85], // "LU" 20 characters
@@ -2146,28 +588,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(3),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            literal_l,
-            literal_u,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, C, C, C, C, C, C, C, C, C, C, C, C, C],
     },
     IbanFields {
         ctry_cd: [76, 86], // "LV" 21 characters
@@ -2175,29 +596,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            literal_l,
-            literal_v,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[A, A, A, A, C, C, C, C, C, C, C, C, C, C, C, C, C],
     },
     IbanFields {
         ctry_cd: [76, 89], // "LY" 25 characters
@@ -2205,32 +604,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(3),
         branch_id_pos_s: Some(4),
         branch_id_pos_e: Some(6),
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_l,
-            literal_y,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
     IbanFields {
@@ -2239,34 +614,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: Some(6),
         branch_id_pos_e: Some(10),
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_n,
-            simple_contains_n,
-            literal_m,
-            literal_c,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, C, C, C, C, C, C, C, C, C, C, C, N, N,
         ],
     },
     IbanFields {
@@ -2275,32 +624,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(2),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            literal_m,
-            literal_d,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C],
     },
     IbanFields {
         ctry_cd: [77, 69], // "ME" 22 characters
@@ -2308,30 +632,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(3),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_m,
-            literal_e,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [77, 75], // "MK" 19 characters
@@ -2339,27 +640,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(3),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_n,
-            simple_contains_n,
-            literal_m,
-            literal_k,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, C, C, C, C, C, C, C, C, C, C, N, N],
     },
     IbanFields {
         ctry_cd: [77, 78], // "MN" 20 characters
@@ -2367,28 +648,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_m,
-            literal_n,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [77, 82], // "MR" 27 characters
@@ -2396,34 +656,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: Some(6),
         branch_id_pos_e: Some(10),
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_m,
-            literal_r,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
     IbanFields {
@@ -2432,38 +666,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: Some(5),
         branch_id_pos_e: Some(9),
-        iban_struct_validators: &[
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            literal_m,
-            literal_t,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            A, A, A, A, N, N, N, N, N, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C,
         ],
     },
     IbanFields {
@@ -2472,37 +676,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(6),
         branch_id_pos_s: Some(7),
         branch_id_pos_e: Some(8),
-        iban_struct_validators: &[
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            literal_m,
-            literal_u,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            A, A, A, A, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, A, A, A,
         ],
     },
     IbanFields {
@@ -2511,35 +686,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_n,
-            literal_i,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            A, A, A, A, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
     IbanFields {
@@ -2548,26 +696,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_n,
-            literal_l,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[A, A, A, A, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [78, 79], // "NO" 15 characters
@@ -2575,23 +704,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_n,
-            literal_o,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [79, 77], // "OM" 23 characters
@@ -2599,31 +712,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(3),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            literal_o,
-            literal_m,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C],
     },
     IbanFields {
         ctry_cd: [80, 75], // "PK" 24 characters
@@ -2631,32 +720,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            literal_p,
-            literal_k,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[A, A, A, A, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C],
     },
     IbanFields {
         ctry_cd: [80, 76], // "PL" 28 characters
@@ -2664,35 +728,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(8),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_p,
-            literal_l,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
     IbanFields {
@@ -2701,36 +738,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            literal_p,
-            literal_s,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            A, A, A, A, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C,
         ],
     },
     IbanFields {
@@ -2739,32 +748,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_p,
-            literal_t,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
     IbanFields {
@@ -2773,36 +758,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            literal_q,
-            literal_a,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            A, A, A, A, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C,
         ],
     },
     IbanFields {
@@ -2811,32 +768,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            literal_r,
-            literal_o,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[A, A, A, A, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C],
     },
     IbanFields {
         ctry_cd: [82, 83], // "RS" 22 characters
@@ -2844,30 +776,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(3),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_r,
-            literal_s,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [82, 85], // "RU" 33 characters
@@ -2875,40 +784,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(9),
         branch_id_pos_s: Some(10),
         branch_id_pos_e: Some(14),
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            literal_r,
-            literal_u,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, N, N, N, N, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C,
         ],
     },
     IbanFields {
@@ -2917,32 +794,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(2),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            literal_s,
-            literal_a,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C],
     },
     IbanFields {
         ctry_cd: [83, 67], // "SC" 31 characters
@@ -2950,38 +802,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(6),
         branch_id_pos_s: Some(7),
         branch_id_pos_e: Some(8),
-        iban_struct_validators: &[
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            literal_s,
-            literal_c,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            A, A, A, A, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, A, A, A,
         ],
     },
     IbanFields {
@@ -2990,26 +812,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(2),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_s,
-            literal_d,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [83, 69], // "SE" 24 characters
@@ -3017,32 +820,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(3),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_s,
-            literal_e,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [83, 73], // "SI" 19 characters
@@ -3050,27 +828,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_s,
-            literal_i,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [83, 75], // "SK" 24 characters
@@ -3078,32 +836,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_s,
-            literal_k,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [83, 77], // "SM" 27 characters
@@ -3111,34 +844,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(6),
         branch_id_pos_s: Some(7),
         branch_id_pos_e: Some(11),
-        iban_struct_validators: &[
-            simple_contains_a,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            literal_s,
-            literal_m,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            A, N, N, N, N, N, N, N, N, N, N, C, C, C, C, C, C, C, C, C, C, C, C,
         ],
     },
     IbanFields {
@@ -3147,31 +854,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: Some(5),
         branch_id_pos_e: Some(7),
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_s,
-            literal_o,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [83, 84], // "ST" 25 characters
@@ -3179,32 +862,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: Some(5),
         branch_id_pos_e: Some(8),
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_s,
-            literal_t,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
     IbanFields {
@@ -3213,35 +872,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_s,
-            literal_v,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            A, A, A, A, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
     IbanFields {
@@ -3250,31 +882,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(3),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_t,
-            literal_l,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [84, 78], // "TN" 24 characters
@@ -3282,32 +890,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(2),
         branch_id_pos_s: Some(3),
         branch_id_pos_e: Some(5),
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_t,
-            literal_n,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [84, 82], // "TR" 26 characters
@@ -3315,33 +898,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            literal_t,
-            literal_r,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C,
         ],
     },
     IbanFields {
@@ -3350,36 +908,8 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(6),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            literal_u,
-            literal_a,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C,
         ],
     },
     IbanFields {
@@ -3388,30 +918,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(3),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_v,
-            literal_a,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [86, 71], // "VG" 24 characters
@@ -3419,32 +926,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_v,
-            literal_g,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[A, A, A, A, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [88, 75], // "XK" 20 characters
@@ -3452,28 +934,7 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(2),
         branch_id_pos_s: Some(3),
         branch_id_pos_e: Some(4),
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_x,
-            literal_k,
-            simple_contains_n,
-            simple_contains_n,
-        ],
+        bban_structure: &[N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N],
     },
     IbanFields {
         ctry_cd: [89, 69], // "YE" 30 characters
@@ -3481,544 +942,123 @@ pub const IBAN_DEFINITIONS: [IbanFields; 105] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: Some(5),
         branch_id_pos_e: Some(8),
-        iban_struct_validators: &[
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_c,
-            literal_y,
-            literal_e,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            A, A, A, A, N, N, N, N, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C,
         ],
     },
 ];
 
-pub fn get_iban_fields(cc: [u8; 2]) -> Option<&'static IbanFields> {
-    match cc {
-        [65, 68] => Some(&IBAN_DEFINITIONS[0]),   // AD
-        [65, 69] => Some(&IBAN_DEFINITIONS[1]),   // AE
-        [65, 76] => Some(&IBAN_DEFINITIONS[2]),   // AL
-        [65, 84] => Some(&IBAN_DEFINITIONS[3]),   // AT
-        [65, 90] => Some(&IBAN_DEFINITIONS[4]),   // AZ
-        [66, 65] => Some(&IBAN_DEFINITIONS[5]),   // BA
-        [66, 69] => Some(&IBAN_DEFINITIONS[6]),   // BE
-        [66, 71] => Some(&IBAN_DEFINITIONS[7]),   // BG
-        [66, 72] => Some(&IBAN_DEFINITIONS[8]),   // BH
-        [66, 73] => Some(&IBAN_DEFINITIONS[9]),   // BI
-        [66, 82] => Some(&IBAN_DEFINITIONS[10]),  // BR
-        [66, 89] => Some(&IBAN_DEFINITIONS[11]),  // BY
-        [67, 72] => Some(&IBAN_DEFINITIONS[12]),  // CH
-        [67, 82] => Some(&IBAN_DEFINITIONS[13]),  // CR
-        [67, 89] => Some(&IBAN_DEFINITIONS[14]),  // CY
-        [67, 90] => Some(&IBAN_DEFINITIONS[15]),  // CZ
-        [68, 69] => Some(&IBAN_DEFINITIONS[16]),  // DE
-        [68, 74] => Some(&IBAN_DEFINITIONS[17]),  // DJ
-        [68, 75] => Some(&IBAN_DEFINITIONS[18]),  // DK
-        [68, 79] => Some(&IBAN_DEFINITIONS[19]),  // DO
-        [69, 69] => Some(&IBAN_DEFINITIONS[20]),  // EE
-        [69, 71] => Some(&IBAN_DEFINITIONS[21]),  // EG
-        [69, 83] => Some(&IBAN_DEFINITIONS[22]),  // ES
-        [70, 73] => Some(&IBAN_DEFINITIONS[23]),  // FI
-        [65, 88] => Some(&IBAN_DEFINITIONS[24]),  // AX
-        [70, 75] => Some(&IBAN_DEFINITIONS[25]),  // FK
-        [70, 79] => Some(&IBAN_DEFINITIONS[26]),  // FO
-        [70, 82] => Some(&IBAN_DEFINITIONS[27]),  // FR
-        [71, 70] => Some(&IBAN_DEFINITIONS[28]),  // GF
-        [71, 80] => Some(&IBAN_DEFINITIONS[29]),  // GP
-        [77, 81] => Some(&IBAN_DEFINITIONS[30]),  // MQ
-        [82, 69] => Some(&IBAN_DEFINITIONS[31]),  // RE
-        [80, 70] => Some(&IBAN_DEFINITIONS[32]),  // PF
-        [84, 70] => Some(&IBAN_DEFINITIONS[33]),  // TF
-        [89, 84] => Some(&IBAN_DEFINITIONS[34]),  // YT
-        [78, 67] => Some(&IBAN_DEFINITIONS[35]),  // NC
-        [66, 76] => Some(&IBAN_DEFINITIONS[36]),  // BL
-        [77, 70] => Some(&IBAN_DEFINITIONS[37]),  // MF
-        [80, 77] => Some(&IBAN_DEFINITIONS[38]),  // PM
-        [87, 70] => Some(&IBAN_DEFINITIONS[39]),  // WF
-        [71, 66] => Some(&IBAN_DEFINITIONS[40]),  // GB
-        [73, 77] => Some(&IBAN_DEFINITIONS[41]),  // IM
-        [74, 69] => Some(&IBAN_DEFINITIONS[42]),  // JE
-        [71, 71] => Some(&IBAN_DEFINITIONS[43]),  // GG
-        [71, 69] => Some(&IBAN_DEFINITIONS[44]),  // GE
-        [71, 73] => Some(&IBAN_DEFINITIONS[45]),  // GI
-        [71, 76] => Some(&IBAN_DEFINITIONS[46]),  // GL
-        [71, 82] => Some(&IBAN_DEFINITIONS[47]),  // GR
-        [71, 84] => Some(&IBAN_DEFINITIONS[48]),  // GT
-        [72, 78] => Some(&IBAN_DEFINITIONS[49]),  // HN
-        [72, 82] => Some(&IBAN_DEFINITIONS[50]),  // HR
-        [72, 85] => Some(&IBAN_DEFINITIONS[51]),  // HU
-        [73, 69] => Some(&IBAN_DEFINITIONS[52]),  // IE
-        [73, 76] => Some(&IBAN_DEFINITIONS[53]),  // IL
-        [73, 81] => Some(&IBAN_DEFINITIONS[54]),  // IQ
-        [73, 83] => Some(&IBAN_DEFINITIONS[55]),  // IS
-        [73, 84] => Some(&IBAN_DEFINITIONS[56]),  // IT
-        [74, 79] => Some(&IBAN_DEFINITIONS[57]),  // JO
-        [75, 87] => Some(&IBAN_DEFINITIONS[58]),  // KW
-        [75, 90] => Some(&IBAN_DEFINITIONS[59]),  // KZ
-        [76, 66] => Some(&IBAN_DEFINITIONS[60]),  // LB
-        [76, 67] => Some(&IBAN_DEFINITIONS[61]),  // LC
-        [76, 73] => Some(&IBAN_DEFINITIONS[62]),  // LI
-        [76, 84] => Some(&IBAN_DEFINITIONS[63]),  // LT
-        [76, 85] => Some(&IBAN_DEFINITIONS[64]),  // LU
-        [76, 86] => Some(&IBAN_DEFINITIONS[65]),  // LV
-        [76, 89] => Some(&IBAN_DEFINITIONS[66]),  // LY
-        [77, 67] => Some(&IBAN_DEFINITIONS[67]),  // MC
-        [77, 68] => Some(&IBAN_DEFINITIONS[68]),  // MD
-        [77, 69] => Some(&IBAN_DEFINITIONS[69]),  // ME
-        [77, 75] => Some(&IBAN_DEFINITIONS[70]),  // MK
-        [77, 78] => Some(&IBAN_DEFINITIONS[71]),  // MN
-        [77, 82] => Some(&IBAN_DEFINITIONS[72]),  // MR
-        [77, 84] => Some(&IBAN_DEFINITIONS[73]),  // MT
-        [77, 85] => Some(&IBAN_DEFINITIONS[74]),  // MU
-        [78, 73] => Some(&IBAN_DEFINITIONS[75]),  // NI
-        [78, 76] => Some(&IBAN_DEFINITIONS[76]),  // NL
-        [78, 79] => Some(&IBAN_DEFINITIONS[77]),  // NO
-        [79, 77] => Some(&IBAN_DEFINITIONS[78]),  // OM
-        [80, 75] => Some(&IBAN_DEFINITIONS[79]),  // PK
-        [80, 76] => Some(&IBAN_DEFINITIONS[80]),  // PL
-        [80, 83] => Some(&IBAN_DEFINITIONS[81]),  // PS
-        [80, 84] => Some(&IBAN_DEFINITIONS[82]),  // PT
-        [81, 65] => Some(&IBAN_DEFINITIONS[83]),  // QA
-        [82, 79] => Some(&IBAN_DEFINITIONS[84]),  // RO
-        [82, 83] => Some(&IBAN_DEFINITIONS[85]),  // RS
-        [82, 85] => Some(&IBAN_DEFINITIONS[86]),  // RU
-        [83, 65] => Some(&IBAN_DEFINITIONS[87]),  // SA
-        [83, 67] => Some(&IBAN_DEFINITIONS[88]),  // SC
-        [83, 68] => Some(&IBAN_DEFINITIONS[89]),  // SD
-        [83, 69] => Some(&IBAN_DEFINITIONS[90]),  // SE
-        [83, 73] => Some(&IBAN_DEFINITIONS[91]),  // SI
-        [83, 75] => Some(&IBAN_DEFINITIONS[92]),  // SK
-        [83, 77] => Some(&IBAN_DEFINITIONS[93]),  // SM
-        [83, 79] => Some(&IBAN_DEFINITIONS[94]),  // SO
-        [83, 84] => Some(&IBAN_DEFINITIONS[95]),  // ST
-        [83, 86] => Some(&IBAN_DEFINITIONS[96]),  // SV
-        [84, 76] => Some(&IBAN_DEFINITIONS[97]),  // TL
-        [84, 78] => Some(&IBAN_DEFINITIONS[98]),  // TN
-        [84, 82] => Some(&IBAN_DEFINITIONS[99]),  // TR
-        [85, 65] => Some(&IBAN_DEFINITIONS[100]), // UA
-        [86, 65] => Some(&IBAN_DEFINITIONS[101]), // VA
-        [86, 71] => Some(&IBAN_DEFINITIONS[102]), // VG
-        [88, 75] => Some(&IBAN_DEFINITIONS[103]), // XK
-        [89, 69] => Some(&IBAN_DEFINITIONS[104]), // YE
-        _ => None,
-    }
-}
-
-/// Look up a country's `IbanFields` across the given [`crate::CountrySet`]: the
-/// official registry first, falling back to the opt-in non-registry table when
-/// `set` is [`crate::CountrySet::WithNonRegistry`] (a no-op when the `non_registry`
-/// feature is not compiled in).
-pub fn get_iban_fields_with(cc: [u8; 2], set: crate::CountrySet) -> Option<&'static IbanFields> {
-    get_iban_fields(cc).or_else(|| match set {
-        crate::CountrySet::Registry => None,
-        crate::CountrySet::WithNonRegistry => get_non_registry_fields(cc),
-    })
-}
-
-/// Whether `cc` identifies one of the opt-in, non-registry countries (always
-/// `false` when the `non_registry` feature is not compiled in).
-pub fn is_non_registry_country(cc: [u8; 2]) -> bool {
-    get_non_registry_fields(cc).is_some()
-}
-
-#[inline]
-fn literal_a(c: u8) -> Result<usize, ValidationLetterError> {
-    if c == 65 {
-        // 'A'
-        Ok((c - 55) as usize)
-    } else {
-        Err(ValidationLetterError::NotPartOfRequiredSet)
-    }
-}
-
-#[inline]
-fn literal_b(c: u8) -> Result<usize, ValidationLetterError> {
-    if c == 66 {
-        // 'B'
-        Ok((c - 55) as usize)
-    } else {
-        Err(ValidationLetterError::NotPartOfRequiredSet)
-    }
-}
-
-#[inline]
-fn literal_c(c: u8) -> Result<usize, ValidationLetterError> {
-    if c == 67 {
-        // 'C'
-        Ok((c - 55) as usize)
-    } else {
-        Err(ValidationLetterError::NotPartOfRequiredSet)
-    }
-}
-
-#[inline]
-fn literal_d(c: u8) -> Result<usize, ValidationLetterError> {
-    if c == 68 {
-        // 'D'
-        Ok((c - 55) as usize)
-    } else {
-        Err(ValidationLetterError::NotPartOfRequiredSet)
-    }
-}
-
-#[inline]
-fn literal_e(c: u8) -> Result<usize, ValidationLetterError> {
-    if c == 69 {
-        // 'E'
-        Ok((c - 55) as usize)
-    } else {
-        Err(ValidationLetterError::NotPartOfRequiredSet)
-    }
-}
-
-#[inline]
-fn literal_f(c: u8) -> Result<usize, ValidationLetterError> {
-    if c == 70 {
-        // 'F'
-        Ok((c - 55) as usize)
-    } else {
-        Err(ValidationLetterError::NotPartOfRequiredSet)
-    }
-}
-
-#[inline]
-fn literal_g(c: u8) -> Result<usize, ValidationLetterError> {
-    if c == 71 {
-        // 'G'
-        Ok((c - 55) as usize)
-    } else {
-        Err(ValidationLetterError::NotPartOfRequiredSet)
-    }
-}
-
-#[inline]
-fn literal_h(c: u8) -> Result<usize, ValidationLetterError> {
-    if c == 72 {
-        // 'H'
-        Ok((c - 55) as usize)
-    } else {
-        Err(ValidationLetterError::NotPartOfRequiredSet)
-    }
-}
-
-#[inline]
-fn literal_i(c: u8) -> Result<usize, ValidationLetterError> {
-    if c == 73 {
-        // 'I'
-        Ok((c - 55) as usize)
-    } else {
-        Err(ValidationLetterError::NotPartOfRequiredSet)
-    }
-}
-
-#[inline]
-fn literal_j(c: u8) -> Result<usize, ValidationLetterError> {
-    if c == 74 {
-        // 'J'
-        Ok((c - 55) as usize)
-    } else {
-        Err(ValidationLetterError::NotPartOfRequiredSet)
-    }
-}
-
-#[inline]
-fn literal_k(c: u8) -> Result<usize, ValidationLetterError> {
-    if c == 75 {
-        // 'K'
-        Ok((c - 55) as usize)
-    } else {
-        Err(ValidationLetterError::NotPartOfRequiredSet)
-    }
-}
-
-#[inline]
-fn literal_l(c: u8) -> Result<usize, ValidationLetterError> {
-    if c == 76 {
-        // 'L'
-        Ok((c - 55) as usize)
-    } else {
-        Err(ValidationLetterError::NotPartOfRequiredSet)
-    }
-}
-
-#[inline]
-fn literal_m(c: u8) -> Result<usize, ValidationLetterError> {
-    if c == 77 {
-        // 'M'
-        Ok((c - 55) as usize)
-    } else {
-        Err(ValidationLetterError::NotPartOfRequiredSet)
-    }
-}
-
-#[inline]
-fn literal_n(c: u8) -> Result<usize, ValidationLetterError> {
-    if c == 78 {
-        // 'N'
-        Ok((c - 55) as usize)
-    } else {
-        Err(ValidationLetterError::NotPartOfRequiredSet)
-    }
-}
-
-#[inline]
-fn literal_o(c: u8) -> Result<usize, ValidationLetterError> {
-    if c == 79 {
-        // 'O'
-        Ok((c - 55) as usize)
-    } else {
-        Err(ValidationLetterError::NotPartOfRequiredSet)
-    }
-}
-
-#[inline]
-fn literal_p(c: u8) -> Result<usize, ValidationLetterError> {
-    if c == 80 {
-        // 'P'
-        Ok((c - 55) as usize)
-    } else {
-        Err(ValidationLetterError::NotPartOfRequiredSet)
-    }
-}
-
-#[inline]
-fn literal_q(c: u8) -> Result<usize, ValidationLetterError> {
-    if c == 81 {
-        // 'Q'
-        Ok((c - 55) as usize)
-    } else {
-        Err(ValidationLetterError::NotPartOfRequiredSet)
-    }
-}
-
-#[inline]
-fn literal_r(c: u8) -> Result<usize, ValidationLetterError> {
-    if c == 82 {
-        // 'R'
-        Ok((c - 55) as usize)
-    } else {
-        Err(ValidationLetterError::NotPartOfRequiredSet)
-    }
-}
-
-#[inline]
-fn literal_s(c: u8) -> Result<usize, ValidationLetterError> {
-    if c == 83 {
-        // 'S'
-        Ok((c - 55) as usize)
-    } else {
-        Err(ValidationLetterError::NotPartOfRequiredSet)
-    }
-}
-
-#[inline]
-fn literal_t(c: u8) -> Result<usize, ValidationLetterError> {
-    if c == 84 {
-        // 'T'
-        Ok((c - 55) as usize)
-    } else {
-        Err(ValidationLetterError::NotPartOfRequiredSet)
-    }
-}
-
-#[inline]
-fn literal_u(c: u8) -> Result<usize, ValidationLetterError> {
-    if c == 85 {
-        // 'U'
-        Ok((c - 55) as usize)
-    } else {
-        Err(ValidationLetterError::NotPartOfRequiredSet)
-    }
-}
-
-#[inline]
-fn literal_v(c: u8) -> Result<usize, ValidationLetterError> {
-    if c == 86 {
-        // 'V'
-        Ok((c - 55) as usize)
-    } else {
-        Err(ValidationLetterError::NotPartOfRequiredSet)
-    }
-}
-
-#[inline]
-fn literal_w(c: u8) -> Result<usize, ValidationLetterError> {
-    if c == 87 {
-        // 'W'
-        Ok((c - 55) as usize)
-    } else {
-        Err(ValidationLetterError::NotPartOfRequiredSet)
-    }
-}
-
-#[inline]
-fn literal_x(c: u8) -> Result<usize, ValidationLetterError> {
-    if c == 88 {
-        // 'X'
-        Ok((c - 55) as usize)
-    } else {
-        Err(ValidationLetterError::NotPartOfRequiredSet)
-    }
-}
-
-#[inline]
-fn literal_y(c: u8) -> Result<usize, ValidationLetterError> {
-    if c == 89 {
-        // 'Y'
-        Ok((c - 55) as usize)
-    } else {
-        Err(ValidationLetterError::NotPartOfRequiredSet)
-    }
-}
-
-#[inline]
-fn literal_z(c: u8) -> Result<usize, ValidationLetterError> {
-    if c == 90 {
-        // 'Z'
-        Ok((c - 55) as usize)
-    } else {
-        Err(ValidationLetterError::NotPartOfRequiredSet)
-    }
-}
-// Compile-time invariants
+// Compile-time check: each structure has the length given by the registry.
 const _: () = {
-    let _ = [(); (24 >= 4) as usize - 1]; // AD
-    let _ = [(); (23 >= 4) as usize - 1]; // AE
-    let _ = [(); (28 >= 4) as usize - 1]; // AL
-    let _ = [(); (20 >= 4) as usize - 1]; // AT
-    let _ = [(); (28 >= 4) as usize - 1]; // AZ
-    let _ = [(); (20 >= 4) as usize - 1]; // BA
-    let _ = [(); (16 >= 4) as usize - 1]; // BE
-    let _ = [(); (22 >= 4) as usize - 1]; // BG
-    let _ = [(); (22 >= 4) as usize - 1]; // BH
-    let _ = [(); (27 >= 4) as usize - 1]; // BI
-    let _ = [(); (29 >= 4) as usize - 1]; // BR
-    let _ = [(); (28 >= 4) as usize - 1]; // BY
-    let _ = [(); (21 >= 4) as usize - 1]; // CH
-    let _ = [(); (22 >= 4) as usize - 1]; // CR
-    let _ = [(); (28 >= 4) as usize - 1]; // CY
-    let _ = [(); (24 >= 4) as usize - 1]; // CZ
-    let _ = [(); (22 >= 4) as usize - 1]; // DE
-    let _ = [(); (27 >= 4) as usize - 1]; // DJ
-    let _ = [(); (18 >= 4) as usize - 1]; // DK
-    let _ = [(); (28 >= 4) as usize - 1]; // DO
-    let _ = [(); (20 >= 4) as usize - 1]; // EE
-    let _ = [(); (29 >= 4) as usize - 1]; // EG
-    let _ = [(); (24 >= 4) as usize - 1]; // ES
-    let _ = [(); (18 >= 4) as usize - 1]; // FI
-    let _ = [(); (18 >= 4) as usize - 1]; // AX
-    let _ = [(); (18 >= 4) as usize - 1]; // FK
-    let _ = [(); (18 >= 4) as usize - 1]; // FO
-    let _ = [(); (27 >= 4) as usize - 1]; // FR
-    let _ = [(); (27 >= 4) as usize - 1]; // GF
-    let _ = [(); (27 >= 4) as usize - 1]; // GP
-    let _ = [(); (27 >= 4) as usize - 1]; // MQ
-    let _ = [(); (27 >= 4) as usize - 1]; // RE
-    let _ = [(); (27 >= 4) as usize - 1]; // PF
-    let _ = [(); (27 >= 4) as usize - 1]; // TF
-    let _ = [(); (27 >= 4) as usize - 1]; // YT
-    let _ = [(); (27 >= 4) as usize - 1]; // NC
-    let _ = [(); (27 >= 4) as usize - 1]; // BL
-    let _ = [(); (27 >= 4) as usize - 1]; // MF
-    let _ = [(); (27 >= 4) as usize - 1]; // PM
-    let _ = [(); (27 >= 4) as usize - 1]; // WF
-    let _ = [(); (22 >= 4) as usize - 1]; // GB
-    let _ = [(); (22 >= 4) as usize - 1]; // IM
-    let _ = [(); (22 >= 4) as usize - 1]; // JE
-    let _ = [(); (22 >= 4) as usize - 1]; // GG
-    let _ = [(); (22 >= 4) as usize - 1]; // GE
-    let _ = [(); (23 >= 4) as usize - 1]; // GI
-    let _ = [(); (18 >= 4) as usize - 1]; // GL
-    let _ = [(); (27 >= 4) as usize - 1]; // GR
-    let _ = [(); (28 >= 4) as usize - 1]; // GT
-    let _ = [(); (28 >= 4) as usize - 1]; // HN
-    let _ = [(); (21 >= 4) as usize - 1]; // HR
-    let _ = [(); (28 >= 4) as usize - 1]; // HU
-    let _ = [(); (22 >= 4) as usize - 1]; // IE
-    let _ = [(); (23 >= 4) as usize - 1]; // IL
-    let _ = [(); (23 >= 4) as usize - 1]; // IQ
-    let _ = [(); (26 >= 4) as usize - 1]; // IS
-    let _ = [(); (27 >= 4) as usize - 1]; // IT
-    let _ = [(); (30 >= 4) as usize - 1]; // JO
-    let _ = [(); (30 >= 4) as usize - 1]; // KW
-    let _ = [(); (20 >= 4) as usize - 1]; // KZ
-    let _ = [(); (28 >= 4) as usize - 1]; // LB
-    let _ = [(); (32 >= 4) as usize - 1]; // LC
-    let _ = [(); (21 >= 4) as usize - 1]; // LI
-    let _ = [(); (20 >= 4) as usize - 1]; // LT
-    let _ = [(); (20 >= 4) as usize - 1]; // LU
-    let _ = [(); (21 >= 4) as usize - 1]; // LV
-    let _ = [(); (25 >= 4) as usize - 1]; // LY
-    let _ = [(); (27 >= 4) as usize - 1]; // MC
-    let _ = [(); (24 >= 4) as usize - 1]; // MD
-    let _ = [(); (22 >= 4) as usize - 1]; // ME
-    let _ = [(); (19 >= 4) as usize - 1]; // MK
-    let _ = [(); (20 >= 4) as usize - 1]; // MN
-    let _ = [(); (27 >= 4) as usize - 1]; // MR
-    let _ = [(); (31 >= 4) as usize - 1]; // MT
-    let _ = [(); (30 >= 4) as usize - 1]; // MU
-    let _ = [(); (28 >= 4) as usize - 1]; // NI
-    let _ = [(); (18 >= 4) as usize - 1]; // NL
-    let _ = [(); (15 >= 4) as usize - 1]; // NO
-    let _ = [(); (23 >= 4) as usize - 1]; // OM
-    let _ = [(); (24 >= 4) as usize - 1]; // PK
-    let _ = [(); (28 >= 4) as usize - 1]; // PL
-    let _ = [(); (29 >= 4) as usize - 1]; // PS
-    let _ = [(); (25 >= 4) as usize - 1]; // PT
-    let _ = [(); (29 >= 4) as usize - 1]; // QA
-    let _ = [(); (24 >= 4) as usize - 1]; // RO
-    let _ = [(); (22 >= 4) as usize - 1]; // RS
-    let _ = [(); (33 >= 4) as usize - 1]; // RU
-    let _ = [(); (24 >= 4) as usize - 1]; // SA
-    let _ = [(); (31 >= 4) as usize - 1]; // SC
-    let _ = [(); (18 >= 4) as usize - 1]; // SD
-    let _ = [(); (24 >= 4) as usize - 1]; // SE
-    let _ = [(); (19 >= 4) as usize - 1]; // SI
-    let _ = [(); (24 >= 4) as usize - 1]; // SK
-    let _ = [(); (27 >= 4) as usize - 1]; // SM
-    let _ = [(); (23 >= 4) as usize - 1]; // SO
-    let _ = [(); (25 >= 4) as usize - 1]; // ST
-    let _ = [(); (28 >= 4) as usize - 1]; // SV
-    let _ = [(); (23 >= 4) as usize - 1]; // TL
-    let _ = [(); (24 >= 4) as usize - 1]; // TN
-    let _ = [(); (26 >= 4) as usize - 1]; // TR
-    let _ = [(); (29 >= 4) as usize - 1]; // UA
-    let _ = [(); (22 >= 4) as usize - 1]; // VA
-    let _ = [(); (24 >= 4) as usize - 1]; // VG
-    let _ = [(); (20 >= 4) as usize - 1]; // XK
-    let _ = [(); (30 >= 4) as usize - 1]; // YE
+    assert!(IBAN_DEFINITIONS[0].bban_structure.len() + 4 == 24); // AD
+    assert!(IBAN_DEFINITIONS[1].bban_structure.len() + 4 == 23); // AE
+    assert!(IBAN_DEFINITIONS[2].bban_structure.len() + 4 == 28); // AL
+    assert!(IBAN_DEFINITIONS[3].bban_structure.len() + 4 == 20); // AT
+    assert!(IBAN_DEFINITIONS[4].bban_structure.len() + 4 == 28); // AZ
+    assert!(IBAN_DEFINITIONS[5].bban_structure.len() + 4 == 20); // BA
+    assert!(IBAN_DEFINITIONS[6].bban_structure.len() + 4 == 16); // BE
+    assert!(IBAN_DEFINITIONS[7].bban_structure.len() + 4 == 22); // BG
+    assert!(IBAN_DEFINITIONS[8].bban_structure.len() + 4 == 22); // BH
+    assert!(IBAN_DEFINITIONS[9].bban_structure.len() + 4 == 27); // BI
+    assert!(IBAN_DEFINITIONS[10].bban_structure.len() + 4 == 29); // BR
+    assert!(IBAN_DEFINITIONS[11].bban_structure.len() + 4 == 28); // BY
+    assert!(IBAN_DEFINITIONS[12].bban_structure.len() + 4 == 21); // CH
+    assert!(IBAN_DEFINITIONS[13].bban_structure.len() + 4 == 22); // CR
+    assert!(IBAN_DEFINITIONS[14].bban_structure.len() + 4 == 28); // CY
+    assert!(IBAN_DEFINITIONS[15].bban_structure.len() + 4 == 24); // CZ
+    assert!(IBAN_DEFINITIONS[16].bban_structure.len() + 4 == 22); // DE
+    assert!(IBAN_DEFINITIONS[17].bban_structure.len() + 4 == 27); // DJ
+    assert!(IBAN_DEFINITIONS[18].bban_structure.len() + 4 == 18); // DK
+    assert!(IBAN_DEFINITIONS[19].bban_structure.len() + 4 == 28); // DO
+    assert!(IBAN_DEFINITIONS[20].bban_structure.len() + 4 == 20); // EE
+    assert!(IBAN_DEFINITIONS[21].bban_structure.len() + 4 == 29); // EG
+    assert!(IBAN_DEFINITIONS[22].bban_structure.len() + 4 == 24); // ES
+    assert!(IBAN_DEFINITIONS[23].bban_structure.len() + 4 == 18); // FI
+    assert!(IBAN_DEFINITIONS[24].bban_structure.len() + 4 == 18); // AX
+    assert!(IBAN_DEFINITIONS[25].bban_structure.len() + 4 == 18); // FK
+    assert!(IBAN_DEFINITIONS[26].bban_structure.len() + 4 == 18); // FO
+    assert!(IBAN_DEFINITIONS[27].bban_structure.len() + 4 == 27); // FR
+    assert!(IBAN_DEFINITIONS[28].bban_structure.len() + 4 == 27); // GF
+    assert!(IBAN_DEFINITIONS[29].bban_structure.len() + 4 == 27); // GP
+    assert!(IBAN_DEFINITIONS[30].bban_structure.len() + 4 == 27); // MQ
+    assert!(IBAN_DEFINITIONS[31].bban_structure.len() + 4 == 27); // RE
+    assert!(IBAN_DEFINITIONS[32].bban_structure.len() + 4 == 27); // PF
+    assert!(IBAN_DEFINITIONS[33].bban_structure.len() + 4 == 27); // TF
+    assert!(IBAN_DEFINITIONS[34].bban_structure.len() + 4 == 27); // YT
+    assert!(IBAN_DEFINITIONS[35].bban_structure.len() + 4 == 27); // NC
+    assert!(IBAN_DEFINITIONS[36].bban_structure.len() + 4 == 27); // BL
+    assert!(IBAN_DEFINITIONS[37].bban_structure.len() + 4 == 27); // MF
+    assert!(IBAN_DEFINITIONS[38].bban_structure.len() + 4 == 27); // PM
+    assert!(IBAN_DEFINITIONS[39].bban_structure.len() + 4 == 27); // WF
+    assert!(IBAN_DEFINITIONS[40].bban_structure.len() + 4 == 22); // GB
+    assert!(IBAN_DEFINITIONS[41].bban_structure.len() + 4 == 22); // IM
+    assert!(IBAN_DEFINITIONS[42].bban_structure.len() + 4 == 22); // JE
+    assert!(IBAN_DEFINITIONS[43].bban_structure.len() + 4 == 22); // GG
+    assert!(IBAN_DEFINITIONS[44].bban_structure.len() + 4 == 22); // GE
+    assert!(IBAN_DEFINITIONS[45].bban_structure.len() + 4 == 23); // GI
+    assert!(IBAN_DEFINITIONS[46].bban_structure.len() + 4 == 18); // GL
+    assert!(IBAN_DEFINITIONS[47].bban_structure.len() + 4 == 27); // GR
+    assert!(IBAN_DEFINITIONS[48].bban_structure.len() + 4 == 28); // GT
+    assert!(IBAN_DEFINITIONS[49].bban_structure.len() + 4 == 28); // HN
+    assert!(IBAN_DEFINITIONS[50].bban_structure.len() + 4 == 21); // HR
+    assert!(IBAN_DEFINITIONS[51].bban_structure.len() + 4 == 28); // HU
+    assert!(IBAN_DEFINITIONS[52].bban_structure.len() + 4 == 22); // IE
+    assert!(IBAN_DEFINITIONS[53].bban_structure.len() + 4 == 23); // IL
+    assert!(IBAN_DEFINITIONS[54].bban_structure.len() + 4 == 23); // IQ
+    assert!(IBAN_DEFINITIONS[55].bban_structure.len() + 4 == 26); // IS
+    assert!(IBAN_DEFINITIONS[56].bban_structure.len() + 4 == 27); // IT
+    assert!(IBAN_DEFINITIONS[57].bban_structure.len() + 4 == 30); // JO
+    assert!(IBAN_DEFINITIONS[58].bban_structure.len() + 4 == 30); // KW
+    assert!(IBAN_DEFINITIONS[59].bban_structure.len() + 4 == 20); // KZ
+    assert!(IBAN_DEFINITIONS[60].bban_structure.len() + 4 == 28); // LB
+    assert!(IBAN_DEFINITIONS[61].bban_structure.len() + 4 == 32); // LC
+    assert!(IBAN_DEFINITIONS[62].bban_structure.len() + 4 == 21); // LI
+    assert!(IBAN_DEFINITIONS[63].bban_structure.len() + 4 == 20); // LT
+    assert!(IBAN_DEFINITIONS[64].bban_structure.len() + 4 == 20); // LU
+    assert!(IBAN_DEFINITIONS[65].bban_structure.len() + 4 == 21); // LV
+    assert!(IBAN_DEFINITIONS[66].bban_structure.len() + 4 == 25); // LY
+    assert!(IBAN_DEFINITIONS[67].bban_structure.len() + 4 == 27); // MC
+    assert!(IBAN_DEFINITIONS[68].bban_structure.len() + 4 == 24); // MD
+    assert!(IBAN_DEFINITIONS[69].bban_structure.len() + 4 == 22); // ME
+    assert!(IBAN_DEFINITIONS[70].bban_structure.len() + 4 == 19); // MK
+    assert!(IBAN_DEFINITIONS[71].bban_structure.len() + 4 == 20); // MN
+    assert!(IBAN_DEFINITIONS[72].bban_structure.len() + 4 == 27); // MR
+    assert!(IBAN_DEFINITIONS[73].bban_structure.len() + 4 == 31); // MT
+    assert!(IBAN_DEFINITIONS[74].bban_structure.len() + 4 == 30); // MU
+    assert!(IBAN_DEFINITIONS[75].bban_structure.len() + 4 == 28); // NI
+    assert!(IBAN_DEFINITIONS[76].bban_structure.len() + 4 == 18); // NL
+    assert!(IBAN_DEFINITIONS[77].bban_structure.len() + 4 == 15); // NO
+    assert!(IBAN_DEFINITIONS[78].bban_structure.len() + 4 == 23); // OM
+    assert!(IBAN_DEFINITIONS[79].bban_structure.len() + 4 == 24); // PK
+    assert!(IBAN_DEFINITIONS[80].bban_structure.len() + 4 == 28); // PL
+    assert!(IBAN_DEFINITIONS[81].bban_structure.len() + 4 == 29); // PS
+    assert!(IBAN_DEFINITIONS[82].bban_structure.len() + 4 == 25); // PT
+    assert!(IBAN_DEFINITIONS[83].bban_structure.len() + 4 == 29); // QA
+    assert!(IBAN_DEFINITIONS[84].bban_structure.len() + 4 == 24); // RO
+    assert!(IBAN_DEFINITIONS[85].bban_structure.len() + 4 == 22); // RS
+    assert!(IBAN_DEFINITIONS[86].bban_structure.len() + 4 == 33); // RU
+    assert!(IBAN_DEFINITIONS[87].bban_structure.len() + 4 == 24); // SA
+    assert!(IBAN_DEFINITIONS[88].bban_structure.len() + 4 == 31); // SC
+    assert!(IBAN_DEFINITIONS[89].bban_structure.len() + 4 == 18); // SD
+    assert!(IBAN_DEFINITIONS[90].bban_structure.len() + 4 == 24); // SE
+    assert!(IBAN_DEFINITIONS[91].bban_structure.len() + 4 == 19); // SI
+    assert!(IBAN_DEFINITIONS[92].bban_structure.len() + 4 == 24); // SK
+    assert!(IBAN_DEFINITIONS[93].bban_structure.len() + 4 == 27); // SM
+    assert!(IBAN_DEFINITIONS[94].bban_structure.len() + 4 == 23); // SO
+    assert!(IBAN_DEFINITIONS[95].bban_structure.len() + 4 == 25); // ST
+    assert!(IBAN_DEFINITIONS[96].bban_structure.len() + 4 == 28); // SV
+    assert!(IBAN_DEFINITIONS[97].bban_structure.len() + 4 == 23); // TL
+    assert!(IBAN_DEFINITIONS[98].bban_structure.len() + 4 == 24); // TN
+    assert!(IBAN_DEFINITIONS[99].bban_structure.len() + 4 == 26); // TR
+    assert!(IBAN_DEFINITIONS[100].bban_structure.len() + 4 == 29); // UA
+    assert!(IBAN_DEFINITIONS[101].bban_structure.len() + 4 == 22); // VA
+    assert!(IBAN_DEFINITIONS[102].bban_structure.len() + 4 == 24); // VG
+    assert!(IBAN_DEFINITIONS[103].bban_structure.len() + 4 == 20); // XK
+    assert!(IBAN_DEFINITIONS[104].bban_structure.len() + 4 == 30); // YE
 };
 
-#[cfg(not(feature = "non_registry"))]
-fn get_non_registry_fields(_cc: [u8; 2]) -> Option<&'static IbanFields> {
-    None
-}
-
 /// Two-letter codes of the opt-in, non-registry countries, in the same order as
-/// [`NON_REGISTRY_IBAN_DEFINITIONS`].
+/// `NON_REGISTRY_IBAN_DEFINITIONS`.
 #[cfg(feature = "non_registry")]
 pub const NON_REGISTRY_COUNTRIES: &[[u8; 2]] = &[
     *b"AO", *b"BF", *b"BJ", *b"CF", *b"CG", *b"CI", *b"CM", *b"CV", *b"DZ", *b"GA", *b"GQ", *b"GW",
@@ -4026,39 +1066,15 @@ pub const NON_REGISTRY_COUNTRIES: &[[u8; 2]] = &[
 ];
 
 #[cfg(feature = "non_registry")]
-pub const NON_REGISTRY_IBAN_DEFINITIONS: [IbanFields; 22] = [
+pub static NON_REGISTRY_IBAN_DEFINITIONS: [IbanFields; 22] = [
     IbanFields {
         ctry_cd: [65, 79], // "AO" 25 characters
         bank_id_pos_s: None,
         bank_id_pos_e: None,
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_a,
-            literal_o,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
     IbanFields {
@@ -4067,35 +1083,8 @@ pub const NON_REGISTRY_IBAN_DEFINITIONS: [IbanFields; 22] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: Some(6),
         branch_id_pos_e: Some(10),
-        iban_struct_validators: &[
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_b,
-            literal_f,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            C, C, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
     IbanFields {
@@ -4104,35 +1093,8 @@ pub const NON_REGISTRY_IBAN_DEFINITIONS: [IbanFields; 22] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: Some(6),
         branch_id_pos_e: Some(10),
-        iban_struct_validators: &[
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_b,
-            literal_j,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            C, C, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
     IbanFields {
@@ -4141,34 +1103,8 @@ pub const NON_REGISTRY_IBAN_DEFINITIONS: [IbanFields; 22] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: Some(6),
         branch_id_pos_e: Some(10),
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_c,
-            literal_f,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
     IbanFields {
@@ -4177,34 +1113,8 @@ pub const NON_REGISTRY_IBAN_DEFINITIONS: [IbanFields; 22] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: Some(6),
         branch_id_pos_e: Some(10),
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_c,
-            literal_g,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
     IbanFields {
@@ -4213,35 +1123,8 @@ pub const NON_REGISTRY_IBAN_DEFINITIONS: [IbanFields; 22] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: Some(6),
         branch_id_pos_e: Some(10),
-        iban_struct_validators: &[
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_c,
-            literal_i,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            A, A, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
     IbanFields {
@@ -4250,34 +1133,8 @@ pub const NON_REGISTRY_IBAN_DEFINITIONS: [IbanFields; 22] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: Some(6),
         branch_id_pos_e: Some(10),
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_c,
-            literal_m,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
     IbanFields {
@@ -4286,32 +1143,8 @@ pub const NON_REGISTRY_IBAN_DEFINITIONS: [IbanFields; 22] = [
         bank_id_pos_e: Some(4),
         branch_id_pos_s: Some(5),
         branch_id_pos_e: Some(8),
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_c,
-            literal_v,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
     IbanFields {
@@ -4320,33 +1153,8 @@ pub const NON_REGISTRY_IBAN_DEFINITIONS: [IbanFields; 22] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: Some(6),
         branch_id_pos_e: Some(10),
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_d,
-            literal_z,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
     IbanFields {
@@ -4355,34 +1163,8 @@ pub const NON_REGISTRY_IBAN_DEFINITIONS: [IbanFields; 22] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: Some(6),
         branch_id_pos_e: Some(10),
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_g,
-            literal_a,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
     IbanFields {
@@ -4391,34 +1173,8 @@ pub const NON_REGISTRY_IBAN_DEFINITIONS: [IbanFields; 22] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: Some(6),
         branch_id_pos_e: Some(10),
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_g,
-            literal_q,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
     IbanFields {
@@ -4427,32 +1183,8 @@ pub const NON_REGISTRY_IBAN_DEFINITIONS: [IbanFields; 22] = [
         bank_id_pos_e: None,
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_g,
-            literal_w,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            C, C, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
     IbanFields {
@@ -4461,33 +1193,8 @@ pub const NON_REGISTRY_IBAN_DEFINITIONS: [IbanFields; 22] = [
         bank_id_pos_e: None,
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_i,
-            literal_r,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
     IbanFields {
@@ -4496,34 +1203,8 @@ pub const NON_REGISTRY_IBAN_DEFINITIONS: [IbanFields; 22] = [
         bank_id_pos_e: None,
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_k,
-            literal_m,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
     IbanFields {
@@ -4532,35 +1213,8 @@ pub const NON_REGISTRY_IBAN_DEFINITIONS: [IbanFields; 22] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: Some(6),
         branch_id_pos_e: Some(10),
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_m,
-            literal_a,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
     IbanFields {
@@ -4569,34 +1223,8 @@ pub const NON_REGISTRY_IBAN_DEFINITIONS: [IbanFields; 22] = [
         bank_id_pos_e: None,
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_m,
-            literal_g,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
     IbanFields {
@@ -4605,35 +1233,8 @@ pub const NON_REGISTRY_IBAN_DEFINITIONS: [IbanFields; 22] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: Some(6),
         branch_id_pos_e: Some(10),
-        iban_struct_validators: &[
-            simple_contains_c,
-            simple_contains_c,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_m,
-            literal_l,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            C, C, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
     IbanFields {
@@ -4642,32 +1243,8 @@ pub const NON_REGISTRY_IBAN_DEFINITIONS: [IbanFields; 22] = [
         bank_id_pos_e: None,
         branch_id_pos_s: None,
         branch_id_pos_e: None,
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_m,
-            literal_z,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
     IbanFields {
@@ -4676,35 +1253,8 @@ pub const NON_REGISTRY_IBAN_DEFINITIONS: [IbanFields; 22] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: Some(6),
         branch_id_pos_e: Some(10),
-        iban_struct_validators: &[
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_n,
-            literal_e,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            A, A, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
     IbanFields {
@@ -4713,35 +1263,8 @@ pub const NON_REGISTRY_IBAN_DEFINITIONS: [IbanFields; 22] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: Some(6),
         branch_id_pos_e: Some(10),
-        iban_struct_validators: &[
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_s,
-            literal_n,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            A, A, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
     IbanFields {
@@ -4750,34 +1273,8 @@ pub const NON_REGISTRY_IBAN_DEFINITIONS: [IbanFields; 22] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: Some(6),
         branch_id_pos_e: Some(10),
-        iban_struct_validators: &[
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_t,
-            literal_d,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
     IbanFields {
@@ -4786,90 +1283,37 @@ pub const NON_REGISTRY_IBAN_DEFINITIONS: [IbanFields; 22] = [
         bank_id_pos_e: Some(5),
         branch_id_pos_s: Some(6),
         branch_id_pos_e: Some(10),
-        iban_struct_validators: &[
-            simple_contains_a,
-            simple_contains_a,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            simple_contains_n,
-            literal_t,
-            literal_g,
-            simple_contains_n,
-            simple_contains_n,
+        bban_structure: &[
+            A, A, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
     },
 ];
 
-#[cfg(feature = "non_registry")]
-fn get_non_registry_fields(cc: [u8; 2]) -> Option<&'static IbanFields> {
-    match cc {
-        [65, 79] => Some(&NON_REGISTRY_IBAN_DEFINITIONS[0]), // AO
-        [66, 70] => Some(&NON_REGISTRY_IBAN_DEFINITIONS[1]), // BF
-        [66, 74] => Some(&NON_REGISTRY_IBAN_DEFINITIONS[2]), // BJ
-        [67, 70] => Some(&NON_REGISTRY_IBAN_DEFINITIONS[3]), // CF
-        [67, 71] => Some(&NON_REGISTRY_IBAN_DEFINITIONS[4]), // CG
-        [67, 73] => Some(&NON_REGISTRY_IBAN_DEFINITIONS[5]), // CI
-        [67, 77] => Some(&NON_REGISTRY_IBAN_DEFINITIONS[6]), // CM
-        [67, 86] => Some(&NON_REGISTRY_IBAN_DEFINITIONS[7]), // CV
-        [68, 90] => Some(&NON_REGISTRY_IBAN_DEFINITIONS[8]), // DZ
-        [71, 65] => Some(&NON_REGISTRY_IBAN_DEFINITIONS[9]), // GA
-        [71, 81] => Some(&NON_REGISTRY_IBAN_DEFINITIONS[10]), // GQ
-        [71, 87] => Some(&NON_REGISTRY_IBAN_DEFINITIONS[11]), // GW
-        [73, 82] => Some(&NON_REGISTRY_IBAN_DEFINITIONS[12]), // IR
-        [75, 77] => Some(&NON_REGISTRY_IBAN_DEFINITIONS[13]), // KM
-        [77, 65] => Some(&NON_REGISTRY_IBAN_DEFINITIONS[14]), // MA
-        [77, 71] => Some(&NON_REGISTRY_IBAN_DEFINITIONS[15]), // MG
-        [77, 76] => Some(&NON_REGISTRY_IBAN_DEFINITIONS[16]), // ML
-        [77, 90] => Some(&NON_REGISTRY_IBAN_DEFINITIONS[17]), // MZ
-        [78, 69] => Some(&NON_REGISTRY_IBAN_DEFINITIONS[18]), // NE
-        [83, 78] => Some(&NON_REGISTRY_IBAN_DEFINITIONS[19]), // SN
-        [84, 68] => Some(&NON_REGISTRY_IBAN_DEFINITIONS[20]), // TD
-        [84, 71] => Some(&NON_REGISTRY_IBAN_DEFINITIONS[21]), // TG
-        _ => None,
-    }
-}
+#[cfg(not(feature = "non_registry"))]
+pub static NON_REGISTRY_IBAN_DEFINITIONS: [IbanFields; 0] = [];
 
 #[cfg(feature = "non_registry")]
 const _: () = {
-    let _ = [(); (25 >= 4) as usize - 1]; // AO
-    let _ = [(); (28 >= 4) as usize - 1]; // BF
-    let _ = [(); (28 >= 4) as usize - 1]; // BJ
-    let _ = [(); (27 >= 4) as usize - 1]; // CF
-    let _ = [(); (27 >= 4) as usize - 1]; // CG
-    let _ = [(); (28 >= 4) as usize - 1]; // CI
-    let _ = [(); (27 >= 4) as usize - 1]; // CM
-    let _ = [(); (25 >= 4) as usize - 1]; // CV
-    let _ = [(); (26 >= 4) as usize - 1]; // DZ
-    let _ = [(); (27 >= 4) as usize - 1]; // GA
-    let _ = [(); (27 >= 4) as usize - 1]; // GQ
-    let _ = [(); (25 >= 4) as usize - 1]; // GW
-    let _ = [(); (26 >= 4) as usize - 1]; // IR
-    let _ = [(); (27 >= 4) as usize - 1]; // KM
-    let _ = [(); (28 >= 4) as usize - 1]; // MA
-    let _ = [(); (27 >= 4) as usize - 1]; // MG
-    let _ = [(); (28 >= 4) as usize - 1]; // ML
-    let _ = [(); (25 >= 4) as usize - 1]; // MZ
-    let _ = [(); (28 >= 4) as usize - 1]; // NE
-    let _ = [(); (28 >= 4) as usize - 1]; // SN
-    let _ = [(); (27 >= 4) as usize - 1]; // TD
-    let _ = [(); (28 >= 4) as usize - 1]; // TG
+    assert!(NON_REGISTRY_IBAN_DEFINITIONS[0].bban_structure.len() + 4 == 25); // AO
+    assert!(NON_REGISTRY_IBAN_DEFINITIONS[1].bban_structure.len() + 4 == 28); // BF
+    assert!(NON_REGISTRY_IBAN_DEFINITIONS[2].bban_structure.len() + 4 == 28); // BJ
+    assert!(NON_REGISTRY_IBAN_DEFINITIONS[3].bban_structure.len() + 4 == 27); // CF
+    assert!(NON_REGISTRY_IBAN_DEFINITIONS[4].bban_structure.len() + 4 == 27); // CG
+    assert!(NON_REGISTRY_IBAN_DEFINITIONS[5].bban_structure.len() + 4 == 28); // CI
+    assert!(NON_REGISTRY_IBAN_DEFINITIONS[6].bban_structure.len() + 4 == 27); // CM
+    assert!(NON_REGISTRY_IBAN_DEFINITIONS[7].bban_structure.len() + 4 == 25); // CV
+    assert!(NON_REGISTRY_IBAN_DEFINITIONS[8].bban_structure.len() + 4 == 26); // DZ
+    assert!(NON_REGISTRY_IBAN_DEFINITIONS[9].bban_structure.len() + 4 == 27); // GA
+    assert!(NON_REGISTRY_IBAN_DEFINITIONS[10].bban_structure.len() + 4 == 27); // GQ
+    assert!(NON_REGISTRY_IBAN_DEFINITIONS[11].bban_structure.len() + 4 == 25); // GW
+    assert!(NON_REGISTRY_IBAN_DEFINITIONS[12].bban_structure.len() + 4 == 26); // IR
+    assert!(NON_REGISTRY_IBAN_DEFINITIONS[13].bban_structure.len() + 4 == 27); // KM
+    assert!(NON_REGISTRY_IBAN_DEFINITIONS[14].bban_structure.len() + 4 == 28); // MA
+    assert!(NON_REGISTRY_IBAN_DEFINITIONS[15].bban_structure.len() + 4 == 27); // MG
+    assert!(NON_REGISTRY_IBAN_DEFINITIONS[16].bban_structure.len() + 4 == 28); // ML
+    assert!(NON_REGISTRY_IBAN_DEFINITIONS[17].bban_structure.len() + 4 == 25); // MZ
+    assert!(NON_REGISTRY_IBAN_DEFINITIONS[18].bban_structure.len() + 4 == 28); // NE
+    assert!(NON_REGISTRY_IBAN_DEFINITIONS[19].bban_structure.len() + 4 == 28); // SN
+    assert!(NON_REGISTRY_IBAN_DEFINITIONS[20].bban_structure.len() + 4 == 27); // TD
+    assert!(NON_REGISTRY_IBAN_DEFINITIONS[21].bban_structure.len() + 4 == 28); // TG
 };

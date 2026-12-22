@@ -81,6 +81,10 @@ int main() {
 ```
 See Makefile for compilation of the c/c++ examples, and the examples directory for more examples
 
+## CPU requirement
+The x86-64 libraries built by `make iban_validation_c_release` need a CPU with AVX2 (x86-64-v3: Intel since 2013, AMD since 2015, except some low-end models).
+For an older CPU, build with `make iban_validation_c`, which targets any CPU of the platform.
+
 ## Non-registry countries
 
 By default, only the official SWIFT IBAN registry countries validate. The
@@ -105,6 +109,7 @@ one of the non-registry countries. Passing `0` for `flags` (or using the
 original, non-`_ex` functions) keeps the existing registry-only behavior.
 
 ## Changes
+ - 0.1.32: `iban_get_view` / `iban_get_view_ex` now reset the view struct on every call. Previously, for a country without a bank or branch identifier (e.g. Germany has no branch), or when validation failed, the view kept a previous call's pointers, or uninitialized memory. Corrected the message for an IBAN of the wrong length. Faster validation: characters are checked with a lookup table instead of one function call each (about 1.3 to 1.9 times faster on valid IBANs).
  - 0.1.31: added the Åland Islands (`AX`), which the registry lists under Finland and which were wrongly rejected. `iban_validate_short` / `iban_validate_short_ex` now reset the result struct when validation fails, rather than leaving a previous call's values in it. The `TooShort` error code is never returned; it will be deprecated and changed in a future release. rust updated to 1.100.1.
  - 0.1.30: updated to registry version 103 (a change to Brazil IBAN definition). rust updated to 1.99.0.
  - 0.1.29: added `_ex` variants (`iban_validate_short_ex`, `iban_validate_optimized_ex`, `iban_validate_span_ex`, `iban_get_view_ex`) accepting an `IBAN_ALLOW_NON_REGISTRY` flag, their `*Ex` result structs reporting `IBAN_RESULT_NON_REGISTRY`, and `iban_country_is_non_registry`.

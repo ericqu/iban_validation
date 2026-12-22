@@ -1,4 +1,4 @@
-use iban_validation_rs::CountrySet;
+use iban_validation_rs::{CountrySet, Iban};
 use polars::prelude::*;
 use pyo3_polars::derive::polars_expr;
 use serde::Deserialize;
@@ -9,36 +9,36 @@ struct ProcessKwargs {
     allow_non_registry: bool,
 }
 
-fn process_iban_str_str(value: &str, set: CountrySet, iban_valid: &mut String) {
-    *iban_valid = String::from("");
+/// Output type of the expressions, which also rejects a column that is not a `String`.
+///
+/// Use this rather than `output_type=String`: pyo3-polars only catches panics when a
+/// function is given, and reading a type this crate is not built for (e.g. Categorical)
+/// panics, which would abort the Python process.
+fn string_output(fields: &[Field]) -> PolarsResult<Field> {
+    let field = &fields[0];
+    polars_ensure!(
+        field.dtype() == &DataType::String,
+        SchemaMismatch: "expected a `String` column, got `{}`; cast it with `.cast(pl.String)`",
+        field.dtype()
+    );
+    Ok(field.clone())
+}
 
-    match iban_validation_rs::Iban::new_with(value, set) {
-        Ok(valid_iban) => {
-            iban_valid.push_str(valid_iban.get_iban());
-            iban_valid.push(',');
-            iban_valid.push_str(
-                valid_iban
-                    .iban_bank_id
-                    .map(|x| x.to_string())
-                    .unwrap_or(String::from(""))
-                    .as_str(),
-            );
-            iban_valid.push(',');
-            iban_valid.push_str(
-                valid_iban
-                    .iban_branch_id
-                    .map(|x| x.to_string())
-                    .unwrap_or(String::from(""))
-                    .as_str(),
-            );
-        }
-        Err(_) => {
-            *iban_valid = String::from("");
-        }
+/// Appends `iban,bank_id,branch_id`, or nothing when the IBAN is invalid.
+///
+/// `out` is one buffer that polars clears and reuses for every row: only append to it, as
+/// assigning a new `String` would allocate for each row.
+fn process_iban_str_str(value: &str, set: CountrySet, out: &mut String) {
+    if let Ok(iban) = Iban::new_with(value, set) {
+        out.push_str(iban.get_iban());
+        out.push(',');
+        out.push_str(iban.iban_bank_id.unwrap_or_default());
+        out.push(',');
+        out.push_str(iban.iban_branch_id.unwrap_or_default());
     }
 }
 
-#[polars_expr(output_type=String)]
+#[polars_expr(output_type_func=string_output)]
 fn process_ibans(inputs: &[Series], kwargs: ProcessKwargs) -> PolarsResult<Series> {
     let set: CountrySet = kwargs.allow_non_registry.into();
     let ca = inputs[0].str()?;
@@ -51,22 +51,15 @@ fn process_ibans(inputs: &[Series], kwargs: ProcessKwargs) -> PolarsResult<Serie
 /// caller-side `allow_non_registry` choice for `process_ibans` - this lets pipelines
 /// filter/group on the country set in pure Polars.
 fn country_status_str(value: &str, out: &mut String) {
-    let status =
-        match iban_validation_rs::validate_iban_str_with(value, CountrySet::WithNonRegistry) {
-            Ok(true) => {
-                let cc: Option<[u8; 2]> =
-                    value.as_bytes().get(0..2).and_then(|s| s.try_into().ok());
-                match cc {
-                    Some(cc) if iban_validation_rs::is_non_registry_country(cc) => "non_registry",
-                    _ => "registry",
-                }
-            }
-            _ => "invalid",
-        };
-    *out = status.to_string();
+    // Append to the reused buffer, see `process_iban_str_str`.
+    out.push_str(match Iban::new_with(value, CountrySet::WithNonRegistry) {
+        Ok(iban) if iban.is_non_registry() => "non_registry",
+        Ok(_) => "registry",
+        Err(_) => "invalid",
+    });
 }
 
-#[polars_expr(output_type=String)]
+#[polars_expr(output_type_func=string_output)]
 fn country_status(inputs: &[Series]) -> PolarsResult<Series> {
     let ca = inputs[0].str()?;
     let out: StringChunked = ca.apply_into_string_amortized(country_status_str);

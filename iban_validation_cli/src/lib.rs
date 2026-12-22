@@ -84,6 +84,7 @@ EXIT CODES:
     0  every IBAN read was valid (including when nothing was read)
     1  at least one IBAN was invalid
     2  the arguments or the input file could not be used
+  141  the output was closed early (as in `| head`), before every IBAN was checked
 
 EXAMPLES:
     echo DE44500105175407324931 | iban_validation_cli
@@ -185,7 +186,12 @@ pub fn normalize<'a>(line: &'a str, print_format: bool) -> Cow<'a, str> {
 /// field (csv) for the countries where the registry defines none. Invalid ones report
 /// the reason from [`ValidationError`].
 pub fn format_line(iban: &str, format: Format, country_set: CountrySet) -> String {
-    match Iban::new_with(iban, country_set) {
+    format_result(iban, &Iban::new_with(iban, country_set), format)
+}
+
+/// [`format_line`] for an IBAN that was already validated.
+fn format_result(iban: &str, result: &Result<Iban, ValidationError>, format: Format) -> String {
+    match result {
         Ok(parsed) => match format {
             Format::Text => format!(
                 "{}\tvalid\t{}\t{}",
@@ -225,9 +231,10 @@ pub const CSV_HEADER: &str = "iban,valid,bank_id,branch_id,error";
 
 /// Validate every line of `input`, writing the results to `output`.
 ///
-/// Empty (or whitespace only) lines are skipped and are not counted. Lines that are not
-/// valid UTF-8 are reported as an I/O error, as the caller cannot meaningfully validate
-/// them.
+/// Empty (or whitespace only) lines are skipped and are not counted, and a UTF-8 byte
+/// order mark at the start of the input (common in Windows exports) is ignored. Lines
+/// that are not valid UTF-8 are reported as an I/O error, as the caller cannot
+/// meaningfully validate them.
 pub fn run<R: BufRead, W: Write>(args: &Args, input: R, output: &mut W) -> std::io::Result<Report> {
     let mut report = Report::default();
 
@@ -235,16 +242,20 @@ pub fn run<R: BufRead, W: Write>(args: &Args, input: R, output: &mut W) -> std::
         writeln!(output, "{CSV_HEADER}")?;
     }
 
-    for line in input.lines() {
+    for (index, line) in input.lines().enumerate() {
         let line = line?;
-        let candidate = normalize(&line, args.print_format);
+        let line = match line.strip_prefix('\u{feff}') {
+            Some(rest) if index == 0 => rest,
+            _ => line.as_str(),
+        };
+        let candidate = normalize(line, args.print_format);
         if candidate.is_empty() {
             continue;
         }
 
         report.total += 1;
-        let is_valid = Iban::new_with(&candidate, args.country_set).is_ok();
-        if is_valid {
+        let result = Iban::new_with(&candidate, args.country_set);
+        if result.is_ok() {
             report.valid += 1;
         } else {
             report.invalid += 1;
@@ -254,7 +265,7 @@ pub fn run<R: BufRead, W: Write>(args: &Args, input: R, output: &mut W) -> std::
             writeln!(
                 output,
                 "{}",
-                format_line(&candidate, args.format, args.country_set)
+                format_result(&candidate, &result, args.format)
             )?;
         }
     }
@@ -270,6 +281,11 @@ pub const fn exit_code(report: &Report) -> i32 {
 
 /// Exit code used when the arguments or the input file could not be used.
 pub const USAGE_EXIT_CODE: i32 = 2;
+
+/// Exit code used when the reader of the output went away before the end (as in
+/// `iban_validation_cli ibans.txt | head`), so not every IBAN was checked. This is what a
+/// shell reports for a program stopped by `SIGPIPE`.
+pub const BROKEN_PIPE_EXIT_CODE: i32 = 141;
 
 impl fmt::Display for Format {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

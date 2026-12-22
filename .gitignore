@@ -1,8 +1,8 @@
-Cargo.lock
 target/
 .vscode/
 .venv/
 .pytest_cache/
+.mypy_cache/
 .DS_Store
 *.so
 *.pyc

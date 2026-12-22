@@ -49,6 +49,16 @@ Characteristics:
 
 Because spaces must be inspected and skipped, this mode is **inherently slower** than strict validation. This cost is fundamental and not an implementation artifact.
 
+Both modes accept the same IBANs, but for an invalid input they can report a different error. Strict validation
+checks the length first; the print mode only knows it at the end of its single pass, so it may find another problem
+earlier. Use the error to explain a rejection, not to compare the two modes:
+
+| Input | Strict | Print |
+| --- | --- | --- |
+| `""` | `MissingCountry` | `InvalidSizeForCountry` |
+| `"XX00"` | `InvalidCountry` | `InvalidChecksum` |
+| `"DE445001051754073249?"` (one short, and a bad character) | `InvalidSizeForCountry` | `StructureIncorrectForCountry` |
+
 This mode is intended for:
 - Ingesting user-provided data
 - Transitional systems where normalization is not guaranteed
@@ -121,6 +131,7 @@ the non-registry countries (always `false` when the feature is off), and
 `NON_REGISTRY_COUNTRIES` (available only with the feature on) lists them.
 
 # Changes
+ - 0.1.32: corrected the message of `ValidationError::InvalidSizeForCountry` (it said the length "does match"). Documented why strict and print validation can report different errors. Added `IbanFields::bank_id_range` / `branch_id_range` (where an identifier is in the IBAN), `Iban::country_code` and `Iban::is_non_registry`. Faster validation: characters are checked with a lookup table instead of one function call each (about 1.3 to 1.9 times faster on valid IBANs). As a consequence `validate_iban_str_print` now reports most IBANs of the wrong length as `InvalidSizeForCountry`, like `validate_iban_str`, instead of `StructureIncorrectForCountry`.
  - 0.1.31: added the Åland Islands (`AX`), which the registry lists under Finland and which were wrongly rejected; territories are now read from the registry file instead of a hardcoded list. added fuzzing of the public API. `ValidationError::TooShort` is never returned; it will be deprecated and changed in a future release. rust updated to 1.100.1.
  - 0.1.30: updated to registry version 103 (a change to Brazil IBAN definition). rust updated to 1.99.0.
  - 0.1.29: `non_registry` countries are now a runtime opt-in (`CountrySet`, `validate_iban_str_with`, `validate_iban_str_print_with`, `Iban::new_with`) rather than folded into the default lookup whenever the feature is compiled in; added `is_non_registry_country` and `NON_REGISTRY_COUNTRIES`. Upgrade to polars 0.55.2 and rust 1.98.1.

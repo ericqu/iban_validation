@@ -126,15 +126,12 @@ impl IbanValidation {
     #[pyo3(signature = (s, *, allow_non_registry = false))]
     pub fn new(s: &str, allow_non_registry: bool) -> PyResult<Self> {
         match iban_validation_rs::Iban::new_with(s, allow_non_registry.into()) {
-            Ok(iban) => {
-                let cc: [u8; 2] = iban.get_iban().as_bytes()[0..2].try_into().unwrap();
-                Ok(Self {
-                    stored_iban: Some(iban.get_iban().to_string()),
-                    iban_bank_id: Some(iban.iban_bank_id.map(|x| x.to_string())),
-                    iban_branch_id: Some(iban.iban_branch_id.map(|x| x.to_string())),
-                    is_non_registry: Some(iban_validation_rs::is_non_registry_country(cc)),
-                })
-            }
+            Ok(iban) => Ok(Self {
+                stored_iban: Some(iban.get_iban().to_string()),
+                iban_bank_id: Some(iban.iban_bank_id.map(|x| x.to_string())),
+                iban_branch_id: Some(iban.iban_branch_id.map(|x| x.to_string())),
+                is_non_registry: Some(iban.is_non_registry()),
+            }),
             Err(_) => Ok(Self {
                 stored_iban: None,
                 iban_bank_id: None,

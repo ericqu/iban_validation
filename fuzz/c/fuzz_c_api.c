@@ -75,7 +75,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         }
 
         IbanDataViewEx v;
-        memset(&v, 0, sizeof v);
+        memset(&v, 0xA5, sizeof v);
         int vcode = iban_get_view_ex(z, flags, &v);
         CHECK((vcode == Valid) == (scode == Valid));
         if (vcode == Valid) {
@@ -83,6 +83,11 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
             check_view(z, v.bank_id, rs.bank_s, rs.bank_e);
             check_view(z, v.branch_id, rs.branch_s, rs.branch_e);
             CHECK(v.result_flags == rs.result_flags);
+        } else {
+            CHECK(v.iban.ptr == NULL && v.iban.len == 0);
+            check_view(z, v.bank_id, 0, 0);
+            check_view(z, v.branch_id, 0, 0);
+            CHECK(v.result_flags == 0);
         }
 
         if (flags == 0) {
@@ -107,7 +112,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     CHECK((iban_validate_span(span, size, &sr) == Valid) == sr.is_valid);
 
     IbanDataView view;
-    memset(&view, 0, sizeof view);
+    memset(&view, 0xA5, sizeof view);
     CHECK((iban_get_view(z, &view) == Valid) == valid_registry);
 
     IbanData *owned = iban_new(z);

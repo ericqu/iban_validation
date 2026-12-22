@@ -5,7 +5,8 @@ use std::io::{self, BufReader, Write};
 use std::process::ExitCode;
 
 use iban_validation_cli::{
-    Args, Invocation, USAGE, USAGE_EXIT_CODE, exit_code, parse_args, run, version_text,
+    Args, BROKEN_PIPE_EXIT_CODE, Invocation, USAGE, USAGE_EXIT_CODE, exit_code, parse_args, run,
+    version_text,
 };
 
 fn main() -> ExitCode {
@@ -33,11 +34,18 @@ fn real_main() -> Result<ExitCode, String> {
 
     let stdout = io::stdout();
     let mut out = io::BufWriter::new(stdout.lock());
-    let report = validate(&args, &mut out).map_err(|err| match &args.path {
-        Some(path) => format!("{path}: {err}"),
-        None => format!("<stdin>: {err}"),
-    })?;
-    out.flush().map_err(|err| err.to_string())?;
+    // `run` flushes the output, so a closed pipe is always reported here.
+    let report = match validate(&args, &mut out) {
+        Ok(report) => report,
+        // Nobody is reading any more: stop quietly, there is nothing to report to.
+        Err(err) if err.kind() == io::ErrorKind::BrokenPipe => {
+            return Ok(ExitCode::from(BROKEN_PIPE_EXIT_CODE as u8));
+        }
+        Err(err) => {
+            let source = args.path.as_deref().unwrap_or("<stdin>");
+            return Err(format!("{source}: {err}"));
+        }
+    };
 
     Ok(ExitCode::from(exit_code(&report) as u8))
 }

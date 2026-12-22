@@ -192,6 +192,7 @@
   *
   * @param iban_str A null-terminated string containing the IBAN
   * @param out_data Pointer to an IbanDataView structure to fill
+  *   (always overwritten; a view is {NULL, 0} when not available or on error)
   * @return 1 if valid, 0 or negative error code otherwise
   */
  int iban_get_view(const char* iban_str, IbanDataView* out_data);
@@ -204,6 +205,7 @@
   * @param iban_str A null-terminated string containing the IBAN
   * @param flags Bitmask of IBAN_ALLOW_NON_REGISTRY
   * @param out_data Pointer to an IbanDataViewEx structure to fill
+  *   (always overwritten; a view is {NULL, 0} when not available or on error)
   * @return 1 if valid, 0 or negative error code otherwise
   */
  int iban_get_view_ex(const char* iban_str, uint32_t flags, IbanDataViewEx* out_data);

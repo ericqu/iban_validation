@@ -35,7 +35,7 @@ CSV output adds a header and an error column, for loading straight into a datafr
 $ iban_validation_cli --format csv ibans.txt
 iban,valid,bank_id,branch_id,error
 DE44500105175407324931,valid,50010517,,
-FR1234,invalid,,,The length of the input Iban does match the length for that country
+FR1234,invalid,,,The length of the input Iban does not match the length for that country
 ```
 
 `--quiet` reports through the exit code only, which is what you want in a check step:
@@ -56,7 +56,7 @@ $ iban_validation_cli --quiet ibans.txt && echo "all good"
 | `-V`, `--version` | Version, including the IBAN registry the data was generated from |
 
 `FILE` is read one IBAN per line and empty lines are skipped. When it is absent or is `-`,
-standard input is read.
+standard input is read. A UTF-8 byte order mark at the start of the input is ignored.
 
 ## Exit codes
 
@@ -65,6 +65,7 @@ standard input is read.
 | `0` | Every IBAN read was valid (including when nothing was read) |
 | `1` | At least one IBAN was invalid |
 | `2` | The arguments or the input file could not be used |
+| `141` | The output was closed early, as in `\| head`, before every IBAN was checked |
 
 ## Notes
 
@@ -74,6 +75,7 @@ community-sourced rather than SWIFT-registered and are therefore opt-in, matchin
 `CountrySet` behaviour of the other wrappers.
 
 ## Changes
+ - 0.1.32: a UTF-8 byte order mark at the start of the input no longer makes the first IBAN invalid. Closing the output early (`| head`) stops quietly with exit code 141 instead of printing an error. Each IBAN is validated once instead of twice when printing. Corrected the message for an IBAN of the wrong length.
  - 0.1.31: added the Åland Islands (`AX`), which the registry lists under Finland and which were wrongly rejected. rust updated to 1.100.1.
  - 0.1.30: updated to registry version 103 (a change to Brazil IBAN definition). rust updated to 1.99.0.
  - 0.1.29: initial release.

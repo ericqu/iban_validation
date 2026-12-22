@@ -1,10 +1,12 @@
 //! End to end tests: the library `run` loop against in-memory input, and the installed
 //! binary against real stdin, files and exit codes.
 
-use std::io::Write;
+use std::io::{BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 
-use iban_validation_cli::{Args, CSV_HEADER, Format, Report, run};
+use iban_validation_cli::{
+    Args, BROKEN_PIPE_EXIT_CODE, CSV_HEADER, Format, Report, format_line, run,
+};
 use iban_validation_rs::CountrySet;
 
 const VALID_DE: &str = "DE44500105175407324931";
@@ -183,6 +185,54 @@ fn empty_input_is_a_clean_run() {
     assert!(out.is_empty());
 }
 
+#[test]
+fn a_leading_byte_order_mark_is_ignored() {
+    let (report, out) = run_str(
+        &text_args(),
+        &format!("\u{feff}{VALID_DE}\r\n{VALID_AL}\r\n"),
+    );
+    assert_eq!((report.valid, report.invalid), (2, 0), "{out}");
+    // It is not echoed back either.
+    assert!(out.starts_with(VALID_DE), "{out:?}");
+
+    // A file holding only the mark has no IBAN in it.
+    let (report, out) = run_str(&text_args(), "\u{feff}\n");
+    assert_eq!(report, Report::default());
+    assert!(out.is_empty(), "{out:?}");
+}
+
+#[test]
+fn a_byte_order_mark_elsewhere_is_not_ignored() {
+    for input in [
+        format!("{VALID_DE}\n\u{feff}{VALID_AL}\n"),
+        format!("\u{feff}\u{feff}{VALID_DE}\n{VALID_AL}\n"),
+    ] {
+        let (report, out) = run_str(&text_args(), &input);
+        assert_eq!((report.valid, report.invalid), (1, 1), "{out:?}");
+    }
+}
+
+/// `run` renders from the validation it already did; `format_line` validates by itself.
+#[test]
+fn run_and_format_line_render_the_same_lines() {
+    for format in [Format::Text, Format::Csv] {
+        for country_set in [CountrySet::Registry, CountrySet::WithNonRegistry] {
+            let args = Args {
+                format,
+                country_set,
+                ..Args::default()
+            };
+            for iban in [VALID_DE, VALID_AL, INVALID, NON_REGISTRY, "a,\"b"] {
+                let (_, out) = run_str(&args, iban);
+                assert_eq!(
+                    out.lines().last(),
+                    Some(format_line(iban, format, country_set).as_str())
+                );
+            }
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------
 // binary level
 // ---------------------------------------------------------------------------
@@ -250,6 +300,32 @@ fn a_file_argument_is_read() {
     assert_eq!(out.stdout.lines().count(), 2);
 
     std::fs::remove_dir_all(&dir).ok();
+}
+
+/// As in `iban_validation_cli ibans.txt | head -1`.
+#[test]
+fn a_closed_output_stops_quietly() {
+    let path = std::env::temp_dir().join(format!("iban_cli_pipe_{}.txt", std::process::id()));
+    // Far more output than a pipe buffers, so the child is still writing when it closes.
+    std::fs::write(&path, format!("{VALID_DE}\n").repeat(50_000)).expect("writing the temp file");
+
+    let mut child = Command::new(BIN)
+        .arg(&path)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("the binary is built by cargo test");
+    let mut first = String::new();
+    BufReader::new(child.stdout.take().expect("stdout was piped"))
+        .read_line(&mut first)
+        .expect("reading one line");
+    // The reader, and with it our end of the pipe, is closed at this point.
+    let out = child.wait_with_output().expect("waiting for the child");
+    std::fs::remove_file(&path).ok();
+
+    assert!(first.starts_with(VALID_DE), "{first}");
+    assert_eq!(String::from_utf8_lossy(&out.stderr), "");
+    assert_eq!(out.status.code(), Some(BROKEN_PIPE_EXIT_CODE));
 }
 
 #[test]
