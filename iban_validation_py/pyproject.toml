@@ -2,6 +2,11 @@
 requires = ["maturin==1.15.0"]
 build-backend = "maturin"
 
+# Link-time optimisation, for release builds: a single call is so short that the calls
+# between the crates are a measurable part of it. It does not help the Polars plugin.
+[tool.maturin]
+config = ["profile.release.lto='fat'", "profile.release.codegen-units=1"]
+
 [project]
 name = "iban_validation_py"
 dynamic = ["version"]

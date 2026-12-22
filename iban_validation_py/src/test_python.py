@@ -145,6 +145,41 @@ def test_is_non_registry_getter_for_registry_country():
     assert iban.is_non_registry is False
 
 
+def test_iban_keeps_the_string_it_is_given():
+    # Built at run time, so that nothing else holds a reference to it.
+    text = "".join(["CY1700200128", "0000001200527600"])
+    iban = IbanValidation(text)
+    assert iban.stored_iban is text
+    del text
+    assert iban.stored_iban == "CY17002001280000001200527600"
+    assert (iban.iban_bank_id, iban.iban_branch_id) == ("002", "00128")
+
+
+def test_iban_from_str_subclass_gives_plain_str():
+    class Text(str):
+        pass
+
+    iban = IbanValidation(Text(VALID_IBAN))
+    assert type(iban.stored_iban) is str
+    assert iban.stored_iban == VALID_IBAN
+    assert (iban.iban_bank_id, iban.iban_branch_id) == ("212", "11009")
+
+
+def test_iban_from_unusual_input():
+    assert IbanValidation("AL4721211009000000023569874é").stored_iban is None
+    for not_text in (None, 12, VALID_IBAN.encode()):
+        try:
+            IbanValidation(not_text)
+        except TypeError:
+            continue
+        raise AssertionError(f"{not_text!r} was accepted")
+    try:
+        IbanValidation("AL\ud800")  # cannot be encoded in UTF-8
+    except UnicodeEncodeError:
+        return
+    raise AssertionError("a lone surrogate was accepted")
+
+
 def test_forbidden_checksum_error_code():
     for forbidden in ("00", "01", "99"):
         iban = "AL" + forbidden + VALID_IBAN[4:]
@@ -182,6 +217,9 @@ def test_type_stub_covers_public_api():
 
 test_validate_iban()
 test_iban()
+test_iban_keeps_the_string_it_is_given()
+test_iban_from_str_subclass_gives_plain_str()
+test_iban_from_unusual_input()
 test_validate_print_iban()
 test_validate_print_iban_with_error()
 test_non_registry_default_rejected()

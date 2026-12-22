@@ -104,7 +104,7 @@ and of `IbanValidation` without any extra stub package.
 Cheers to the [Pyo3 Maturin](https://github.com/PyO3/maturin) project! It made this package possible.
 
 ## Changes
- - 0.1.32: corrected the error message for an IBAN of the wrong length (it said the length "does match"). Faster validation: characters are checked with a lookup table instead of one function call each (about 1.3 to 1.9 times faster on valid IBANs). The `validate_print_iban_*` functions now report most IBANs of the wrong length as `ERROR_INVALID_SIZE` instead of `ERROR_STRUCTURE_INCORRECT`.
+ - 0.1.32: corrected the error message for an IBAN of the wrong length (it said the length "does match"). `IbanValidation` is about 1.4 times faster to create, and about 1.7 times faster when its fields are read too: it keeps a reference to the string it is given instead of copying it. The `validate_print_iban_*` functions now report most IBANs of the wrong length as `ERROR_INVALID_SIZE` instead of `ERROR_STRUCTURE_INCORRECT`.
  - 0.1.31: added the Åland Islands (`AX`), which the registry lists under Finland and which were wrongly rejected. The `TooShort` error code is never returned; it will be deprecated and changed in a future release. rust updated to 1.100.1.
  - 0.1.30: updated to registry version 103 (a change to Brazil IBAN definition). rust updated to 1.99.0.
  - 0.1.29: added the `ERROR_INVALID_CHECKSUM` (7) constant, which `validate_iban_error_code` could already return; added inline type stubs (`py.typed` + `__init__.pyi`) so the package is typed for mypy/pyright; added opt-in `allow_non_registry` keyword argument (default `False`) to every validation function and to `IbanValidation`, plus `IbanValidation.is_non_registry` and the `NON_REGISTRY_COUNTRIES` constant.

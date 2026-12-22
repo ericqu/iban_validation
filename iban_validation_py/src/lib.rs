@@ -1,5 +1,6 @@
 use pyo3::prelude::*;
-use pyo3::types::PyFrozenSet;
+use pyo3::types::{PyFrozenSet, PyString};
+use std::ops::Range;
 
 /// Error codes for IBAN validation failures
 enum IbanErrorCode {
@@ -106,17 +107,34 @@ fn iban_source_file() -> PyResult<&'static str> {
     Ok(iban_validation_rs::get_source_file())
 }
 
+/// What is kept of a valid IBAN.
+struct ValidIban {
+    /// The caller's own Python string: a new reference, not a copy.
+    iban: Py<PyString>,
+    /// Where the identifiers are in `iban`. They become Python strings only when read.
+    bank_id: Option<Range<usize>>,
+    branch_id: Option<Range<usize>>,
+    /// whether the matched country is one of the non-registry countries
+    is_non_registry: bool,
+}
+
+impl ValidIban {
+    fn part<'py>(
+        &self,
+        py: Python<'py>,
+        range: &Option<Range<usize>>,
+    ) -> PyResult<Option<Bound<'py, PyString>>> {
+        let Some(range) = range else { return Ok(None) };
+        let iban = self.iban.bind(py).to_str()?;
+        Ok(Some(PyString::new(py, &iban[range.clone()])))
+    }
+}
+
 /// Provide a python class to encapsulate the results
-#[pyclass]
+#[pyclass(frozen)]
 pub struct IbanValidation {
-    /// the IBAN when it is a valid one, otherwise None
-    stored_iban: Option<String>,
-    /// the Bank Id when there is a valid one, and when it is a valid IBAN
-    iban_bank_id: Option<Option<String>>, // Outer Option for validation
-    /// the branch ID when there is a valid one and whn there is a valid IBAN
-    iban_branch_id: Option<Option<String>>,
-    /// whether the matched country is one of the non-registry countries, when valid
-    is_non_registry: Option<bool>,
+    /// `None` when the IBAN is not valid
+    valid: Option<ValidIban>,
 }
 
 #[pymethods]
@@ -124,45 +142,57 @@ impl IbanValidation {
     /// Constructor for PyIban. Returns a dictionary-like object for Python.
     #[new]
     #[pyo3(signature = (s, *, allow_non_registry = false))]
-    pub fn new(s: &str, allow_non_registry: bool) -> PyResult<Self> {
-        match iban_validation_rs::Iban::new_with(s, allow_non_registry.into()) {
-            Ok(iban) => Ok(Self {
-                stored_iban: Some(iban.get_iban().to_string()),
-                iban_bank_id: Some(iban.iban_bank_id.map(|x| x.to_string())),
-                iban_branch_id: Some(iban.iban_branch_id.map(|x| x.to_string())),
-                is_non_registry: Some(iban.is_non_registry()),
+    pub fn new(s: &Bound<'_, PyString>, allow_non_registry: bool) -> PyResult<Self> {
+        let text = s.to_str()?;
+        let Ok((fields, _)) =
+            iban_validation_rs::validate_iban_with_data_with(text, allow_non_registry.into())
+        else {
+            return Ok(Self { valid: None });
+        };
+        // `stored_iban` is always a plain `str`, even for an instance of a subclass.
+        let iban = if s.is_exact_instance_of::<PyString>() {
+            s.clone()
+        } else {
+            PyString::new(s.py(), text)
+        };
+        Ok(Self {
+            valid: Some(ValidIban {
+                iban: iban.unbind(),
+                bank_id: fields.bank_id_range(),
+                branch_id: fields.branch_id_range(),
+                is_non_registry: iban_validation_rs::is_non_registry_country(fields.ctry_cd),
             }),
-            Err(_) => Ok(Self {
-                stored_iban: None,
-                iban_bank_id: None,
-                iban_branch_id: None,
-                is_non_registry: None,
-            }),
-        }
+        })
     }
 
     /// Expose the stored IBAN.
     #[getter]
-    pub fn stored_iban(&self) -> Option<String> {
-        self.stored_iban.clone()
+    pub fn stored_iban(&self, py: Python<'_>) -> Option<Py<PyString>> {
+        self.valid.as_ref().map(|valid| valid.iban.clone_ref(py))
     }
 
     /// Expose the bank ID if available.
     #[getter]
-    pub fn iban_bank_id(&self) -> Option<Option<String>> {
-        self.iban_bank_id.clone()
+    pub fn iban_bank_id<'py>(&self, py: Python<'py>) -> PyResult<Option<Bound<'py, PyString>>> {
+        match &self.valid {
+            Some(valid) => valid.part(py, &valid.bank_id),
+            None => Ok(None),
+        }
     }
 
     /// Expose the branch ID if available.
     #[getter]
-    pub fn iban_branch_id(&self) -> Option<Option<String>> {
-        self.iban_branch_id.clone()
+    pub fn iban_branch_id<'py>(&self, py: Python<'py>) -> PyResult<Option<Bound<'py, PyString>>> {
+        match &self.valid {
+            Some(valid) => valid.part(py, &valid.branch_id),
+            None => Ok(None),
+        }
     }
 
     /// Whether the matched country is a non-registry country (None when the IBAN is invalid).
     #[getter]
     pub fn is_non_registry(&self) -> Option<bool> {
-        self.is_non_registry
+        self.valid.as_ref().map(|valid| valid.is_non_registry)
     }
 }
 
