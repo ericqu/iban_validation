@@ -15,7 +15,7 @@ Single pass over the input, no allocation on the hot path, country structures ge
 official SWIFT IBAN registry (v103, Sep 2026).
 
 **20 ns per validation in Rust** — 4x faster than the next fastest crate, and the Polars plugin
-validates a column ~85x faster than schwifty. [Details below.](#performance)
+validates a column ~140x faster than schwifty. [Details below.](#performance)
 
 ## Quickstart
 
@@ -60,13 +60,10 @@ pip install iban_validation_polars
 
 ```python
 import polars as pl
-from iban_validation_polars import process_ibans
+from iban_validation_polars import process_ibans_struct
 
-df.with_columns(
-    validated=process_ibans("iban_column")
-    .str.split_exact(",", 2)
-    .struct.rename_fields(["valid_iban", "bank_id", "branch_id"])
-).unnest("validated")
+# adds the columns valid_iban, bank_id and branch_id
+df.with_columns(validated=process_ibans_struct("iban_column")).unnest("validated")
 ```
 
 ### Command line
@@ -107,22 +104,24 @@ Validating one IBAN and extracting the bank and branch identifiers.
 
 | Library | Time | Relative |
 | --- | --- | --- |
-| **iban_validation_py** | **139 ns** | 1.0x |
-| [schwifty](https://github.com/mdomke/schwifty) | 2,919 ns | 21x slower |
-| [python-stdnum](https://arthurdejong.org/python-stdnum/) | 9,180 ns | 66x slower |
+| **iban_validation_py** | **99 ns** | 1.0x |
+| [schwifty](https://github.com/mdomke/schwifty) | 2,866 ns | 29x slower |
+| [python-stdnum](https://arthurdejong.org/python-stdnum/) | 8,984 ns | 91x slower |
 
 **Whole Polars column** (100,000 rows, read from a CSV file) — this is what the plugin exists for:
 
 | Approach | Time | Relative |
 | --- | --- | --- |
-| **iban_validation_polars** (plugin) | **9.0 ms** | 1.0x |
-| iban_validation_py via `map_elements` | 348 ms | 39x slower |
-| schwifty | 775 ms | 86x slower |
-| python-stdnum | 1,512 ms | 169x slower |
+| **iban_validation_polars**, `process_ibans_struct` | **5.5 ms** | 1.0x |
+| **iban_validation_polars**, `process_ibans` and `split_exact` | **8.9 ms** | 1.6x slower |
+| iban_validation_py via `map_elements` | 326 ms | 59x slower |
+| schwifty | 764 ms | 138x slower |
+| python-stdnum | 1,519 ms | 275x slower |
 
 Measured with version 0.1.32 on an Apple M4 Pro, with Python 3.14, Polars 2.2.0 and schwifty 2026.11.4.
-The plugin's time depends on the Polars version: the same test takes about 3.5 ms with Polars 2.0.0,
-which spreads a column of this size over more threads.
+The Polars version matters for a CSV file this small: since 2.1.0 Polars reads it in a few uneven
+pieces, one with 71% of the rows, and a piece is processed by one core. With Polars 2.0.0 the plugin
+takes 2.3 ms and 3.5 ms. From about a million rows, the Polars versions are equivalent.
 
 Full methodology and raw output: [Rust benchmarks](iban_validation_bench_rs/README.md),
 [Python benchmarks](iban_validation_bench_py/README.md). These numbers come from one machine and
