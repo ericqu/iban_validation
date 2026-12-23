@@ -15,9 +15,9 @@ def process_ibans(expr: IntoExpr, *, allow_non_registry: bool = False) -> pl.Exp
 
     expr: must be a pl.String column; cast Categorical or Enum columns first.
 
-    allow_non_registry: when True, additionally accepts 22 IBAN-shaped account
-    numbers that are not in the official SWIFT IBAN registry (community-sourced,
-    weaker guarantees). Defaults to False (registry-only, same as before)."""
+    allow_non_registry: when True, additionally accepts 22 countries whose
+    account numbers have the shape of an IBAN but are not in the official SWIFT IBAN
+    registry (community-sourced, weaker guarantees). Defaults to False (registry-only, same as before)."""
     return register_plugin_function(
         plugin_path=PLUGIN_PATH,
         function_name="process_ibans",

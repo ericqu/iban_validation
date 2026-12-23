@@ -112,8 +112,9 @@ export function non_registry_countries_js() {
 
 /**
  * Validates and parses an IBAN. `allowNonRegistry` (default `false`) additionally
- * accepts 22 IBAN-shaped account numbers that are not in the official SWIFT IBAN
- * registry (community-sourced, weaker guarantees).
+ * accepts 22 countries whose account numbers have the shape of an IBAN but are not in the
+ * official SWIFT IBAN registry (community-sourced, weaker guarantees). Throws when the
+ * IBAN is invalid.
  * @param {string} input
  * @param {boolean | null} [allow_non_registry]
  * @returns {JsIban}
@@ -130,8 +131,9 @@ export function parse_iban_js(input, allow_non_registry) {
 
 /**
  * Validates an IBAN. `allowNonRegistry` (default `false`) additionally accepts 22
- * IBAN-shaped account numbers that are not in the official SWIFT IBAN registry
- * (community-sourced, weaker guarantees).
+ * countries whose account numbers have the shape of an IBAN but are not in the official
+ * SWIFT IBAN registry (community-sourced, weaker guarantees). Throws when the IBAN is
+ * invalid, it never returns `false`.
  * @param {string} input
  * @param {boolean | null} [allow_non_registry]
  * @returns {boolean}

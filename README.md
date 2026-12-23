@@ -137,7 +137,7 @@ Rust **1.85** (edition 2024). The MSRV is verified in CI on every push.
 While experimental the library can be tested as JS/WASM here: https://ericqu.github.io/iban_validation/
 
 ## Structure
-The primary validation logic is written in Rust in the iban_validation_rs project. There is a Criterion benchmark to validate if changes are affecting performance positively. Two projects depend on it: the iban_validation_py, a Python wrapper using Maturin to compile, which is intended to be published in PyPI. A small example in Python is included. The iban_validation_polars is a wrapper into a Polars plugin, compiling through Maturin and published on Pypi, a short example is provided. Three further projects also depend on the core crate: iban_validation_wasm, a WebAssembly/JS wrapper (see the WASM section below), iban_validation_c, a C/C++ FFI wrapper, and iban_validation_cli, a dependency-free command line front end for trying the library or using it from a shell pipeline without writing code.
+The primary validation logic is written in Rust in the iban_validation_rs project. There is a Criterion benchmark to validate if changes are affecting performance positively. Two projects depend on it: the iban_validation_py, a Python wrapper using Maturin to compile, which is intended to be published in PyPI. A small example in Python is included. The iban_validation_polars is a wrapper into a Polars plugin, compiling through Maturin and published on Pypi, a short example is provided. Three further projects also depend on the core crate: iban_validation_wasm, a WebAssembly/JS wrapper (see [WASM](#wasm)), iban_validation_c, a C/C++ FFI wrapper, and iban_validation_cli, a dependency-free command line front end for trying the library or using it from a shell pipeline without writing code.
 
 ## Design Goals
 
@@ -155,7 +155,9 @@ These goals intentionally favor backend and batch-processing use cases over conv
 
 ## Validation Modes
 
-The library provides **two distinct validation paths**, each with different trade-offs:
+The library provides **two distinct validation paths**, each with different trade-offs. Both are case-sensitive: the
+country code must be in uppercase (`de44...` is rejected), and lowercase letters are accepted only where the structure of
+the country allows them.
 
 ### Electronic (Strict) IBAN Validation
 
@@ -180,7 +182,7 @@ This mode accepts IBANs in *print format*, where spaces may appear between chara
 Characteristics:
 - Streaming validation with space filtering
 - Single-pass processing without allocation
-- Explicit input length limits for safety
+- Explicit input length limit for safety: at most 65 bytes, spaces included
 - Slightly lower performance due to mandatory per-byte inspection
 
 Because spaces must be inspected and skipped, this mode is **inherently slower** than strict validation. This cost is fundamental and not an implementation artifact.
@@ -192,19 +194,11 @@ This mode is intended for:
 
 ## Use Cases
 The package is **not a general-purpose IBAN parsing or formatting library**. It is intentionally **not user-facing** and is designed primarily for backend systems.
-Further, both the input and output of the library are intended to be in the 'electronic' format. BBAN (Basic Bank Account Number) validation only validates that the length, the position of the bank identifier, and the branch identifiers are correct. Further country-specific validations are not performed. 
+Both the input and output of the library are intended to be in the 'electronic' format; the print format is accepted as input only by the dedicated functions (see [Validation Modes](#validation-modes)).
 
-BBAN (Basic Bank Account Number) validation only verifies length and the positions of bank and branch identifiers. Country-specific BBAN semantic checks are intentionally out of scope.
+The BBAN (Basic Bank Account Number, what follows the country code and the check digits) is validated against the structure the registry gives for the country: its length, and the type of character (digit, uppercase letter, or alphanumeric) at every position. The bank and branch identifiers are then read from their registry positions. Checks beyond that structure are intentionally out of scope: national check digits inside the BBAN are not verified, nor whether the bank or branch exists.
 
-In contrast, IBAN validation aims to be:
-- fast
-- correct
-- allocation-free where possible
-- based on official registry data
-
-The input is read only once, and validation is performed without constructing intermediate normalized strings unless explicitly required by the caller.
-
-In contrast, the intention is to provide a quick, correct validation of the IBAN. Ideally, using minimal memory and CPU and reading the input only once. To integrate easily with other packages, it aims to keep dependencies low. A Python script pre-processed data for the library to decouple the main library and limit code change when a new version of the IBAN registry is released.
+The country structures are generated from the official IBAN registry by a Python script, so a new version of the registry needs little or no change to the library code.
 
 ## Performance Philosophy
 
@@ -237,6 +231,7 @@ While this library prioritizes performance and correctness, other libraries may 
 See [details](iban_validation_bench_rs/README.md). Similar benchmarking was done on Python libraries see [details](iban_validation_bench_py/README.md).
 
 ## Changes
+- 0.1.33: documentation only, no change in behavior. Corrected what is checked in the BBAN (the length and the type of character at every position, not only the length), and the documentation of `Iban`, which borrows its input instead of owning a copy. Clearer READMEs for every package: how an invalid IBAN is reported, the error codes, and short examples.
 - 0.1.32: iban_validation_polars is now built as one wheel per platform for all Python versions from 3.10 (abi3), so it also installs on future Python versions. It has a new expression, `process_ibans_struct`, which returns a struct and is the fastest way to get the three columns; `process_ibans` is about 2 times faster. Python: `IbanValidation` is about 1.4 times faster to create. C: `iban_get_view` / `iban_get_view_ex` reset the view on every call instead of keeping a previous call's pointers. CLI: a leading byte order mark is ignored, `| head` stops quietly, and each IBAN is validated once. Corrected the error message for an IBAN of the wrong length. Faster validation: characters are checked with a lookup table instead of one function call each (in Rust, about 1.3 to 1.9 times faster on valid IBANs). `Cargo.lock` is now committed and builds use it (`--locked`): run `make update_deps` to update dependencies, and `cargo update --workspace` after changing the version number.
 - 0.1.31: added the Åland Islands (`AX`), which the registry lists under Finland and which were wrongly rejected; territories are now read from the registry file instead of a hardcoded list. `make fuzz` fuzzes the Rust API, the C FFI and a C harness; seeds and past crashes are replayed by `make test`, and the release builds run tests and fuzzing first. Fixed in the C wrapper: `iban_validate_short` / `iban_validate_short_ex` now reset the result struct when validation fails, rather than leaving a previous call's values in it. Note: `ValidationError::TooShort` (and the matching C/Python `TooShort` error code) is never returned; it will be deprecated and changed in a future release. rust updated to 1.100.1.
 - 0.1.30: updated to registry version 103 (a change to Brazil IBAN definition). rust updated to 1.99.0.

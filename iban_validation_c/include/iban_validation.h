@@ -82,8 +82,8 @@
 
  /**
   * Pass to the _ex entry points (via `flags`) to additionally accept 22
-  * IBAN-shaped account numbers that are not in the official SWIFT IBAN
-  * registry (community-sourced, weaker guarantees). Registry-only (the
+  * countries whose account numbers have the shape of an IBAN but are not in
+  * the official SWIFT IBAN registry (community-sourced, weaker guarantees). Registry-only (the
   * default) when unset.
   */
  #define IBAN_ALLOW_NON_REGISTRY 0x1u

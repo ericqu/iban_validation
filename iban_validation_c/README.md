@@ -1,13 +1,20 @@
 # iban_validation_c
 A package to facilitate validation of IBANs and getting the bank identifier and branch identifier in C/C++ as a wrapper from Rust.
-This is experiemental changes to the API are likely to be without further notice.
+This is experimental: the API may change without further notice.
 
 ## Short example
-There are two ways to interact with the API:
- - Validate the iban with `iban_validate` which validates an IBAN string and returns a status code.
- - Use `iban_new` to creates a new IBAN structure from a string.
- 
- See below code for illustration:
+| Function | Use it to |
+| --- | --- |
+| `iban_validate_short` | **Preferred.** Validate and get the positions of the bank and branch identifiers, without allocation |
+| `iban_validate_span` | Do the same for a buffer that is not null-terminated (a pointer and an exact length) |
+| `iban_validate`, `iban_validate_optimized` | Validate only; the second takes the length when it is already known |
+| `iban_get_view` | Get pointers into the input for the IBAN and its identifiers, without allocation; valid as long as the input is |
+| `iban_new` | Get copies of the IBAN and its identifiers, or `NULL` when invalid; free the result with `iban_free` |
+
+They expect the electronic format: no spaces, and the country code in uppercase.
+All are described in [iban_validation.h](include/iban_validation.h).
+
+See below code for illustration:
 
 ```c
 #include <stdio.h>
@@ -81,6 +88,22 @@ int main() {
 ```
 See Makefile for compilation of the c/c++ examples, and the examples directory for more examples
 
+## Status codes
+Every function above except `iban_new` returns one of these codes. Only `1` means valid: test `status == Valid`, not
+`if (status)`, because the errors are negative. `iban_error_message` gives the message of a code.
+
+| Code | Name | Meaning |
+| --- | --- | --- |
+| 1 | `Valid` | The IBAN is valid |
+| 0 | `Invalid` | Invalid for an unspecified reason |
+| -1 | `TooShort` | Never returned; will be deprecated and changed in a future release |
+| -2 | `MissingCountry` | The input does not start with a country code |
+| -3 | `InvalidCountry` | The country code is not recognized |
+| -4 | `StructureIncorrect` | A character is not accepted at its position for the country |
+| -5 | `InvalidSize` | The length is not the one of the country |
+| -6 | `ModuloFailed` | The checksum (mod 97) is incorrect |
+| -7 | `InvalidChecksum` | The check digits are 00, 01 or 99, which are never valid |
+
 ## CPU requirement
 The x86-64 libraries built by `make iban_validation_c_release` need a CPU with AVX2 (x86-64-v3: Intel since 2013, AMD since 2015, except some low-end models).
 For an older CPU, build with `make iban_validation_c`, which targets any CPU of the platform.
@@ -90,9 +113,9 @@ For an older CPU, build with `make iban_validation_c`, which targets any CPU of 
 By default, only the official SWIFT IBAN registry countries validate. The
 zero-copy `_ex` entry points (`iban_validate_short_ex`, `iban_validate_optimized_ex`,
 `iban_validate_span_ex`, `iban_get_view_ex`) take a `uint32_t flags` argument;
-pass `IBAN_ALLOW_NON_REGISTRY` to additionally accept 22 IBAN-shaped account
-numbers that are **not** in the official registry (community-sourced, weaker
-guarantees). Their output structs (`IbanValidationResultEx`, `IbanDataViewEx`)
+pass `IBAN_ALLOW_NON_REGISTRY` to additionally accept 22 countries whose
+account numbers have the shape of an IBAN but are **not** in the official registry
+(community-sourced, weaker guarantees). Their output structs (`IbanValidationResultEx`, `IbanDataViewEx`)
 add a `result_flags` field with the `IBAN_RESULT_NON_REGISTRY` bit set when the
 matched country is one of them:
 
@@ -109,6 +132,7 @@ one of the non-registry countries. Passing `0` for `flags` (or using the
 original, non-`_ex` functions) keeps the existing registry-only behavior.
 
 ## Changes
+ - 0.1.33: documentation only, no change in behavior. Documented the status codes and which function to use.
  - 0.1.32: `iban_get_view` / `iban_get_view_ex` now reset the view struct on every call. Previously, for a country without a bank or branch identifier (e.g. Germany has no branch), or when validation failed, the view kept a previous call's pointers, or uninitialized memory. Corrected the message for an IBAN of the wrong length. Faster validation: characters are checked with a lookup table instead of one function call each (about 1.2 to 1.3 times faster on valid IBANs, less with `iban_new`, which allocates).
  - 0.1.31: added the Åland Islands (`AX`), which the registry lists under Finland and which were wrongly rejected. `iban_validate_short` / `iban_validate_short_ex` now reset the result struct when validation fails, rather than leaving a previous call's values in it. The `TooShort` error code is never returned; it will be deprecated and changed in a future release. rust updated to 1.100.1.
  - 0.1.30: updated to registry version 103 (a change to Brazil IBAN definition). rust updated to 1.99.0.

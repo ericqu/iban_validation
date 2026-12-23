@@ -2,7 +2,7 @@
 name = "iban_validation_c"
 version = { workspace = true }
 edition = { workspace = true }
-description = "A package to facilitate validation of IBANs and selecting Bank_id and Branch_id as a Polars plugin"
+description = "A package to facilitate validation of IBANs and selecting Bank_id and Branch_id as a C/C++ library"
 readme = "README.md"
 authors = [
     "Eric" 

@@ -15,9 +15,9 @@ use iban_validation_rs::{
 const MIN_IBAN_LEN: usize = iban_validation_rs::IBAN_MIN_LEN as usize;
 const MAX_IBAN_LEN: usize = iban_validation_rs::IBAN_MAX_LEN as usize;
 
-/// Pass to the `_ex` entry points to additionally accept 22 IBAN-shaped account
-/// numbers that are not in the official SWIFT IBAN registry (community-sourced,
-/// weaker guarantees). Registry-only (the default) when unset.
+/// Pass to the `_ex` entry points to additionally accept 22 countries whose
+/// account numbers have the shape of an IBAN but are not in the official SWIFT IBAN
+/// registry (community-sourced, weaker guarantees). Registry-only (the default) when unset.
 pub const IBAN_ALLOW_NON_REGISTRY: u32 = 0x1;
 
 /// Set on `IbanValidationResultEx::result_flags` / `IbanDataViewEx::result_flags`
