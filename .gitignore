@@ -1,8 +1,8 @@
+Cargo.lock
 target/
 .vscode/
 .venv/
 .pytest_cache/
-.mypy_cache/
 .DS_Store
 *.so
 *.pyc
@@ -15,3 +15,4 @@ iban_validation_c/examples/example_cpp
 iban_validation_c/examples/bench_c
 graphify-out
 iban_validation_c/examples/tests_c
+CLAUDE.md
