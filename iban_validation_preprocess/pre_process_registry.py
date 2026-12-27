@@ -1,13 +1,25 @@
 import re
+from pathlib import Path
 
 import polars as pl
 
 pl.Config.set_tbl_cols(15)
 pl.Config.set_tbl_rows(45)
-inputfile = "iban_validation_preprocess/iban_registry_v103.txt"
 output_source_file = "iban_validation_rs/data/iban_sourcefile.txt"
 output_rust_codegen = "iban_validation_rs/src/iban_definition.rs"
 non_registry_inputfile = "iban_validation_preprocess/iban_registry_non_registry.csv"
+
+
+def find_registry_file(folder: Path = Path(__file__).parent) -> Path:
+    """The registry file to use: the only iban_registry_v*.txt next to this script.
+    Older versions belong in previous_data/."""
+    files = sorted(folder.glob("iban_registry_v*.txt"))
+    if len(files) != 1:
+        found = ", ".join(f.name for f in files) or "none"
+        raise FileNotFoundError(
+            f"Expected exactly one iban_registry_v*.txt in {folder}, found: {found}"
+        )
+    return files[0]
 
 
 # preprocess and check iban structure
@@ -25,8 +37,6 @@ def process_iban_structure(i_structure_e: str):
 
 
 def pre_process_filename(inputfile, output_source_file):
-    from pathlib import Path
-
     file_path = Path(inputfile)
     filename = file_path.name  # Get the filename from the path
     with open(output_source_file, "w") as f:
@@ -377,5 +387,6 @@ const _: () = {
 
 
 if __name__ == "__main__":
+    inputfile = find_registry_file()
     pre_process_to_rust(inputfile, output_rust_codegen, non_registry_inputfile)
     pre_process_filename(inputfile, output_source_file)

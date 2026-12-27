@@ -321,7 +321,12 @@ fn validate_iban_to_nums() {
 
 #[test]
 fn test_filename() {
-    assert_eq!(get_source_file(), "iban_registry_v103.txt");
+    // The version is not repeated here; tests/registry_oracle.rs reads the file itself.
+    let version = get_source_file()
+        .strip_prefix("iban_registry_v")
+        .and_then(|name| name.strip_suffix(".txt"))
+        .unwrap();
+    assert!(version.parse::<u32>().is_ok(), "{version:?}");
 }
 
 #[test]

@@ -221,12 +221,17 @@ As a result, the library may appear lower-level than typical IBAN validation uti
 
 ## Testing
 
-Unit and property tests (`proptest`) run with `make test`. The Rust library and the C API are
+Unit and property tests (`proptest`) run with `make test`. The generated country structures are
+checked against their source files (the registry, and the CSV file of the `non_registry` countries),
+at every position. The Rust library and the C API are
 also fuzzed with libFuzzer and AddressSanitizer by `make fuzz` (nightly, see
 [fuzz/README.md](fuzz/README.md)). Past crashes are kept in `fuzz/regressions/` and replayed by
 `make test`. The all-platform release builds first run `make release_check` (tests + fuzzing).
 `make coverage` measures the Rust, C, CLI, Python and Polars tests together (needs `cargo-llvm-cov`)
 and writes the report to `target/llvm-cov/html`.
+
+To update the registry, put the new `iban_registry_v*.txt` in `iban_validation_preprocess/`, move the
+previous one to `previous_data/`, and run `make iban_validation_preprocess`.
 
 ## Credits
 Some of the Makefile were inspired by the makefiles on the [Polars project](https://github.com/pola-rs/polars).
