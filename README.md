@@ -294,7 +294,11 @@ also fuzzed with libFuzzer and AddressSanitizer by `make fuzz` (nightly, see
 `make coverage` measures the Rust, C, CLI, Python and Polars tests together (needs `cargo-llvm-cov`)
 and writes the report to `target/llvm-cov/html`.
 
-To change the version of the packages, edit `version` in `Cargo.toml`, then run `make update_version`.
+The GitHub workflow "Other platforms" runs the tests on Windows and Linux ARM. Start it by hand from the Actions page,
+before a release.
+
+To change the version of the packages, edit `version` in `Cargo.toml`, then run `make update_version` (`make test` and
+the release targets also do it).
 
 To update the registry, put the new `iban_registry_v*.txt` in `iban_validation_preprocess/`, move the
 previous one to `previous_data/`, and run `make iban_validation_preprocess`.

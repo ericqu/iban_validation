@@ -5,6 +5,7 @@ twine
 setuptools
 uv
 ziglang
+cargo-zigbuild >= 0.25
 patchelf; platform_system == 'Linux'
 
 # tools

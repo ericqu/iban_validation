@@ -88,6 +88,7 @@ The other functions that validate or copy an IBAN are removed in 1.0:
 ## CPU requirement
 The x86-64 libraries built by `make iban_validation_c_release` need a CPU with AVX2 (x86-64-v3: Intel since 2013, AMD since 2015, except some low-end models).
 For an older CPU, build with `make iban_validation_c`, which targets any CPU of the platform.
+The Linux ARM64 library runs on any 64-bit ARM CPU, such as AWS Graviton. The macOS one needs an Apple M1 or later.
 
 ## Non-registry countries
 
@@ -118,11 +119,12 @@ functions without `flags`, only the registry countries are accepted.
 
 | Platform | Files | Notes |
 | --- | --- | --- |
-| Linux | `libiban_validation_c.so.0`, and `libiban_validation_c.so` which links to it | Install both. The number is the major version. Needs glibc 2.28 or later |
+| Linux (x86-64, ARM64) | `libiban_validation_c.so.0`, and `libiban_validation_c.so` which links to it | Install both. The number is the major version. Needs glibc 2.28 or later |
 | macOS | `libiban_validation_c.dylib` | Tell the program where the library is, for example with `-Wl,-rpath,@executable_path` |
 | Windows (GNU) | `iban_validation_c.dll`, `libiban_validation_c.dll.a` | Link with the `.dll.a`, ship the `.dll` |
 
 With the static library (`libiban_validation_c.a`) on Linux, add `-lgcc_s -lutil -lrt -lpthread -lm -ldl -lc`.
+On Windows (GNU), add `-lkernel32 -lntdll -luserenv -lws2_32 -ldbghelp -lsynchronization`.
 
 ## Rules for callers
 - Free the result of `iban_new` or `iban_new_ex` with `iban_free` only, never with `free()`, and do not modify its strings.
@@ -138,7 +140,7 @@ which one is reported is unspecified and may change between functions or version
 the country, length and characters are all correct.
 
 ## Changes
- - 0.1.33: a NULL result pointer is now reported as `IBAN_ERR_NULL_POINTER` (-8) by `iban_validate_short`, `iban_validate_span` and their `_ex` versions, which crashed. Added `iban_validate_bytes`, which only gives a status code for a pointer and a length, `iban_validate_print` for the print format, `iban_new_ex`, which can accept the non-registry countries, and `iban_registry_version`. In these functions, an unknown bit in `flags` is an error, `IBAN_ERR_INVALID_FLAGS` (-9). The macOS library can be moved: a program now needs an rpath to find it (see [Linking](#linking)). The Linux library has a versioned name, `libiban_validation_c.so.0`, and the Windows package includes the import library. `TooShort`, which is never returned, and several functions will be removed in 1.0, see [Which function to use](#which-function-to-use). Documented what a status code means when an IBAN has several problems.
+ - 0.1.33: a NULL result pointer is now reported as `IBAN_ERR_NULL_POINTER` (-8) by `iban_validate_short`, `iban_validate_span` and their `_ex` versions, which crashed. Added `iban_validate_bytes`, which only gives a status code for a pointer and a length, `iban_validate_print` for the print format, `iban_new_ex`, which can accept the non-registry countries, and `iban_registry_version`. In these functions, an unknown bit in `flags` is an error, `IBAN_ERR_INVALID_FLAGS` (-9). The macOS library can be moved: a program now needs an rpath to find it (see [Linking](#linking)). The Linux library has a versioned name, `libiban_validation_c.so.0`, and the Windows package includes the import library. Added a Linux ARM64 library. `TooShort`, which is never returned, and several functions will be removed in 1.0, see [Which function to use](#which-function-to-use). Documented what a status code means when an IBAN has several problems.
  - 0.1.32: `iban_get_view` / `iban_get_view_ex` now reset the view struct on every call. Previously, for a country without a bank or branch identifier (e.g. Germany has no branch), or when validation failed, the view kept a previous call's pointers, or uninitialized memory. Corrected the message for an IBAN of the wrong length. Faster validation: characters are checked with a lookup table instead of one function call each (about 1.2 to 1.3 times faster on valid IBANs, less with `iban_new`, which allocates).
  - 0.1.31: added the Åland Islands (`AX`), which the registry lists under Finland and which were wrongly rejected. `iban_validate_short` / `iban_validate_short_ex` now reset the result struct when validation fails, rather than leaving a previous call's values in it. The `TooShort` error code is never returned; it will be deprecated and changed in a future release. rust updated to 1.100.1.
  - 0.1.30: updated to registry version 103 (a change to Brazil IBAN definition). rust updated to 1.99.0.

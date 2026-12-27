@@ -71,6 +71,7 @@ clean:
 	$(RMRF) .venv
 	$(RMRF) target
 	$(RMRF) $(DIST_DIR)
+	$(MAKE) update_version
 
 .PHONY: clean_wheels
 clean_wheels:
@@ -154,6 +155,14 @@ iban_validation_c_release: release_check iban_validation_rs_release
 	cp target/x86_64-unknown-linux-gnu/release/lib$(C_WRAPPER_DIR).so $(DIST_C_DIR)/x86_64-unknown-linux-gnu/lib$(C_WRAPPER_DIR).so.$(C_SOVERSION)
 	ln -sf lib$(C_WRAPPER_DIR).so.$(C_SOVERSION) $(DIST_C_DIR)/x86_64-unknown-linux-gnu/lib$(C_WRAPPER_DIR).so
 	cp $(C_WRAPPER_DIR)/include/*.h $(DIST_C_DIR)/x86_64-unknown-linux-gnu/
+# linux arm: zig is the linker, and sets the oldest glibc supported (same as x86_64)
+	rustup target add aarch64-unknown-linux-gnu
+	PATH="$(abspath $(VENV_BIN)):$$PATH" $(VENV_BIN)/cargo-zigbuild zigbuild --locked -p $(C_WRAPPER_DIR) --release --target aarch64-unknown-linux-gnu.2.28
+	mkdir -p $(DIST_C_DIR)/aarch64-unknown-linux-gnu
+	cp target/aarch64-unknown-linux-gnu/release/lib$(C_WRAPPER_DIR).a $(DIST_C_DIR)/aarch64-unknown-linux-gnu/
+	cp target/aarch64-unknown-linux-gnu/release/lib$(C_WRAPPER_DIR).so $(DIST_C_DIR)/aarch64-unknown-linux-gnu/lib$(C_WRAPPER_DIR).so.$(C_SOVERSION)
+	ln -sf lib$(C_WRAPPER_DIR).so.$(C_SOVERSION) $(DIST_C_DIR)/aarch64-unknown-linux-gnu/lib$(C_WRAPPER_DIR).so
+	cp $(C_WRAPPER_DIR)/include/*.h $(DIST_C_DIR)/aarch64-unknown-linux-gnu/
 # build-windows:
 	rustup target add x86_64-pc-windows-gnu
 	RUSTFLAGS="$(RUSTFLAGS_X86_64_V3)" CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER="$(WINDOWS_GNU_LINKER)" cargo build --locked -p $(C_WRAPPER_DIR) --release --target x86_64-pc-windows-gnu
@@ -331,15 +340,20 @@ update_deps:
 
 # After changing `version` in Cargo.toml: copies it to the dependency of the CLI on the core
 # (crates.io requires one, and cargo cannot take it from the workspace) and to Cargo.lock.
+# Changes nothing when they are up to date. `clippy` runs it first, and so do `test` and the
+# release targets.
 .PHONY: update_version
 update_version:
-	version=$$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml) && test -n "$$version" && \
-	sed "s/^\(iban_validation_rs = .*version = \"=\)[^\"]*/\1$$version/" iban_validation_cli/Cargo.toml > iban_validation_cli/Cargo.toml.tmp && \
-	mv iban_validation_cli/Cargo.toml.tmp iban_validation_cli/Cargo.toml
-	cargo update --workspace
+	@version=$$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml) && test -n "$$version" && \
+	if ! grep -qF "version = \"=$$version\"" iban_validation_cli/Cargo.toml; then \
+		echo "iban_validation_cli: now depends on iban_validation_rs =$$version"; \
+		sed "s/^\(iban_validation_rs = .*version = \"=\)[^\"]*/\1$$version/" iban_validation_cli/Cargo.toml > iban_validation_cli/Cargo.toml.tmp && \
+		mv iban_validation_cli/Cargo.toml.tmp iban_validation_cli/Cargo.toml; \
+	fi
+	@cargo metadata --locked --format-version 1 > /dev/null 2>&1 || cargo update --workspace
 
 .PHONY: clippy
-clippy:
+clippy: update_version
 	cargo fmt -p iban_validation_rs
 	cargo fmt -p iban_validation_c
 	cargo fmt -p iban_validation_cli

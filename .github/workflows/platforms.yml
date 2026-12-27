@@ -1,0 +1,102 @@
+# Tests on the platforms that ci.yml does not cover. Started by hand from the Actions page,
+# before a release: the Windows jobs are slow.
+name: Other platforms
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  windows:
+    name: Windows, Rust and C
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      # Tests read files of the repository: keep their line endings.
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+
+      - name: Install stable toolchain
+        run: |
+          rustup toolchain install stable --profile minimal --target x86_64-pc-windows-gnu
+          rustup default stable
+          gcc --version
+
+      - name: Rust tests
+        run: |
+          cargo test --locked -p iban_validation_rs --features non_registry
+          cargo test --locked -p iban_validation_c
+          cargo test --locked -p iban_validation_cli
+
+      # Same target and flags as `make iban_validation_c_release`.
+      - name: C tests, with the DLL and the static library
+        env:
+          RUSTFLAGS: -C target-cpu=x86-64-v3 -C opt-level=3
+          C_FLAGS: -Wall -Wextra -Wpedantic -Werror
+          C_STATIC_LIBS: -lkernel32 -lntdll -luserenv -lws2_32 -ldbghelp -lsynchronization
+        run: |
+          cargo build --locked -p iban_validation_c --release --target x86_64-pc-windows-gnu
+          lib=target/x86_64-pc-windows-gnu/release
+          mkdir -p target/c_test
+          cp $lib/iban_validation_c.dll target/c_test/
+          for t in tests example; do
+            gcc -std=c99 $C_FLAGS iban_validation_c/examples/$t.c $lib/libiban_validation_c.dll.a -o target/c_test/$t.exe
+            gcc -std=c99 $C_FLAGS iban_validation_c/examples/$t.c $lib/libiban_validation_c.a $C_STATIC_LIBS -o target/c_test/${t}_static.exe
+          done
+          g++ -std=c++11 $C_FLAGS iban_validation_c/examples/example.cpp $lib/libiban_validation_c.dll.a -o target/c_test/example_cpp.exe
+          for t in tests tests_static example example_static example_cpp; do
+            echo "== $t"
+            target/c_test/$t.exe
+          done
+
+  windows-python:
+    name: Windows, Python / Polars
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+
+      - name: Install stable toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Build and install the packages
+        run: |
+          uv venv --python 3.12
+          uv pip install --no-build -r requirements-python.txt
+          .venv/Scripts/maturin develop --locked -m iban_validation_py/Cargo.toml
+          .venv/Scripts/maturin develop --locked -m iban_validation_polars/Cargo.toml
+
+      - name: Test
+        run: .venv/Scripts/pytest iban_validation_py iban_validation_polars
+
+  linux-arm:
+    name: Linux ARM, Rust and C
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install stable toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+
+      - name: Test
+        run: |
+          cargo test --locked -p iban_validation_rs --features non_registry
+          cargo test --locked -p iban_validation_c
+          make iban_validation_c_test
