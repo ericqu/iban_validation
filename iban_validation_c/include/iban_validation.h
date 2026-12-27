@@ -37,6 +37,7 @@
      ModuloFailed = -6,     /* IBAN checksum (mod-97) is incorrect */
      InvalidChecksum = -7,  /* IBAN checksum is invalid (00, 01, or 99 not allowed) */
      IBAN_ERR_NULL_POINTER = -8, /* a required pointer is NULL, see each function */
+     IBAN_ERR_INVALID_FLAGS = -9, /* flags has a bit this version does not know */
  };
 
  /**
@@ -97,8 +98,9 @@
   * registry (community-sourced, weaker guarantees). Registry-only (the
   * default) when unset.
   *
-  * Leave the other bits of `flags` to 0: they are ignored for now, but are reserved and may
-  * become an error.
+  * Leave the other bits of `flags` to 0. iban_validate_bytes and iban_validate_print return
+  * IBAN_ERR_INVALID_FLAGS for them, and iban_new_ex returns NULL. The other functions ignore
+  * them, until 1.0.
   */
  #define IBAN_ALLOW_NON_REGISTRY 0x1u
 
@@ -127,7 +129,8 @@
 
  /**
   * Optimized IBAN validation using short zero-copy approach
-  * 
+  * Removed in 1.0: use iban_validate_span_ex.
+  *
   * @param iban_str The IBAN to validate; it must be null-terminated when len is 0
   * @param len Length of the string (if known), pass 0 to auto-detect length. An empty buffer
   *   that is not null-terminated must not be passed with 0, as it would be read past its
@@ -142,6 +145,7 @@
   * Same as iban_validate_short, with flags selecting the accepted country set
   * (see IBAN_ALLOW_NON_REGISTRY) and result_flags on the output classifying
   * the matched country (see IBAN_RESULT_NON_REGISTRY).
+  * Removed in 1.0: use iban_validate_span_ex.
   *
   * @param iban_str The IBAN to validate; it must be null-terminated when len is 0
   * @param len Length of the string (if known), pass 0 to auto-detect length. An empty buffer
@@ -156,7 +160,8 @@
 
  /**
   * Optimized IBAN validation using zero-copy approach
-  * 
+  * Removed in 1.0: use iban_validate_bytes.
+  *
   * @param iban_str The IBAN to validate; it must be null-terminated when len is 0
   * @param len Length of the string (if known), pass 0 to auto-detect length. An empty buffer
   *   that is not null-terminated must not be passed with 0, as it would be read past its
@@ -168,6 +173,7 @@
  /**
   * Same as iban_validate_optimized, with flags selecting the accepted country
   * set (see IBAN_ALLOW_NON_REGISTRY).
+  * Removed in 1.0: use iban_validate_bytes.
   *
   * @param iban_str The IBAN to validate; it must be null-terminated when len is 0
   * @param len Length of the string (if known), pass 0 to auto-detect length. An empty buffer
@@ -193,6 +199,17 @@
   * @return Status code (see IbanErrorCode enum values)
   */
  int iban_validate_span(const char* iban_str, size_t len, IbanValidationResult* result);
+
+ /**
+  * Validates an IBAN over an explicit byte span, without giving the positions of its
+  * identifiers: use iban_validate_span_ex for them. Nothing is copied.
+  *
+  * @param iban_str Pointer to len bytes of IBAN data (need not be null-terminated)
+  * @param len Exact number of valid bytes at iban_str; 0 means empty, which is not valid
+  * @param flags Bitmask of IBAN_ALLOW_NON_REGISTRY
+  * @return Status code (see IbanErrorCode enum values)
+  */
+ int iban_validate_bytes(const char* iban_str, size_t len, uint32_t flags);
 
  /**
   * Validates an IBAN in print format, over an explicit byte span: spaces are ignored
@@ -274,7 +291,7 @@
 
  /**
   * Same as iban_new, with flags selecting the accepted country set (see
-  * IBAN_ALLOW_NON_REGISTRY).
+  * IBAN_ALLOW_NON_REGISTRY). Also returns NULL when flags has an unknown bit.
   */
  IbanData* iban_new_ex(const char* iban_str, uint32_t flags);
  

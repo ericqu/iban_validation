@@ -106,6 +106,11 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     for (uint32_t flags = 0; flags <= IBAN_ALLOW_NON_REGISTRY; flags++) {
         IbanValidationResultEx r;
         int code = iban_validate_span_ex(span, size, flags, &r);
+        int bytes = iban_validate_bytes(span, size, flags);
+        CHECK(bytes == Valid || bytes < 0);
+        CHECK((bytes == Valid) == (code == Valid));
+        CHECK(iban_validate_bytes(span, size, flags | 0x2u) == IBAN_ERR_INVALID_FLAGS);
+
         int print = iban_validate_print(span, size, flags);
         CHECK(print == Valid || print < 0);
         if (code == Valid) CHECK(print == Valid);

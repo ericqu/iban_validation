@@ -104,6 +104,8 @@ endif
 
 .PHONY: iban_validation_c_test
 iban_validation_c_test: iban_validation_c
+# the example of the README is examples/example.c
+	awk '/^```c$$/ {f=1; next} /^```$$/ {exit} f' $(C_WRAPPER_DIR)/README.md | diff - $(C_WRAPPER_DIR)/examples/example.c
 	$(RMRF) $(C_TEST_DIR)
 	mkdir -p $(C_TEST_DIR)/lib
 	for f in target/release/lib$(C_WRAPPER_DIR).so* target/release/lib$(C_WRAPPER_DIR).dylib; do \
@@ -326,6 +328,15 @@ coverage:
 .PHONY: update_deps
 update_deps:
 	cargo update
+
+# After changing `version` in Cargo.toml: copies it to the dependency of the CLI on the core
+# (crates.io requires one, and cargo cannot take it from the workspace) and to Cargo.lock.
+.PHONY: update_version
+update_version:
+	version=$$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml) && test -n "$$version" && \
+	sed "s/^\(iban_validation_rs = .*version = \"=\)[^\"]*/\1$$version/" iban_validation_cli/Cargo.toml > iban_validation_cli/Cargo.toml.tmp && \
+	mv iban_validation_cli/Cargo.toml.tmp iban_validation_cli/Cargo.toml
+	cargo update --workspace
 
 .PHONY: clippy
 clippy:

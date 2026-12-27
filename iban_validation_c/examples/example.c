@@ -3,66 +3,48 @@
 #include "../include/iban_validation.h"
 
 int main(void) {
-    const char* valid_iban = "CY17002001280000001200527600";
-    const char* invalid_iban = "FR1234";
-    
-    // Test IBAN validation
-    int result = iban_validate(valid_iban);
-    printf("Valid IBAN: %s - Result: %d (%s)\n", 
-           valid_iban, result, iban_error_message(result));
-    
-    result = iban_validate(invalid_iban);
-    printf("Invalid IBAN: %s - Result: %d (%s)\n", 
-           invalid_iban, result, iban_error_message(result));
-    
-    // Test IBAN structure creation
-    IbanData* iban_data = iban_new(valid_iban);
-    if (iban_data != NULL) {
-        printf("\nIBAN Details:\n");
-        printf("  IBAN: %s\n", iban_data->iban);
-        
-        if (iban_data->bank_id != NULL) {
-            printf("  Bank ID: %s\n", iban_data->bank_id);
-        } else {
-            printf("  Bank ID: Not available\n");
-        }
-        
-        if (iban_data->branch_id != NULL) {
-            printf("  Branch ID: %s\n", iban_data->branch_id);
-        } else {
-            printf("  Branch ID: Not available\n");
-        }
-        
-        // Clean up
-        iban_free(iban_data);
-    } else {
-        printf("Failed to create IBAN structure\n");
-    }
+    const char* iban = "CY17002001280000001200527600";
+    size_t len = strlen(iban);
 
-    // preferred approach, keep the allocation on the c side.
+    // 1. Only validate: 1 is valid, anything else is an error code
+    int status = iban_validate(iban);
+    printf("%s: %d (%s)\n", iban, status, iban_error_message(status));
 
-    // calculate length once, otherwise pass 0
-    size_t len = strlen(valid_iban);
-    // prepare structure with results
-    IbanValidationResult result_s;
-    //validate
-    int status = iban_validate_short(valid_iban, len, &result_s);
+    status = iban_validate("FR1234");
+    printf("FR1234: %d (%s)\n", status, iban_error_message(status));
+
+    // Same with a pointer and a length: the text needs no null terminator.
+    // The last argument is flags: 0 accepts the countries of the registry only
+    status = iban_validate_bytes(iban, len, 0);
+    printf("With a length: %d\n", status);
+
+    // Same for the print format, with spaces
+    const char* spaced = "CY17 0020 0128 0000 0012 0052 7600";
+    status = iban_validate_print(spaced, strlen(spaced), 0);
+    printf("With spaces: %d\n", status);
+
+    // 2. Validate and get the positions of the identifiers: nothing is copied
+    IbanValidationResultEx result;
+    status = iban_validate_span_ex(iban, len, 0, &result);
     if (status == 1) {
-        printf("Valid Iban:\t%s\n", valid_iban);
-        if (result_s.bank_e > 0) {
-            printf("\tBank ID: %.*s\t\tPositions %d-%d\n",(result_s.bank_e - result_s.bank_s), 
-                valid_iban + result_s.bank_s , result_s.bank_s, result_s.bank_e);
+        // The end is 0 when the country does not define the identifier
+        if (result.bank_e > 0) {
+            printf("Bank ID: %.*s\n", result.bank_e - result.bank_s, iban + result.bank_s);
         }
-        if (result_s.branch_e > 0) {
-            printf("\tBranch ID: %.*s\t\tPositions %d-%d\n", (result_s.branch_e - result_s.branch_s),
-                valid_iban + result_s.branch_s,  result_s.branch_s, result_s.branch_e);
+        if (result.branch_e > 0) {
+            printf("Branch ID: %.*s\n", result.branch_e - result.branch_s, iban + result.branch_s);
         }
-    } else {
-        printf("Failed to validated IBAN structure\n");
     }
 
-    // Print version
-    printf("Version %s\n", iban_version());
+    // 3. Get a copy of the IBAN and of its identifiers, NULL when it is invalid
+    IbanData* data = iban_new_ex(iban, 0);
+    if (data != NULL) {
+        printf("Copy of %s: bank %s, branch %s\n", data->iban,
+               data->bank_id ? data->bank_id : "not available",
+               data->branch_id ? data->branch_id : "not available");
+        iban_free(data);
+    }
 
+    printf("Version %s, registry %u\n", iban_version(), (unsigned)iban_registry_version());
     return 0;
 }

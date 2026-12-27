@@ -133,6 +133,32 @@ void test_print_format(void) {
     assert(iban_validate_print(NULL, 22, 0) == IBAN_ERR_NULL_POINTER);
 }
 
+void test_bytes(void) {
+    printf("\nTesting iban_validate_bytes...\n");
+
+    /* Not null-terminated: only the given length is read */
+    const char buffer[] = {'N','O','9','3','8','6','0','1','1','1','1','7','9','4','7'};
+    assert(iban_validate_bytes(buffer, sizeof buffer, 0) == Valid);
+    assert(iban_validate_bytes(buffer, sizeof buffer - 1, 0) == InvalidSize);
+    assert(iban_validate_bytes(buffer, 0, 0) == InvalidSize);
+    assert(iban_validate_bytes(NULL, 0, 0) == InvalidSize);
+    assert(iban_validate_bytes(NULL, 15, 0) == IBAN_ERR_NULL_POINTER);
+
+    const char* non_registry = "MA36012345678901234567890123";
+    assert(iban_validate_bytes(non_registry, strlen(non_registry), 0) == InvalidCountry);
+    assert(iban_validate_bytes(non_registry, strlen(non_registry), IBAN_ALLOW_NON_REGISTRY) == Valid);
+}
+
+void test_unknown_flags(void) {
+    printf("\nTesting unknown flags...\n");
+
+    const char* iban = "GB82WEST12345698765432";
+    uint32_t unknown = IBAN_ALLOW_NON_REGISTRY | 0x2u;
+    assert(iban_validate_bytes(iban, strlen(iban), unknown) == IBAN_ERR_INVALID_FLAGS);
+    assert(iban_validate_print(iban, strlen(iban), unknown) == IBAN_ERR_INVALID_FLAGS);
+    assert(iban_new_ex(iban, unknown) == NULL);
+}
+
 void test_owned_copy(void) {
     printf("\nTesting iban_new...\n");
 
@@ -198,7 +224,9 @@ int main(void) {
     test_invalid_ibans();
     test_edge_cases();
     test_bank_branch_extraction();
+    test_bytes();
     test_print_format();
+    test_unknown_flags();
     test_owned_copy();
     assert(iban_registry_version() > 0);
     

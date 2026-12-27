@@ -1,85 +1,89 @@
 # iban_validation_c
 A package to facilitate validation of IBANs and getting the bank identifier and branch identifier in C/C++ as a wrapper from Rust.
-This is experiemental changes to the API are likely to be without further notice.
+The API can still change until version 1.0: see [Towards 1.0](https://github.com/ericqu/iban_validation#towards-10).
 
 ## Short example
-There are two ways to interact with the API:
- - Validate the iban with `iban_validate` which validates an IBAN string and returns a status code.
- - Use `iban_new` to creates a new IBAN structure from a string.
- 
- See below code for illustration:
+This is [examples/example.c](examples/example.c). It shows the three ways to use the library: only validate, also get the
+positions of the bank and branch identifiers, or get a copy of them.
 
 ```c
 #include <stdio.h>
 #include <string.h>
 #include "../include/iban_validation.h"
 
-int main() {
-    const char* valid_iban = "CY17002001280000001200527600";
-    const char* invalid_iban = "FR1234";
-    
-    // Test IBAN validation
-    int result = iban_validate(valid_iban);
-    printf("Valid IBAN: %s - Result: %d (%s)\n", 
-           valid_iban, result, iban_error_message(result));
-    
-    result = iban_validate(invalid_iban);
-    printf("Invalid IBAN: %s - Result: %d (%s)\n", 
-           invalid_iban, result, iban_error_message(result));
-    
-    // Test IBAN structure creation
-    IbanData* iban_data = iban_new(valid_iban);
-    if (iban_data != NULL) {
-        printf("\nIBAN Details:\n");
-        printf("  IBAN: %s\n", iban_data->iban);
-        
-        if (iban_data->bank_id != NULL) {
-            printf("  Bank ID: %s\n", iban_data->bank_id);
-        } else {
-            printf("  Bank ID: Not available\n");
-        }
-        
-        if (iban_data->branch_id != NULL) {
-            printf("  Branch ID: %s\n", iban_data->branch_id);
-        } else {
-            printf("  Branch ID: Not available\n");
-        }
-        
-        // Clean up
-        iban_free(iban_data);
-    } else {
-        printf("Failed to create IBAN structure\n");
-    }
+int main(void) {
+    const char* iban = "CY17002001280000001200527600";
+    size_t len = strlen(iban);
 
-    // preferred approach, keep the allocation on the c side.
+    // 1. Only validate: 1 is valid, anything else is an error code
+    int status = iban_validate(iban);
+    printf("%s: %d (%s)\n", iban, status, iban_error_message(status));
 
-    // calculate length once, otherwise pass 0
-    size_t len = strlen(valid_iban);
-    // prepare structure with results
-    IbanValidationResult result_s;
-    //validate
-    int status = iban_validate_short(valid_iban, len, &result_s);
+    status = iban_validate("FR1234");
+    printf("FR1234: %d (%s)\n", status, iban_error_message(status));
+
+    // Same with a pointer and a length: the text needs no null terminator.
+    // The last argument is flags: 0 accepts the countries of the registry only
+    status = iban_validate_bytes(iban, len, 0);
+    printf("With a length: %d\n", status);
+
+    // Same for the print format, with spaces
+    const char* spaced = "CY17 0020 0128 0000 0012 0052 7600";
+    status = iban_validate_print(spaced, strlen(spaced), 0);
+    printf("With spaces: %d\n", status);
+
+    // 2. Validate and get the positions of the identifiers: nothing is copied
+    IbanValidationResultEx result;
+    status = iban_validate_span_ex(iban, len, 0, &result);
     if (status == 1) {
-        printf("Valid Iban:\t%s\n", valid_iban);
-        if (result_s.bank_e > 0) {
-            printf("\tBank ID: %.*s\t\tPositions %d-%d\n",(result_s.bank_e - result_s.bank_s), 
-                valid_iban + result_s.bank_s , result_s.bank_s, result_s.bank_e);
+        // The end is 0 when the country does not define the identifier
+        if (result.bank_e > 0) {
+            printf("Bank ID: %.*s\n", result.bank_e - result.bank_s, iban + result.bank_s);
         }
-        if (result_s.branch_e > 0) {
-            printf("\tBranch ID: %.*s\t\tPositions %d-%d\n", (result_s.branch_e - result_s.branch_s),
-                valid_iban + result_s.branch_s,  result_s.branch_s, result_s.branch_e);
+        if (result.branch_e > 0) {
+            printf("Branch ID: %.*s\n", result.branch_e - result.branch_s, iban + result.branch_s);
         }
-    } else {
-        printf("Failed to validated IBAN structure\n");
     }
 
-    // Print version
-    printf("Version %s\n", iban_version());
+    // 3. Get a copy of the IBAN and of its identifiers, NULL when it is invalid
+    IbanData* data = iban_new_ex(iban, 0);
+    if (data != NULL) {
+        printf("Copy of %s: bank %s, branch %s\n", data->iban,
+               data->bank_id ? data->bank_id : "not available",
+               data->branch_id ? data->branch_id : "not available");
+        iban_free(data);
+    }
 
+    printf("Version %s, registry %u\n", iban_version(), (unsigned)iban_registry_version());
     return 0;
 }
 ```
-See Makefile for compilation of the c/c++ examples, and the examples directory for more examples
+
+`make iban_validation_c_test` compiles the examples, see the Makefile for the commands. The [examples](examples) directory
+also has a C++ example.
+
+## Which function to use
+None of these functions copies the IBAN, except `iban_new_ex`.
+
+| Input | Result | Function |
+| --- | --- | --- |
+| Null-terminated | Status code | `iban_validate` |
+| Pointer and length | Status code | `iban_validate_bytes` |
+| Pointer and length, with spaces | Status code | `iban_validate_print` |
+| Pointer and length | Status code, positions of the identifiers | `iban_validate_span_ex` |
+| Null-terminated | Status code, pointers to the identifiers | `iban_get_view_ex` |
+| Null-terminated | Copy of the IBAN and of its identifiers | `iban_new_ex` |
+
+The other functions that validate or copy an IBAN are removed in 1.0:
+
+| Removed in 1.0 | Use instead |
+| --- | --- |
+| `iban_validate_optimized`, `iban_validate_optimized_ex` | `iban_validate_bytes` |
+| `iban_validate_short`, `iban_validate_short_ex`, `iban_validate_span` | `iban_validate_span_ex` |
+| `iban_get_view` | `iban_get_view_ex` |
+| `iban_new` | `iban_new_ex` |
+
+`iban_validate_bytes` and `iban_validate_span_ex` need the length: 0 means empty, not "search for the null terminator".
 
 ## CPU requirement
 The x86-64 libraries built by `make iban_validation_c_release` need a CPU with AVX2 (x86-64-v3: Intel since 2013, AMD since 2015, except some low-end models).
@@ -88,25 +92,25 @@ For an older CPU, build with `make iban_validation_c`, which targets any CPU of 
 ## Non-registry countries
 
 By default, only the official SWIFT IBAN registry countries validate. The
-zero-copy `_ex` entry points (`iban_validate_short_ex`, `iban_validate_optimized_ex`,
-`iban_validate_span_ex`, `iban_get_view_ex`) take a `uint32_t flags` argument;
-pass `IBAN_ALLOW_NON_REGISTRY` to additionally accept 22 IBAN-shaped account
-numbers that are **not** in the official registry (community-sourced, weaker
-guarantees). Their output structs (`IbanValidationResultEx`, `IbanDataViewEx`)
+functions `iban_validate_bytes`, `iban_validate_print` and those ending in `_ex`
+take a `uint32_t flags` argument; pass `IBAN_ALLOW_NON_REGISTRY` to additionally
+accept 22 countries whose account numbers have the shape of an IBAN but are
+**not** in the official registry (community-sourced, weaker guarantees). The
+output structs (`IbanValidationResultEx`, `IbanDataViewEx`)
 add a `result_flags` field with the `IBAN_RESULT_NON_REGISTRY` bit set when the
 matched country is one of them:
 
 ```c
 IbanValidationResultEx result = {0};
-int status = iban_validate_short_ex(iban_str, len, IBAN_ALLOW_NON_REGISTRY, &result);
-if (status == Valid && (result.result_flags & IBAN_RESULT_NON_REGISTRY)) {
+int status = iban_validate_span_ex(iban_str, strlen(iban_str), IBAN_ALLOW_NON_REGISTRY, &result);
+if (status == 1 && (result.result_flags & IBAN_RESULT_NON_REGISTRY)) {
     printf("%s is a non-registry country\n", iban_str);
 }
 ```
 
 `iban_country_is_non_registry(cc)` reports whether a two-letter country code is
-one of the non-registry countries. Passing `0` for `flags` (or using the
-original, non-`_ex` functions) keeps the existing registry-only behavior.
+one of the non-registry countries. With `flags` set to `0`, or in the
+functions without `flags`, only the registry countries are accepted.
 
 ## Linking
 `make iban_validation_c` builds the libraries for the current machine in `target/release`, and
@@ -123,8 +127,9 @@ With the static library (`libiban_validation_c.a`) on Linux, add `-lgcc_s -lutil
 ## Rules for callers
 - Free the result of `iban_new` or `iban_new_ex` with `iban_free` only, never with `free()`, and do not modify its strings.
 - In `iban_validate_short` and `iban_validate_optimized`, a length of 0 means "search for the null terminator". For a
-  buffer that is not null-terminated and may be empty, use `iban_validate_span`.
-- Leave the unused bits of `flags` to 0: they are ignored for now, but are reserved.
+  buffer that is not null-terminated and may be empty, use `iban_validate_span_ex` or `iban_validate_bytes`.
+- Leave the unused bits of `flags` to 0. `iban_validate_bytes` and `iban_validate_print` return
+  `IBAN_ERR_INVALID_FLAGS` (-9) for them, and `iban_new_ex` returns NULL. The other functions ignore them, until 1.0.
 - All the functions can be called from several threads at once.
 
 ## Errors
@@ -133,7 +138,7 @@ which one is reported is unspecified and may change between functions or version
 the country, length and characters are all correct.
 
 ## Changes
- - 0.1.33: a NULL result pointer is now reported as `IBAN_ERR_NULL_POINTER` (-8) by `iban_validate_short`, `iban_validate_span` and their `_ex` versions, which crashed. Added `iban_validate_print` for the print format, `iban_new_ex`, which can accept the non-registry countries, and `iban_registry_version`. The macOS library can be moved: a program now needs an rpath to find it (see [Linking](#linking)). The Linux library has a versioned name, `libiban_validation_c.so.0`, and the Windows package includes the import library. `TooShort`, which is never returned, will be removed in 1.0. Documented what a status code means when an IBAN has several problems.
+ - 0.1.33: a NULL result pointer is now reported as `IBAN_ERR_NULL_POINTER` (-8) by `iban_validate_short`, `iban_validate_span` and their `_ex` versions, which crashed. Added `iban_validate_bytes`, which only gives a status code for a pointer and a length, `iban_validate_print` for the print format, `iban_new_ex`, which can accept the non-registry countries, and `iban_registry_version`. In these functions, an unknown bit in `flags` is an error, `IBAN_ERR_INVALID_FLAGS` (-9). The macOS library can be moved: a program now needs an rpath to find it (see [Linking](#linking)). The Linux library has a versioned name, `libiban_validation_c.so.0`, and the Windows package includes the import library. `TooShort`, which is never returned, and several functions will be removed in 1.0, see [Which function to use](#which-function-to-use). Documented what a status code means when an IBAN has several problems.
  - 0.1.32: `iban_get_view` / `iban_get_view_ex` now reset the view struct on every call. Previously, for a country without a bank or branch identifier (e.g. Germany has no branch), or when validation failed, the view kept a previous call's pointers, or uninitialized memory. Corrected the message for an IBAN of the wrong length. Faster validation: characters are checked with a lookup table instead of one function call each (about 1.2 to 1.3 times faster on valid IBANs, less with `iban_new`, which allocates).
  - 0.1.31: added the Åland Islands (`AX`), which the registry lists under Finland and which were wrongly rejected. `iban_validate_short` / `iban_validate_short_ex` now reset the result struct when validation fails, rather than leaving a previous call's values in it. The `TooShort` error code is never returned; it will be deprecated and changed in a future release. rust updated to 1.100.1.
  - 0.1.30: updated to registry version 103 (a change to Brazil IBAN definition). rust updated to 1.99.0.

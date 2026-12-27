@@ -16,7 +16,7 @@ int main() {
               << " (" << iban_error_message(result) << ")" << std::endl;
     
     // Test IBAN structure creation
-    IbanData* iban_data = iban_new(valid_iban.c_str());
+    IbanData* iban_data = iban_new_ex(valid_iban.c_str(), 0);
     if (iban_data != nullptr) {
         std::cout << "\nIBAN Details:" << std::endl;
         std::cout << "  IBAN: " << iban_data->iban << std::endl;

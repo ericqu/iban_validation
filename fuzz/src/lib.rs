@@ -360,6 +360,17 @@ pub fn check_c_ffi(data: &[u8]) {
             );
         }
 
+        let code = unsafe { c::iban_validate_bytes(span_ptr, data.len(), flags) };
+        assert_ne!(code, 0, "bytes {data:?}");
+        check_code(code, &problems_span, data);
+
+        let unknown = flags | 0x2;
+        let code = unsafe { c::iban_validate_bytes(span_ptr, data.len(), unknown) };
+        assert_eq!(code, -9, "bytes, unknown flag {data:?}");
+        let code = unsafe { c::iban_validate_print(span_ptr, data.len(), unknown) };
+        assert_eq!(code, -9, "print, unknown flag {data:?}");
+        assert!(unsafe { c::iban_new_ex(zp, unknown) }.is_null());
+
         let code = unsafe { c::iban_validate_print(span_ptr, data.len(), flags) };
         if data.len() <= PRINT_RAW_LIMIT {
             check_code(code, &problems(&without_spaces(data), set), data);

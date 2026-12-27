@@ -9,8 +9,8 @@ use std::slice;
 
 use iban_validation_rs::{
     CountrySet, Iban, IbanFields, ValidationError, is_non_registry_country,
-    validate_iban_bytes_print_with, validate_iban_str, validate_iban_str_with,
-    validate_iban_with_data_with,
+    validate_iban_bytes_print_with, validate_iban_bytes_with, validate_iban_str,
+    validate_iban_str_with, validate_iban_with_data_with,
 };
 
 const MIN_IBAN_LEN: usize = iban_validation_rs::IBAN_MIN_LEN as usize;
@@ -28,6 +28,14 @@ pub const IBAN_RESULT_NON_REGISTRY: u32 = 0x1;
 #[inline]
 fn country_set(flags: u32) -> CountrySet {
     (flags & IBAN_ALLOW_NON_REGISTRY != 0).into()
+}
+
+/// Whether `flags` has a bit this version does not know. Ignoring it would silently skip
+/// what the caller asked for. The `_ex` functions released before 0.1.33 still ignore such
+/// bits: rejecting them is a breaking change, for 1.0.
+#[inline]
+fn has_unknown_flags(flags: u32) -> bool {
+    flags & !IBAN_ALLOW_NON_REGISTRY != 0
 }
 
 /// Maps a core validation error to the corresponding C error code.
@@ -82,6 +90,8 @@ pub enum IbanErrorCode {
     InvalidChecksum = -7,
     /// `IBAN_ERR_NULL_POINTER` in the header.
     NullPointer = -8,
+    /// `IBAN_ERR_INVALID_FLAGS` in the header.
+    InvalidFlags = -9,
 }
 
 /// A zero-copy string view for C strings.
@@ -407,6 +417,36 @@ pub unsafe extern "C" fn iban_validate_span(
     code
 }
 
+/// Validates an IBAN over an explicit byte span, without giving the positions of its
+/// identifiers: see [`iban_validate_span_ex`] for them. Nothing is copied.
+///
+/// @param iban_str Pointer to `len` bytes of IBAN data (need not be NUL-terminated)
+/// @param len Exact number of valid bytes at `iban_str`; 0 means empty
+/// @param flags Bitmask of `IBAN_ALLOW_NON_REGISTRY`
+/// @return Status code (see IbanErrorCode enum values)
+///
+/// # Safety
+/// If `len > 0`, `iban_str` must be null or point to at least `len` readable bytes. If
+/// `len == 0`, `iban_str` is never dereferenced.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn iban_validate_bytes(
+    iban_str: *const c_char,
+    len: usize,
+    flags: u32,
+) -> c_int {
+    if has_unknown_flags(flags) {
+        return IbanErrorCode::InvalidFlags as c_int;
+    }
+    if !(MIN_IBAN_LEN..=MAX_IBAN_LEN).contains(&len) {
+        return IbanErrorCode::InvalidSize as c_int;
+    }
+    if iban_str.is_null() {
+        return IbanErrorCode::NullPointer as c_int;
+    }
+    let bytes = unsafe { slice::from_raw_parts(iban_str as *const u8, len) };
+    status_code(validate_iban_bytes_with(bytes, country_set(flags)).map(|_| true))
+}
+
 /// Validates an IBAN in print format, over an explicit byte span: spaces are ignored
 /// anywhere. An input longer than 65 bytes, spaces included, is rejected. To get the
 /// identifiers, remove the spaces and use [`iban_validate_span_ex`].
@@ -427,6 +467,9 @@ pub unsafe extern "C" fn iban_validate_print(
 ) -> c_int {
     // The limit of the core library, which would read no further.
     const MAX_PRINT_LEN: usize = 65;
+    if has_unknown_flags(flags) {
+        return IbanErrorCode::InvalidFlags as c_int;
+    }
     if !(1..=MAX_PRINT_LEN).contains(&len) {
         return IbanErrorCode::InvalidSize as c_int;
     }
@@ -673,7 +716,7 @@ pub unsafe extern "C" fn iban_new(iban_str: *const c_char) -> *mut IbanData {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn iban_new_ex(iban_str: *const c_char, flags: u32) -> *mut IbanData {
     // Safety check for null pointer
-    if iban_str.is_null() {
+    if iban_str.is_null() || has_unknown_flags(flags) {
         return ptr::null_mut();
     }
 
@@ -784,6 +827,7 @@ pub extern "C" fn iban_error_message(error_code: c_int) -> *const c_char {
     static MODULO_FAILED: &[u8] = b"IBAN checksum (mod-97) is incorrect\0";
     static INVALID_CHECKSUM: &[u8] = b"IBAN checksum is invalid (00, 01, or 99 not allowed)\0";
     static NULL_POINTER: &[u8] = b"A required pointer is NULL\0";
+    static INVALID_FLAGS: &[u8] = b"Unknown bit in flags\0";
     static UNKNOWN: &[u8] = b"Unknown error code\0";
 
     let bytes = match error_code {
@@ -797,6 +841,7 @@ pub extern "C" fn iban_error_message(error_code: c_int) -> *const c_char {
         -6 => MODULO_FAILED,
         -7 => INVALID_CHECKSUM,
         -8 => NULL_POINTER,
+        -9 => INVALID_FLAGS,
         _ => UNKNOWN,
     };
 
@@ -1072,6 +1117,7 @@ mod tests {
             (-5, "IBAN length is invalid for the country"),      // IbanErrorCode::InvalidSize
             (-6, "IBAN checksum (mod-97) is incorrect"),         // IbanErrorCode::ModuloFailed
             (-8, "A required pointer is NULL"),                  // IbanErrorCode::NullPointer
+            (-9, "Unknown bit in flags"),                        // IbanErrorCode::InvalidFlags
             (99, "Unknown error code"),                          // Unknown error code
         ];
 
@@ -2108,6 +2154,47 @@ mod tests {
 
         assert_eq!(unsafe { iban_validate_print(ptr::null(), 0, 0) }, -5);
         assert_eq!(unsafe { iban_validate_print(ptr::null(), 22, 0) }, -8);
+    }
+
+    #[test]
+    fn test_validate_bytes() {
+        let check = |input: &[u8], flags| unsafe {
+            iban_validate_bytes(input.as_ptr() as *const c_char, input.len(), flags)
+        };
+        let ao = b"AO49012345678901234567890";
+        assert_eq!(check(b"DE44500105175407324931", 0), 1);
+        assert_eq!(check(b"DE44500105175407324932", 0), -6);
+        assert_eq!(check(b"DE00500105175407324931", 0), -7);
+        // Unlike the older functions, never 0 for input that is not UTF-8
+        assert_eq!(check(b"DE4450010517540732493\xff", 0), -4);
+        assert_eq!(check(b"\xff\xff44500105175407324931", 0), -3);
+        // Unlike iban_validate_print, spaces are not accepted
+        assert!(check(b"DE44 5001 0517 5407 3249 31", 0) < 0);
+        assert_eq!(check(ao, 0), -3);
+        assert_eq!(check(ao, IBAN_ALLOW_NON_REGISTRY), 1);
+
+        // 0 means empty: the text after the pointer is not read
+        let text = c"DE44500105175407324931";
+        assert_eq!(unsafe { iban_validate_bytes(text.as_ptr(), 0, 0) }, -5);
+        assert_eq!(unsafe { iban_validate_bytes(ptr::null(), 0, 0) }, -5);
+        assert_eq!(unsafe { iban_validate_bytes(ptr::null(), 22, 0) }, -8);
+        // Lengths no IBAN has are rejected before reading
+        assert_eq!(
+            unsafe { iban_validate_bytes(text.as_ptr(), usize::MAX, 0) },
+            -5
+        );
+    }
+
+    #[test]
+    fn test_unknown_flags_are_an_error() {
+        let iban = c"DE44500105175407324931";
+        for flags in [0x2, 0x3, 0x8000_0000, u32::MAX] {
+            unsafe {
+                assert_eq!(iban_validate_bytes(iban.as_ptr(), 22, flags), -9);
+                assert_eq!(iban_validate_print(iban.as_ptr(), 22, flags), -9);
+                assert!(iban_new_ex(iban.as_ptr(), flags).is_null());
+            }
+        }
     }
 
     #[test]
