@@ -3,6 +3,8 @@ target/
 .vscode/
 .venv/
 .pytest_cache/
+.mypy_cache/
+.hypothesis/
 .DS_Store
 *.so
 *.pyc
