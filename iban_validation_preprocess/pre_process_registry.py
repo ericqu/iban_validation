@@ -22,6 +22,14 @@ def find_registry_file(folder: Path = Path(__file__).parent) -> Path:
     return files[0]
 
 
+def registry_version(registry_file: Path) -> int:
+    """103 for iban_registry_v103.txt."""
+    m = re.fullmatch(r"iban_registry_v(\d+)\.txt", Path(registry_file).name)
+    if m is None:
+        raise ValueError(f"No registry version in the file name {registry_file}")
+    return int(m.group(1))
+
+
 # preprocess and check iban structure
 def process_iban_structure(i_structure_e: str):
     iso3166 = i_structure_e[0:2]
@@ -325,10 +333,13 @@ def pre_process_to_rust(inputfile, output_rust_codegen, non_registry_inputfile=N
 use crate::CharClass::{{A, C, N}};
 use crate::IbanFields;
 
+/// Version of the SWIFT IBAN registry the country data comes from.
+pub const REGISTRY_VERSION: u32 = {};
+
 pub const IBAN_MIN_LEN: u8 = {};
 pub const IBAN_MAX_LEN: u8 = {};
 
-""".format(iban_min_len, iban_max_len)
+""".format(registry_version(inputfile), iban_min_len, iban_max_len)
 
     official_rows = list(pre_df.iter_rows(named=True))
     official_array, official_assertions = generate_iban_fields_array(

@@ -2,6 +2,9 @@
 use crate::CharClass::{A, C, N};
 use crate::IbanFields;
 
+/// Version of the SWIFT IBAN registry the country data comes from.
+pub const REGISTRY_VERSION: u32 = 103;
+
 pub const IBAN_MIN_LEN: u8 = 15;
 pub const IBAN_MAX_LEN: u8 = 33;
 

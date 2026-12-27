@@ -1,6 +1,10 @@
 /* IBAN Validation C API
- * for version number Cargo.toml file
-  */
+ *
+ * The version is given by iban_version().
+ *
+ * All the functions can be called from several threads at once. The library keeps no state:
+ * only the data passed to a call must not be modified by another thread during the call.
+ */
 
  #ifndef IBAN_VALIDATION_H
  #define IBAN_VALIDATION_H
@@ -15,17 +19,24 @@
  
  /**
   * Error codes for IBAN validation
+  *
+  * Whether an IBAN is valid is stable. For an invalid IBAN, the code is one of its actual
+  * problems. If there are several, which one is reported is unspecified and may change
+  * between functions or versions. ModuloFailed is reported only when the country, length
+  * and characters are all correct.
   */
  enum IbanErrorCode {
      Valid = 1,             /* IBAN is valid */
-     Invalid = 0,           /* IBAN is invalid for unspecified reason */
-     TooShort = -1,         /* never returned; will be deprecated and changed in a future release */
+     Invalid = 0,           /* IBAN is invalid for unspecified reason: not UTF-8, or a length no
+                               IBAN has with iban_get_view. Removed in 1.0: these give -3, -4 or -5 */
+     TooShort = -1,         /* never returned, removed in 1.0 */
      MissingCountry = -2,   /* IBAN is missing country code */
      InvalidCountry = -3,   /* IBAN has invalid country code */
      StructureIncorrect = -4, /* IBAN structure is incorrect for the country */
      InvalidSize = -5,      /* IBAN length is invalid for the country */
      ModuloFailed = -6,     /* IBAN checksum (mod-97) is incorrect */
      InvalidChecksum = -7,  /* IBAN checksum is invalid (00, 01, or 99 not allowed) */
+     IBAN_ERR_NULL_POINTER = -8, /* a required pointer is NULL, see each function */
  };
 
  /**
@@ -85,6 +96,9 @@
   * IBAN-shaped account numbers that are not in the official SWIFT IBAN
   * registry (community-sourced, weaker guarantees). Registry-only (the
   * default) when unset.
+  *
+  * Leave the other bits of `flags` to 0: they are ignored for now, but are reserved and may
+  * become an error.
   */
  #define IBAN_ALLOW_NON_REGISTRY 0x1u
 
@@ -114,9 +128,12 @@
  /**
   * Optimized IBAN validation using short zero-copy approach
   * 
-  * @param iban_str A null-terminated string containing the IBAN to validate
-  * @param len Length of the string (if known), pass 0 to auto-detect length
+  * @param iban_str The IBAN to validate; it must be null-terminated when len is 0
+  * @param len Length of the string (if known), pass 0 to auto-detect length. An empty buffer
+  *   that is not null-terminated must not be passed with 0, as it would be read past its
+  *   end: use iban_validate_span, where 0 means empty
   * @param result the results needed to build the branch_id and bank_id (when available)
+  *   (IBAN_ERR_NULL_POINTER is returned when it is NULL)
   * @return Status code (see IbanErrorCode enum values)
   */
  int iban_validate_short(const char* iban_str, size_t len, IbanValidationResult* result);
@@ -126,10 +143,13 @@
   * (see IBAN_ALLOW_NON_REGISTRY) and result_flags on the output classifying
   * the matched country (see IBAN_RESULT_NON_REGISTRY).
   *
-  * @param iban_str A null-terminated string containing the IBAN to validate
-  * @param len Length of the string (if known), pass 0 to auto-detect length
+  * @param iban_str The IBAN to validate; it must be null-terminated when len is 0
+  * @param len Length of the string (if known), pass 0 to auto-detect length. An empty buffer
+  *   that is not null-terminated must not be passed with 0, as it would be read past its
+  *   end: use iban_validate_span, where 0 means empty
   * @param flags Bitmask of IBAN_ALLOW_NON_REGISTRY
   * @param result the results needed to build the branch_id and bank_id (when available)
+  *   (IBAN_ERR_NULL_POINTER is returned when it is NULL)
   * @return Status code (see IbanErrorCode enum values)
   */
  int iban_validate_short_ex(const char* iban_str, size_t len, uint32_t flags, IbanValidationResultEx* result);
@@ -137,8 +157,10 @@
  /**
   * Optimized IBAN validation using zero-copy approach
   * 
-  * @param iban_str A null-terminated string containing the IBAN to validate
-  * @param len Length of the string (if known), pass 0 to auto-detect length
+  * @param iban_str The IBAN to validate; it must be null-terminated when len is 0
+  * @param len Length of the string (if known), pass 0 to auto-detect length. An empty buffer
+  *   that is not null-terminated must not be passed with 0, as it would be read past its
+  *   end: use iban_validate_span, where 0 means empty
   * @return Status code (see IbanErrorCode enum values)
   */
  int iban_validate_optimized(const char* iban_str, size_t len);
@@ -147,8 +169,10 @@
   * Same as iban_validate_optimized, with flags selecting the accepted country
   * set (see IBAN_ALLOW_NON_REGISTRY).
   *
-  * @param iban_str A null-terminated string containing the IBAN to validate
-  * @param len Length of the string (if known), pass 0 to auto-detect length
+  * @param iban_str The IBAN to validate; it must be null-terminated when len is 0
+  * @param len Length of the string (if known), pass 0 to auto-detect length. An empty buffer
+  *   that is not null-terminated must not be passed with 0, as it would be read past its
+  *   end: use iban_validate_span, where 0 means empty
   * @param flags Bitmask of IBAN_ALLOW_NON_REGISTRY
   * @return Status code (see IbanErrorCode enum values)
   */
@@ -165,9 +189,22 @@
   * @param iban_str Pointer to len bytes of IBAN data (need not be null-terminated)
   * @param len Exact number of valid bytes at iban_str
   * @param result the results needed to build the branch_id and bank_id (when available)
+  *   (IBAN_ERR_NULL_POINTER is returned when it is NULL)
   * @return Status code (see IbanErrorCode enum values)
   */
  int iban_validate_span(const char* iban_str, size_t len, IbanValidationResult* result);
+
+ /**
+  * Validates an IBAN in print format, over an explicit byte span: spaces are ignored
+  * anywhere. An input longer than 65 bytes, spaces included, is rejected. To get the
+  * identifiers, remove the spaces and use iban_validate_span_ex.
+  *
+  * @param iban_str Pointer to len bytes of IBAN data (need not be null-terminated)
+  * @param len Exact number of valid bytes at iban_str
+  * @param flags Bitmask of IBAN_ALLOW_NON_REGISTRY
+  * @return Status code (see IbanErrorCode enum values)
+  */
+ int iban_validate_print(const char* iban_str, size_t len, uint32_t flags);
 
  /**
   * Same as iban_validate_span, with flags selecting the accepted country set
@@ -178,6 +215,7 @@
   * @param len Exact number of valid bytes at iban_str
   * @param flags Bitmask of IBAN_ALLOW_NON_REGISTRY
   * @param result the results needed to build the branch_id and bank_id (when available)
+  *   (IBAN_ERR_NULL_POINTER is returned when it is NULL)
   * @return Status code (see IbanErrorCode enum values)
   */
  int iban_validate_span_ex(const char* iban_str, size_t len, uint32_t flags, IbanValidationResultEx* result);
@@ -193,6 +231,7 @@
   * @param iban_str A null-terminated string containing the IBAN
   * @param out_data Pointer to an IbanDataView structure to fill
   *   (always overwritten; a view is {NULL, 0} when not available or on error)
+  *   (MissingCountry is returned when it is NULL)
   * @return 1 if valid, 0 or negative error code otherwise
   */
  int iban_get_view(const char* iban_str, IbanDataView* out_data);
@@ -206,6 +245,7 @@
   * @param flags Bitmask of IBAN_ALLOW_NON_REGISTRY
   * @param out_data Pointer to an IbanDataViewEx structure to fill
   *   (always overwritten; a view is {NULL, 0} when not available or on error)
+  *   (MissingCountry is returned when it is NULL)
   * @return 1 if valid, 0 or negative error code otherwise
   */
  int iban_get_view_ex(const char* iban_str, uint32_t flags, IbanDataViewEx* out_data);
@@ -222,17 +262,24 @@
  bool iban_country_is_non_registry(const char* cc);
 
  /**
-  * Creates a new IBAN structure from a string
+  * Creates a new IBAN structure from a string, for the countries of the registry
   * 
   * @param iban_str A null-terminated string containing the IBAN
   * @return A pointer to an IbanData structure if valid, NULL otherwise
   * 
-  * Note: The caller is responsible for freeing the memory by calling iban_free
+  * Note: The caller is responsible for freeing the memory by calling iban_free. Do not use
+  * free() on the structure or on its strings, and do not modify the strings.
   */
  IbanData* iban_new(const char* iban_str);
+
+ /**
+  * Same as iban_new, with flags selecting the accepted country set (see
+  * IBAN_ALLOW_NON_REGISTRY).
+  */
+ IbanData* iban_new_ex(const char* iban_str, uint32_t flags);
  
  /**
-  * Frees the memory allocated for an IbanData structure
+  * Frees the memory allocated for an IbanData structure, strings included. NULL is ignored
   * 
   * @param iban_data Pointer to the IbanData structure to free
   */
@@ -251,7 +298,14 @@
   * 
   * @return A null-terminated string with the version number of the library (do not free this string)
   */
- const char* iban_version();
+ const char* iban_version(void);
+
+ /**
+  * Gets the version of the SWIFT IBAN registry the country data comes from
+  *
+  * @return The version number, e.g. 103
+  */
+ uint32_t iban_registry_version(void);
 
  #ifdef __cplusplus
  }

@@ -214,7 +214,8 @@ def test_error_codes():
 
 
 def test_iban_source_file():
-    assert iban_validation_py.iban_source_file().startswith("iban_registry")
+    version = iban_validation_py.REGISTRY_VERSION
+    assert iban_validation_py.iban_source_file() == f"iban_registry_v{version}.txt"
 
 
 def test_type_stub_covers_public_api():

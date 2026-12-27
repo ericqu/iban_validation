@@ -8,8 +8,9 @@ use std::ptr;
 use std::slice;
 
 use iban_validation_rs::{
-    CountrySet, Iban, IbanFields, ValidationError, is_non_registry_country, validate_iban_str,
-    validate_iban_str_with, validate_iban_with_data_with,
+    CountrySet, Iban, IbanFields, ValidationError, is_non_registry_country,
+    validate_iban_bytes_print_with, validate_iban_str, validate_iban_str_with,
+    validate_iban_with_data_with,
 };
 
 const MIN_IBAN_LEN: usize = iban_validation_rs::IBAN_MIN_LEN as usize;
@@ -34,6 +35,7 @@ fn country_set(flags: u32) -> CountrySet {
 #[inline]
 fn map_validation_error(err: ValidationError) -> c_int {
     match err {
+        #[allow(deprecated)]
         ValidationError::TooShort(_) => IbanErrorCode::TooShort as c_int,
         ValidationError::MissingCountry => IbanErrorCode::MissingCountry as c_int,
         ValidationError::InvalidCountry => IbanErrorCode::InvalidCountry as c_int,
@@ -78,6 +80,8 @@ pub enum IbanErrorCode {
     InvalidSize = -5,
     ModuloFailed = -6,
     InvalidChecksum = -7,
+    /// `IBAN_ERR_NULL_POINTER` in the header.
+    NullPointer = -8,
 }
 
 /// A zero-copy string view for C strings.
@@ -274,6 +278,9 @@ pub unsafe extern "C" fn iban_validate_short(
     len: usize,
     result: *mut IbanValidationResult,
 ) -> c_int {
+    if result.is_null() {
+        return IbanErrorCode::NullPointer as c_int;
+    }
     let input = unsafe { resolve_nul_terminated_str(iban_str, len) };
     let (code, ex) = validate_numeric(input, 0);
     unsafe { result.write(ex.into()) };
@@ -324,6 +331,9 @@ pub unsafe extern "C" fn iban_validate_short_ex(
     flags: u32,
     result: *mut IbanValidationResultEx,
 ) -> c_int {
+    if result.is_null() {
+        return IbanErrorCode::NullPointer as c_int;
+    }
     let input = unsafe { resolve_nul_terminated_str(iban_str, len) };
     let (code, ex) = validate_numeric(input, flags);
     unsafe { result.write(ex) };
@@ -388,10 +398,43 @@ pub unsafe extern "C" fn iban_validate_span(
     len: usize,
     result: *mut IbanValidationResult,
 ) -> c_int {
+    if result.is_null() {
+        return IbanErrorCode::NullPointer as c_int;
+    }
     let input = unsafe { resolve_span_str(iban_str, len) };
     let (code, ex) = validate_numeric(input, 0);
     unsafe { result.write(ex.into()) };
     code
+}
+
+/// Validates an IBAN in print format, over an explicit byte span: spaces are ignored
+/// anywhere. An input longer than 65 bytes, spaces included, is rejected. To get the
+/// identifiers, remove the spaces and use [`iban_validate_span_ex`].
+///
+/// @param iban_str Pointer to `len` bytes of IBAN data (need not be NUL-terminated)
+/// @param len Exact number of valid bytes at `iban_str`
+/// @param flags Bitmask of `IBAN_ALLOW_NON_REGISTRY`
+/// @return Status code (see IbanErrorCode enum values)
+///
+/// # Safety
+/// If `len > 0`, `iban_str` must be null or point to at least `len` readable bytes. If
+/// `len == 0`, `iban_str` is never dereferenced.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn iban_validate_print(
+    iban_str: *const c_char,
+    len: usize,
+    flags: u32,
+) -> c_int {
+    // The limit of the core library, which would read no further.
+    const MAX_PRINT_LEN: usize = 65;
+    if !(1..=MAX_PRINT_LEN).contains(&len) {
+        return IbanErrorCode::InvalidSize as c_int;
+    }
+    if iban_str.is_null() {
+        return IbanErrorCode::NullPointer as c_int;
+    }
+    let bytes = unsafe { slice::from_raw_parts(iban_str as *const u8, len) };
+    status_code(validate_iban_bytes_print_with(bytes, country_set(flags)).map(|_| true))
 }
 
 /// Same as [`iban_validate_span`], with `flags` selecting the accepted country set
@@ -415,6 +458,9 @@ pub unsafe extern "C" fn iban_validate_span_ex(
     flags: u32,
     result: *mut IbanValidationResultEx,
 ) -> c_int {
+    if result.is_null() {
+        return IbanErrorCode::NullPointer as c_int;
+    }
     let input = unsafe { resolve_span_str(iban_str, len) };
     let (code, ex) = validate_numeric(input, flags);
     unsafe { result.write(ex) };
@@ -611,11 +657,21 @@ pub unsafe extern "C" fn iban_validate(iban_str: *const c_char) -> c_int {
     status_code(validate_iban_str(iban_rust_str))
 }
 
-/// Original iban_new function (unchanged - kept for compatibility)
+/// Copies an IBAN and its identifiers, registry countries only. Null when it is invalid.
+/// Release the result with [`iban_free`], and only with it.
 /// # Safety
-/// This requires valid pointers and the caller must ensure iban_str remains valid
+/// `iban_str` must be null or a valid NUL-terminated C string.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn iban_new(iban_str: *const c_char) -> *mut IbanData {
+    unsafe { iban_new_ex(iban_str, 0) }
+}
+
+/// Same as [`iban_new`], with `flags` selecting the accepted country set (see
+/// `IBAN_ALLOW_NON_REGISTRY`).
+/// # Safety
+/// `iban_str` must be null or a valid NUL-terminated C string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn iban_new_ex(iban_str: *const c_char, flags: u32) -> *mut IbanData {
     // Safety check for null pointer
     if iban_str.is_null() {
         return ptr::null_mut();
@@ -629,7 +685,7 @@ pub unsafe extern "C" fn iban_new(iban_str: *const c_char) -> *mut IbanData {
     };
 
     // Create the Iban struct
-    let iban = match Iban::new(iban_rust_str) {
+    let iban = match Iban::new_with(iban_rust_str, country_set(flags)) {
         Ok(iban) => iban,
         Err(_) => return ptr::null_mut(),
     };
@@ -648,7 +704,7 @@ pub unsafe extern "C" fn iban_new(iban_str: *const c_char) -> *mut IbanData {
     }
 
     // Copy the bank ID if available
-    if let Some(bank_id) = iban.iban_bank_id {
+    if let Some(bank_id) = iban.bank_id() {
         match CString::new(bank_id) {
             Ok(s) => iban_data.bank_id = s.into_raw(),
             Err(_) => {
@@ -662,7 +718,7 @@ pub unsafe extern "C" fn iban_new(iban_str: *const c_char) -> *mut IbanData {
     }
 
     // Copy the branch ID if available
-    if let Some(branch_id) = iban.iban_branch_id {
+    if let Some(branch_id) = iban.branch_id() {
         match CString::new(branch_id) {
             Ok(s) => iban_data.branch_id = s.into_raw(),
             Err(_) => {
@@ -681,9 +737,10 @@ pub unsafe extern "C" fn iban_new(iban_str: *const c_char) -> *mut IbanData {
     Box::into_raw(iban_data)
 }
 
-/// Original iban_free function (unchanged)
+/// Releases a struct returned by [`iban_new`] or [`iban_new_ex`]. Null is ignored.
 /// # Safety
-/// This requires valid pointer
+/// `iban_data` must be null or come from one of these functions, not be freed already, and
+/// its strings must not have been modified: their length is needed to free them.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn iban_free(iban_data: *mut IbanData) {
     if iban_data.is_null() {
@@ -726,6 +783,7 @@ pub extern "C" fn iban_error_message(error_code: c_int) -> *const c_char {
     static INVALID_SIZE: &[u8] = b"IBAN length is invalid for the country\0";
     static MODULO_FAILED: &[u8] = b"IBAN checksum (mod-97) is incorrect\0";
     static INVALID_CHECKSUM: &[u8] = b"IBAN checksum is invalid (00, 01, or 99 not allowed)\0";
+    static NULL_POINTER: &[u8] = b"A required pointer is NULL\0";
     static UNKNOWN: &[u8] = b"Unknown error code\0";
 
     let bytes = match error_code {
@@ -738,6 +796,7 @@ pub extern "C" fn iban_error_message(error_code: c_int) -> *const c_char {
         -5 => INVALID_SIZE,
         -6 => MODULO_FAILED,
         -7 => INVALID_CHECKSUM,
+        -8 => NULL_POINTER,
         _ => UNKNOWN,
     };
 
@@ -754,6 +813,12 @@ pub extern "C" fn iban_version() -> *const c_char {
     static VERSION: &[u8] = concat!(env!("CARGO_PKG_VERSION"), "\0").as_bytes();
 
     VERSION.as_ptr() as *const c_char
+}
+
+/// Returns the version of the SWIFT IBAN registry the country data comes from, e.g. 103
+#[unsafe(no_mangle)]
+pub extern "C" fn iban_registry_version() -> u32 {
+    iban_validation_rs::REGISTRY_VERSION
 }
 
 #[cfg(test)]
@@ -1006,6 +1071,7 @@ mod tests {
             (-4, "IBAN structure is incorrect for the country"), // IbanErrorCode::StructureIncorrect
             (-5, "IBAN length is invalid for the country"),      // IbanErrorCode::InvalidSize
             (-6, "IBAN checksum (mod-97) is incorrect"),         // IbanErrorCode::ModuloFailed
+            (-8, "A required pointer is NULL"),                  // IbanErrorCode::NullPointer
             (99, "Unknown error code"),                          // Unknown error code
         ];
 
@@ -2007,6 +2073,53 @@ mod tests {
         // Shorter than a country code
         for short in [c"", c"A"] {
             assert!(!unsafe { iban_country_is_non_registry(short.as_ptr()) });
+        }
+    }
+
+    #[test]
+    fn test_null_result_pointer_is_an_error() {
+        let iban = CString::new("DE44500105175407324931").unwrap();
+        let (s, null) = (iban.as_ptr(), IbanErrorCode::NullPointer as c_int);
+        unsafe {
+            assert_eq!(iban_validate_short(s, 0, ptr::null_mut()), null);
+            assert_eq!(iban_validate_short_ex(s, 0, 0, ptr::null_mut()), null);
+            assert_eq!(iban_validate_span(s, 22, ptr::null_mut()), null);
+            assert_eq!(iban_validate_span_ex(s, 22, 0, ptr::null_mut()), null);
+        }
+    }
+
+    #[test]
+    fn test_validate_print() {
+        let check = |input: &[u8], flags| unsafe {
+            iban_validate_print(input.as_ptr() as *const c_char, input.len(), flags)
+        };
+        let ao = b"AO49 0123 4567 8901 2345 6789 0";
+        assert_eq!(check(b"DE44 5001 0517 5407 3249 31", 0), 1);
+        assert_eq!(check(b"DE44500105175407324931", 0), 1);
+        assert_eq!(check(b"DE44 5001 0517 5407 3249 32", 0), -6);
+        assert_eq!(check(b"DE44 5001 0517 5407 3249 3\xff", 0), -4);
+        assert_eq!(check(ao, 0), -3);
+        assert_eq!(check(ao, IBAN_ALLOW_NON_REGISTRY), 1);
+        assert_eq!(check(b"", 0), -5);
+
+        let padded = |spaces| [b"DE44500105175407324931".to_vec(), vec![b' '; spaces]].concat();
+        assert_eq!(check(&padded(65 - 22), 0), 1);
+        assert_eq!(check(&padded(66 - 22), 0), -5);
+
+        assert_eq!(unsafe { iban_validate_print(ptr::null(), 0, 0) }, -5);
+        assert_eq!(unsafe { iban_validate_print(ptr::null(), 22, 0) }, -8);
+    }
+
+    #[test]
+    fn test_iban_new_ex_accepts_non_registry_countries() {
+        let iban = CString::new("MA36012345678901234567890123").unwrap();
+        unsafe {
+            assert!(iban_new(iban.as_ptr()).is_null());
+            assert!(iban_new_ex(iban.as_ptr(), 0).is_null());
+            let data = iban_new_ex(iban.as_ptr(), IBAN_ALLOW_NON_REGISTRY);
+            assert_eq!(CStr::from_ptr((*data).bank_id).to_str(), Ok("01234"));
+            assert_eq!(CStr::from_ptr((*data).branch_id).to_str(), Ok("56789"));
+            iban_free(data);
         }
     }
 }

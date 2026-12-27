@@ -5,7 +5,7 @@ use std::ops::Range;
 /// Error codes for IBAN validation failures
 enum IbanErrorCode {
     Valid = 0,
-    /// Never returned; will be deprecated and changed in a future release.
+    /// Never returned, removed in 1.0.
     TooShort = 1,
     MissingCountry = 2,
     InvalidCountry = 3,
@@ -20,6 +20,7 @@ enum IbanErrorCode {
 #[inline]
 fn map_validation_error(err: iban_validation_rs::ValidationError) -> IbanErrorCode {
     match err {
+        #[allow(deprecated)]
         iban_validation_rs::ValidationError::TooShort(_) => IbanErrorCode::TooShort,
         iban_validation_rs::ValidationError::MissingCountry => IbanErrorCode::MissingCountry,
         iban_validation_rs::ValidationError::InvalidCountry => IbanErrorCode::InvalidCountry,
@@ -226,6 +227,7 @@ fn iban_validation_py(m: &Bound<'_, PyModule>) -> PyResult<()> {
         PyFrozenSet::new(m.py(), non_registry_countries)?,
     )?;
 
+    m.add("REGISTRY_VERSION", iban_validation_rs::REGISTRY_VERSION)?;
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
     Ok(())
 }

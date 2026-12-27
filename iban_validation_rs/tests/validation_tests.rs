@@ -193,38 +193,38 @@ fn lower_case_ibans() {
 fn validate_iban_tostruct() {
     let the_test = Iban::new("AT483200000012345864").unwrap();
     assert_eq!(the_test.get_iban(), "AT483200000012345864");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "32000");
-    assert_eq!(the_test.iban_branch_id, None);
+    assert_eq!(the_test.bank_id().unwrap(), "32000");
+    assert_eq!(the_test.branch_id(), None);
     let the_test = Iban::new("AT611904300234573201").unwrap();
     assert_eq!(the_test.get_iban(), "AT611904300234573201");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "19043");
-    assert_eq!(the_test.iban_branch_id, None);
+    assert_eq!(the_test.bank_id().unwrap(), "19043");
+    assert_eq!(the_test.branch_id(), None);
     let the_test = Iban::new("CY17002001280000001200527600").unwrap();
     assert_eq!(the_test.get_iban(), "CY17002001280000001200527600");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "002");
-    assert_eq!(the_test.iban_branch_id.unwrap(), "00128");
+    assert_eq!(the_test.bank_id().unwrap(), "002");
+    assert_eq!(the_test.branch_id().unwrap(), "00128");
     let the_test = Iban::new("AL47212110090000000235698741").unwrap();
     assert_eq!(the_test.get_iban(), "AL47212110090000000235698741");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "212");
-    assert_eq!(the_test.iban_branch_id.unwrap(), "11009");
+    assert_eq!(the_test.bank_id().unwrap(), "212");
+    assert_eq!(the_test.branch_id().unwrap(), "11009");
     let the_test = Iban::new("DE89370400440532013000").unwrap();
     assert_eq!(the_test.get_iban(), "DE89370400440532013000");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "37040044");
+    assert_eq!(the_test.bank_id().unwrap(), "37040044");
     let the_test = Iban::new("FR1420041010050500013M02606").unwrap();
     assert_eq!(the_test.get_iban(), "FR1420041010050500013M02606");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "20041");
+    assert_eq!(the_test.bank_id().unwrap(), "20041");
     let the_test = Iban::new("GB29NWBK60161331926819").unwrap();
     assert_eq!(the_test.get_iban(), "GB29NWBK60161331926819");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "NWBK");
-    assert_eq!(the_test.iban_branch_id.unwrap(), "601613");
+    assert_eq!(the_test.bank_id().unwrap(), "NWBK");
+    assert_eq!(the_test.branch_id().unwrap(), "601613");
     let the_test = Iban::new("GE29NB0000000101904917").unwrap();
     assert_eq!(the_test.get_iban(), "GE29NB0000000101904917");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "NB");
-    assert_eq!(the_test.iban_branch_id, None);
+    assert_eq!(the_test.bank_id().unwrap(), "NB");
+    assert_eq!(the_test.branch_id(), None);
     let the_test = Iban::new("IQ98NBIQ850123456789012").unwrap();
     assert_eq!(the_test.get_iban(), "IQ98NBIQ850123456789012");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "NBIQ");
-    assert_eq!(the_test.iban_branch_id.unwrap(), "850");
+    assert_eq!(the_test.bank_id().unwrap(), "NBIQ");
+    assert_eq!(the_test.branch_id().unwrap(), "850");
     let the_test = Iban::new("DEFR").unwrap_err();
     assert_eq!(the_test, ValidationError::InvalidSizeForCountry);
     let the_test = Iban::new("D").unwrap_err();
@@ -326,7 +326,7 @@ fn test_filename() {
         .strip_prefix("iban_registry_v")
         .and_then(|name| name.strip_suffix(".txt"))
         .unwrap();
-    assert!(version.parse::<u32>().is_ok(), "{version:?}");
+    assert_eq!(version.parse(), Ok(REGISTRY_VERSION));
 }
 
 #[test]
@@ -335,6 +335,7 @@ fn test_version() {
 }
 
 #[test]
+#[allow(deprecated)] // `TooShort`
 fn test_fmt_display() {
     let error = ValidationError::TooShort(3);
     assert_eq!(
@@ -402,218 +403,218 @@ fn test_from_fuzz_egem() {
 fn validate_iban_tostruc_additional() {
     let the_test = Iban::new("BA391290079401028494").unwrap();
     assert_eq!(the_test.get_iban(), "BA391290079401028494");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "129");
-    assert_eq!(the_test.iban_branch_id.unwrap(), "007");
+    assert_eq!(the_test.bank_id().unwrap(), "129");
+    assert_eq!(the_test.branch_id().unwrap(), "007");
 
     let the_test = Iban::new("BE68539007547034").unwrap();
     assert_eq!(the_test.get_iban(), "BE68539007547034");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "539");
-    assert_eq!(the_test.iban_branch_id, None);
+    assert_eq!(the_test.bank_id().unwrap(), "539");
+    assert_eq!(the_test.branch_id(), None);
 
     let the_test = Iban::new("BG80BNBG96611020345678").unwrap();
     assert_eq!(the_test.get_iban(), "BG80BNBG96611020345678");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "BNBG");
-    assert_eq!(the_test.iban_branch_id.unwrap(), "9661");
+    assert_eq!(the_test.bank_id().unwrap(), "BNBG");
+    assert_eq!(the_test.branch_id().unwrap(), "9661");
 
     let the_test = Iban::new("BH67BMAG00001299123456").unwrap();
     assert_eq!(the_test.get_iban(), "BH67BMAG00001299123456");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "BMAG");
-    assert_eq!(the_test.iban_branch_id, None);
+    assert_eq!(the_test.bank_id().unwrap(), "BMAG");
+    assert_eq!(the_test.branch_id(), None);
 
     let the_test = Iban::new("BI4210000100010000332045181").unwrap();
     assert_eq!(the_test.get_iban(), "BI4210000100010000332045181");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "10000");
-    assert_eq!(the_test.iban_branch_id.unwrap(), "10001");
+    assert_eq!(the_test.bank_id().unwrap(), "10000");
+    assert_eq!(the_test.branch_id().unwrap(), "10001");
 
     let the_test = Iban::new("BR1800360305000010009795493C1").unwrap();
     assert_eq!(the_test.get_iban(), "BR1800360305000010009795493C1");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "00360305");
-    assert_eq!(the_test.iban_branch_id.unwrap(), "00001");
+    assert_eq!(the_test.bank_id().unwrap(), "00360305");
+    assert_eq!(the_test.branch_id().unwrap(), "00001");
 
     let the_test = Iban::new("BR6699999A03000010009795493C1").unwrap();
     assert_eq!(the_test.get_iban(), "BR6699999A03000010009795493C1");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "99999A03");
-    assert_eq!(the_test.iban_branch_id.unwrap(), "00001");
+    assert_eq!(the_test.bank_id().unwrap(), "99999A03");
+    assert_eq!(the_test.branch_id().unwrap(), "00001");
 
     let the_test = Iban::new("BY13NBRB3600900000002Z00AB00").unwrap();
     assert_eq!(the_test.get_iban(), "BY13NBRB3600900000002Z00AB00");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "NBRB");
-    assert_eq!(the_test.iban_branch_id, None);
+    assert_eq!(the_test.bank_id().unwrap(), "NBRB");
+    assert_eq!(the_test.branch_id(), None);
 
     let the_test = Iban::new("CH9300762011623852957").unwrap();
     assert_eq!(the_test.get_iban(), "CH9300762011623852957");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "00762");
-    assert_eq!(the_test.iban_branch_id, None);
+    assert_eq!(the_test.bank_id().unwrap(), "00762");
+    assert_eq!(the_test.branch_id(), None);
 
     let the_test = Iban::new("CR05015202001026284066").unwrap();
     assert_eq!(the_test.get_iban(), "CR05015202001026284066");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "0152");
-    assert_eq!(the_test.iban_branch_id, None);
+    assert_eq!(the_test.bank_id().unwrap(), "0152");
+    assert_eq!(the_test.branch_id(), None);
 
     let the_test = Iban::new("CY17002001280000001200527600").unwrap();
     assert_eq!(the_test.get_iban(), "CY17002001280000001200527600");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "002");
-    assert_eq!(the_test.iban_branch_id.unwrap(), "00128");
+    assert_eq!(the_test.bank_id().unwrap(), "002");
+    assert_eq!(the_test.branch_id().unwrap(), "00128");
 
     let the_test = Iban::new("CZ6508000000192000145399").unwrap();
     assert_eq!(the_test.get_iban(), "CZ6508000000192000145399");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "0800");
-    assert_eq!(the_test.iban_branch_id, None);
+    assert_eq!(the_test.bank_id().unwrap(), "0800");
+    assert_eq!(the_test.branch_id(), None);
 
     let the_test = Iban::new("DJ2100010000000154000100186").unwrap();
     assert_eq!(the_test.get_iban(), "DJ2100010000000154000100186");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "00010");
-    assert_eq!(the_test.iban_branch_id.unwrap(), "00000");
+    assert_eq!(the_test.bank_id().unwrap(), "00010");
+    assert_eq!(the_test.branch_id().unwrap(), "00000");
 
     let the_test = Iban::new("DK5000400440116243").unwrap();
     assert_eq!(the_test.get_iban(), "DK5000400440116243");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "0040");
-    assert_eq!(the_test.iban_branch_id, None);
+    assert_eq!(the_test.bank_id().unwrap(), "0040");
+    assert_eq!(the_test.branch_id(), None);
 
     let the_test = Iban::new("DO28BAGR00000001212453611324").unwrap();
     assert_eq!(the_test.get_iban(), "DO28BAGR00000001212453611324");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "BAGR");
-    assert_eq!(the_test.iban_branch_id, None);
+    assert_eq!(the_test.bank_id().unwrap(), "BAGR");
+    assert_eq!(the_test.branch_id(), None);
 
     let the_test = Iban::new("EE382200221020145685").unwrap();
     assert_eq!(the_test.get_iban(), "EE382200221020145685");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "22");
-    assert_eq!(the_test.iban_branch_id, None);
+    assert_eq!(the_test.bank_id().unwrap(), "22");
+    assert_eq!(the_test.branch_id(), None);
 
     let the_test = Iban::new("EG380019000500000000263180002").unwrap();
     assert_eq!(the_test.get_iban(), "EG380019000500000000263180002");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "0019");
-    assert_eq!(the_test.iban_branch_id.unwrap(), "0005");
+    assert_eq!(the_test.bank_id().unwrap(), "0019");
+    assert_eq!(the_test.branch_id().unwrap(), "0005");
 
     let the_test = Iban::new("ES9121000418450200051332").unwrap();
     assert_eq!(the_test.get_iban(), "ES9121000418450200051332");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "2100");
-    assert_eq!(the_test.iban_branch_id.unwrap(), "0418");
+    assert_eq!(the_test.bank_id().unwrap(), "2100");
+    assert_eq!(the_test.branch_id().unwrap(), "0418");
 
     let the_test = Iban::new("FI2112345600000785").unwrap();
     assert_eq!(the_test.get_iban(), "FI2112345600000785");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "123");
-    assert_eq!(the_test.iban_branch_id, None);
+    assert_eq!(the_test.bank_id().unwrap(), "123");
+    assert_eq!(the_test.branch_id(), None);
 
     let the_test = Iban::new("FK88SC123456789012").unwrap();
     assert_eq!(the_test.get_iban(), "FK88SC123456789012");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "SC");
-    assert_eq!(the_test.iban_branch_id, None);
+    assert_eq!(the_test.bank_id().unwrap(), "SC");
+    assert_eq!(the_test.branch_id(), None);
 
     let the_test = Iban::new("FO6264600001631634").unwrap();
     assert_eq!(the_test.get_iban(), "FO6264600001631634");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "6460");
-    assert_eq!(the_test.iban_branch_id, None);
+    assert_eq!(the_test.bank_id().unwrap(), "6460");
+    assert_eq!(the_test.branch_id(), None);
 
     let the_test = Iban::new("FR1420041010050500013M02606").unwrap();
     assert_eq!(the_test.get_iban(), "FR1420041010050500013M02606");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "20041");
-    assert_eq!(the_test.iban_branch_id, None);
+    assert_eq!(the_test.bank_id().unwrap(), "20041");
+    assert_eq!(the_test.branch_id(), None);
 
     let the_test = Iban::new("GP1120041010050500013M02606").unwrap();
     assert_eq!(the_test.get_iban(), "GP1120041010050500013M02606");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "20041");
-    assert_eq!(the_test.iban_branch_id, None);
+    assert_eq!(the_test.bank_id().unwrap(), "20041");
+    assert_eq!(the_test.branch_id(), None);
 
     let the_test = Iban::new("GE29NB0000000101904917").unwrap();
     assert_eq!(the_test.get_iban(), "GE29NB0000000101904917");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "NB");
-    assert_eq!(the_test.iban_branch_id, None);
+    assert_eq!(the_test.bank_id().unwrap(), "NB");
+    assert_eq!(the_test.branch_id(), None);
 
     let the_test = Iban::new("GI75NWBK000000007099453").unwrap();
     assert_eq!(the_test.get_iban(), "GI75NWBK000000007099453");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "NWBK");
-    assert_eq!(the_test.iban_branch_id, None);
+    assert_eq!(the_test.bank_id().unwrap(), "NWBK");
+    assert_eq!(the_test.branch_id(), None);
 
     let the_test = Iban::new("GL8964710001000206").unwrap();
     assert_eq!(the_test.get_iban(), "GL8964710001000206");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "6471");
-    assert_eq!(the_test.iban_branch_id, None);
+    assert_eq!(the_test.bank_id().unwrap(), "6471");
+    assert_eq!(the_test.branch_id(), None);
 
     let the_test = Iban::new("GR1601101250000000012300695").unwrap();
     assert_eq!(the_test.get_iban(), "GR1601101250000000012300695");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "011");
-    assert_eq!(the_test.iban_branch_id.unwrap(), "0125");
+    assert_eq!(the_test.bank_id().unwrap(), "011");
+    assert_eq!(the_test.branch_id().unwrap(), "0125");
 
     let the_test = Iban::new("GT82TRAJ01020000001210029690").unwrap();
     assert_eq!(the_test.get_iban(), "GT82TRAJ01020000001210029690");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "TRAJ");
-    assert_eq!(the_test.iban_branch_id, None);
+    assert_eq!(the_test.bank_id().unwrap(), "TRAJ");
+    assert_eq!(the_test.branch_id(), None);
 
     let the_test = Iban::new("HN88CABF00000000000250005469").unwrap();
     assert_eq!(the_test.get_iban(), "HN88CABF00000000000250005469");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "CABF");
-    assert_eq!(the_test.iban_branch_id, None);
+    assert_eq!(the_test.bank_id().unwrap(), "CABF");
+    assert_eq!(the_test.branch_id(), None);
 
     let the_test = Iban::new("HR1210010051863000160").unwrap();
     assert_eq!(the_test.get_iban(), "HR1210010051863000160");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "1001005");
-    assert_eq!(the_test.iban_branch_id, None);
+    assert_eq!(the_test.bank_id().unwrap(), "1001005");
+    assert_eq!(the_test.branch_id(), None);
 
     let the_test = Iban::new("HU42117730161111101800000000").unwrap();
     assert_eq!(the_test.get_iban(), "HU42117730161111101800000000");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "117");
-    assert_eq!(the_test.iban_branch_id.unwrap(), "7301");
+    assert_eq!(the_test.bank_id().unwrap(), "117");
+    assert_eq!(the_test.branch_id().unwrap(), "7301");
 
     let the_test = Iban::new("IE29AIBK93115212345678").unwrap();
     assert_eq!(the_test.get_iban(), "IE29AIBK93115212345678");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "AIBK");
-    assert_eq!(the_test.iban_branch_id.unwrap(), "931152");
+    assert_eq!(the_test.bank_id().unwrap(), "AIBK");
+    assert_eq!(the_test.branch_id().unwrap(), "931152");
 
     let the_test = Iban::new("IL620108000000099999999").unwrap();
     assert_eq!(the_test.get_iban(), "IL620108000000099999999");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "010");
-    assert_eq!(the_test.iban_branch_id.unwrap(), "800");
+    assert_eq!(the_test.bank_id().unwrap(), "010");
+    assert_eq!(the_test.branch_id().unwrap(), "800");
 
     let the_test = Iban::new("IQ98NBIQ850123456789012").unwrap();
     assert_eq!(the_test.get_iban(), "IQ98NBIQ850123456789012");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "NBIQ");
-    assert_eq!(the_test.iban_branch_id.unwrap(), "850");
+    assert_eq!(the_test.bank_id().unwrap(), "NBIQ");
+    assert_eq!(the_test.branch_id().unwrap(), "850");
 
     let the_test = Iban::new("IS140159260076545510730339").unwrap();
     assert_eq!(the_test.get_iban(), "IS140159260076545510730339");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "01");
-    assert_eq!(the_test.iban_branch_id.unwrap(), "59");
+    assert_eq!(the_test.bank_id().unwrap(), "01");
+    assert_eq!(the_test.branch_id().unwrap(), "59");
 
     let the_test = Iban::new("IT60X0542811101000000123456").unwrap();
     assert_eq!(the_test.get_iban(), "IT60X0542811101000000123456");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "05428");
-    assert_eq!(the_test.iban_branch_id.unwrap(), "11101");
+    assert_eq!(the_test.bank_id().unwrap(), "05428");
+    assert_eq!(the_test.branch_id().unwrap(), "11101");
 
     let the_test = Iban::new("JO94CBJO0010000000000131000302").unwrap();
     assert_eq!(the_test.get_iban(), "JO94CBJO0010000000000131000302");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "CBJO");
-    assert_eq!(the_test.iban_branch_id.unwrap(), "0010"); // PDF incorrect; online and txt version okay
+    assert_eq!(the_test.bank_id().unwrap(), "CBJO");
+    assert_eq!(the_test.branch_id().unwrap(), "0010"); // PDF incorrect; online and txt version okay
 
     let the_test = Iban::new("KW81CBKU0000000000001234560101").unwrap();
     assert_eq!(the_test.get_iban(), "KW81CBKU0000000000001234560101");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "CBKU");
-    assert_eq!(the_test.iban_branch_id, None);
+    assert_eq!(the_test.bank_id().unwrap(), "CBKU");
+    assert_eq!(the_test.branch_id(), None);
 
     let the_test = Iban::new("KZ86125KZT5004100100").unwrap();
     assert_eq!(the_test.get_iban(), "KZ86125KZT5004100100");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "125");
-    assert_eq!(the_test.iban_branch_id, None);
+    assert_eq!(the_test.bank_id().unwrap(), "125");
+    assert_eq!(the_test.branch_id(), None);
 
     let the_test = Iban::new("LB62099900000001001901229114").unwrap();
     assert_eq!(the_test.get_iban(), "LB62099900000001001901229114");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "0999");
-    assert_eq!(the_test.iban_branch_id, None);
+    assert_eq!(the_test.bank_id().unwrap(), "0999");
+    assert_eq!(the_test.branch_id(), None);
 
     let the_test = Iban::new("LC55HEMM000100010012001200023015").unwrap();
     assert_eq!(the_test.get_iban(), "LC55HEMM000100010012001200023015");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "HEMM");
-    assert_eq!(the_test.iban_branch_id, None);
+    assert_eq!(the_test.bank_id().unwrap(), "HEMM");
+    assert_eq!(the_test.branch_id(), None);
 
     let the_test = Iban::new("LI21088100002324013AA").unwrap();
     assert_eq!(the_test.get_iban(), "LI21088100002324013AA");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "08810");
-    assert_eq!(the_test.iban_branch_id, None);
+    assert_eq!(the_test.bank_id().unwrap(), "08810");
+    assert_eq!(the_test.branch_id(), None);
 
     let the_test = Iban::new("YE15CBYE0001018861234567891234").unwrap();
     assert_eq!(the_test.get_iban(), "YE15CBYE0001018861234567891234");
-    assert_eq!(the_test.iban_bank_id.unwrap(), "CBYE");
-    assert_eq!(the_test.iban_branch_id.unwrap(), "0001");
+    assert_eq!(the_test.bank_id().unwrap(), "CBYE");
+    assert_eq!(the_test.branch_id().unwrap(), "0001");
 }
 
 #[test]
@@ -806,13 +807,13 @@ fn territories_validate_with_parent_country_structure() {
         assert!(validate_iban_str(s).unwrap(), "{s} should be valid");
         let iban = Iban::new(s).unwrap();
         assert_eq!(iban.get_iban(), *s);
-        assert_eq!(iban.iban_bank_id, Some(*bank), "{s} bank id");
+        assert_eq!(iban.bank_id(), Some(*bank), "{s} bank id");
         let expected_branch = if branch.is_empty() {
             None
         } else {
             Some(*branch)
         };
-        assert_eq!(iban.iban_branch_id, expected_branch, "{s} branch id");
+        assert_eq!(iban.branch_id(), expected_branch, "{s} branch id");
     }
 }
 
@@ -825,6 +826,7 @@ fn country_set_from_bool() {
 }
 
 #[test]
+#[allow(deprecated)] // the `*_pos_*` fields
 fn validate_iban_with_data_returns_country_definition() {
     let (fields, valid) = validate_iban_with_data("GB29NWBK60161331926819").unwrap();
     assert!(valid);
@@ -924,4 +926,61 @@ fn country_code_and_identifier_ranges() {
     let iban = Iban::new(gb).unwrap();
     assert_eq!(iban.country_code(), "GB");
     assert!(!iban.is_non_registry());
+}
+
+#[test]
+fn bytes_and_str_functions_agree() {
+    for input in [
+        "DE44500105175407324931",
+        "DE44",
+        "D",
+        "",
+        "ZZ44",
+        "AO49012345678901234567890",
+    ] {
+        for set in [CountrySet::Registry, CountrySet::WithNonRegistry] {
+            assert_eq!(
+                validate_iban_bytes_with(input.as_bytes(), set).map(|fields| (fields, true)),
+                validate_iban_with_data_with(input, set),
+                "{input}"
+            );
+        }
+    }
+}
+
+#[test]
+fn bytes_need_not_be_utf8() {
+    let error = |bytes| validate_iban_bytes_with(bytes, CountrySet::Registry).unwrap_err();
+    assert_eq!(
+        error(b"DE4450010517540732493\xff"),
+        ValidationError::StructureIncorrectForCountry
+    );
+    assert_eq!(error(b"\xff\xff44"), ValidationError::InvalidCountry);
+    // The same for a `&str` that starts with a multi-byte character.
+    for input in [
+        "\u{20ac}44500105175407324931",
+        "D\u{e9}44500105175407324931",
+    ] {
+        assert_eq!(
+            validate_iban_str(input),
+            Err(ValidationError::InvalidCountry)
+        );
+    }
+}
+
+#[test]
+fn the_iban_text_outlives_the_iban() {
+    let input = String::from("DE44500105175407324931");
+    let text = Iban::new(&input).unwrap().get_iban();
+    assert_eq!(text, input);
+}
+
+#[test]
+#[allow(deprecated)]
+fn deprecated_iban_fields_match_the_getters() {
+    for input in ["AL47212110090000000235698741", "DE44500105175407324931"] {
+        let iban = Iban::new(input).unwrap();
+        assert_eq!(iban.iban_bank_id, iban.bank_id());
+        assert_eq!(iban.iban_branch_id, iban.branch_id());
+    }
 }

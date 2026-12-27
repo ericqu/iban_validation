@@ -8,7 +8,7 @@ license = "MIT"
 repository = "https://github.com/ericqu/iban_validation"
 description = "Facilitate validation of ibans and selecting Bank identifier and Branch identifier in Rust."
 # registry_oracle.rs reads the registry file, which is outside of the crate.
-exclude = ["benches/", "data/IBAN Examples.txt", "examples/", "tests/registry_oracle.rs"]
+exclude = ["benches/", "data/IBAN Examples.txt", "examples/", "tests/registry_oracle.rs", "tests/registry_source/"]
 documentation = "https://docs.rs/iban_validation_rs"
 keywords = ["iban", "validation", "banking", "finance", "sepa"]
 categories = ["finance", "parser-implementations", "text-processing"]

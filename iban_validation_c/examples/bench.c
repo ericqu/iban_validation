@@ -136,7 +136,7 @@ void benchmark_compared_to_allocation(const char* iban, int iterations) {
     printf("Short approach speedup: %.2fx faster\n", speedup);    
 }
 
-void demo_view_usage() {
+void demo_view_usage(void) {
     const char* iban = "DE89370400440532013000";
     
     // Using the view-based approach
@@ -152,7 +152,7 @@ void demo_view_usage() {
     }
 }
 
-int main() {
+int main(void) {
     printf("IBAN Validation Library Version: %s\n", iban_version());
     
     const char* iban = "DE89370400440532013000"; // valid IBAN

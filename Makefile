@@ -1,6 +1,8 @@
 DIST_DIR ?= dist
 C_WRAPPER_DIR := iban_validation_c
 DIST_C_DIR := $(DIST_DIR)/c
+# Major version, in the name of the Linux shared library (see iban_validation_c/build.rs).
+C_SOVERSION := $(shell sed -n 's/^version = "\([0-9]*\)\..*/\1/p' Cargo.toml)
 DIST_WHL_DIR := $(DIST_DIR)/whl
 
 RUSTFLAGS_NATIVE := -C target-cpu=native -C opt-level=3
@@ -88,6 +90,34 @@ iban_validation_wasm: iban_validation_rs_release
 .PHONY: iban_validation_c
 iban_validation_c:
 	cargo build --locked -p $(C_WRAPPER_DIR) --release
+ifeq ($(shell uname -s),Linux)
+	ln -sf lib$(C_WRAPPER_DIR).so target/release/lib$(C_WRAPPER_DIR).so.$(C_SOVERSION)
+endif
+
+# Compiles the header and the examples as strict C and C++, then runs the C tests with the
+# static library and with a copy of the shared one, to check that it can be moved.
+C_TEST_DIR := target/c_test
+C_WARNINGS := -Wall -Wextra -Wpedantic -Werror
+ifeq ($(shell uname -s),Linux)
+C_STATIC_LIBS := -lgcc_s -lutil -lrt -lpthread -lm -ldl -lc
+endif
+
+.PHONY: iban_validation_c_test
+iban_validation_c_test: iban_validation_c
+	$(RMRF) $(C_TEST_DIR)
+	mkdir -p $(C_TEST_DIR)/lib
+	for f in target/release/lib$(C_WRAPPER_DIR).so* target/release/lib$(C_WRAPPER_DIR).dylib; do \
+		if [ -e $$f ]; then cp -RP $$f $(C_TEST_DIR)/lib || exit 1; fi; \
+	done
+	for t in tests example bench; do \
+		cc -std=c99 -D_POSIX_C_SOURCE=199309L -Wstrict-prototypes $(C_WARNINGS) $(C_WRAPPER_DIR)/examples/$$t.c \
+			target/release/lib$(C_WRAPPER_DIR).a $(C_STATIC_LIBS) -o $(C_TEST_DIR)/$$t || exit 1; \
+	done
+	c++ -std=c++11 $(C_WARNINGS) $(C_WRAPPER_DIR)/examples/example.cpp \
+		target/release/lib$(C_WRAPPER_DIR).a $(C_STATIC_LIBS) -o $(C_TEST_DIR)/example_cpp
+	cc -std=c99 $(C_WRAPPER_DIR)/examples/tests.c -L$(C_TEST_DIR)/lib -l$(C_WRAPPER_DIR) \
+		-Wl,-rpath,$(CURDIR)/$(C_TEST_DIR)/lib -o $(C_TEST_DIR)/tests_shared
+	for t in tests tests_shared example example_cpp; do $(C_TEST_DIR)/$$t > $(C_TEST_DIR)/$$t.log || exit 1; done
 
 .PHONY: iban_validation_cli
 iban_validation_cli:
@@ -119,22 +149,24 @@ iban_validation_c_release: release_check iban_validation_rs_release
 	RUSTFLAGS="$(RUSTFLAGS_X86_64_V3)" CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER="$(LINUX_X8_LINKER)" cargo build --locked -p $(C_WRAPPER_DIR) --release --target x86_64-unknown-linux-gnu
 	mkdir -p $(DIST_C_DIR)/x86_64-unknown-linux-gnu
 	cp target/x86_64-unknown-linux-gnu/release/lib$(C_WRAPPER_DIR).a $(DIST_C_DIR)/x86_64-unknown-linux-gnu/
-	cp target/x86_64-unknown-linux-gnu/release/lib$(C_WRAPPER_DIR).so $(DIST_C_DIR)/x86_64-unknown-linux-gnu/ || true
+	cp target/x86_64-unknown-linux-gnu/release/lib$(C_WRAPPER_DIR).so $(DIST_C_DIR)/x86_64-unknown-linux-gnu/lib$(C_WRAPPER_DIR).so.$(C_SOVERSION)
+	ln -sf lib$(C_WRAPPER_DIR).so.$(C_SOVERSION) $(DIST_C_DIR)/x86_64-unknown-linux-gnu/lib$(C_WRAPPER_DIR).so
 	cp $(C_WRAPPER_DIR)/include/*.h $(DIST_C_DIR)/x86_64-unknown-linux-gnu/
 # build-windows:
 	rustup target add x86_64-pc-windows-gnu
 	RUSTFLAGS="$(RUSTFLAGS_X86_64_V3)" CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER="$(WINDOWS_GNU_LINKER)" cargo build --locked -p $(C_WRAPPER_DIR) --release --target x86_64-pc-windows-gnu
 	mkdir -p $(DIST_C_DIR)/x86_64-pc-windows-gnu
 	cp target/x86_64-pc-windows-gnu/release/lib$(C_WRAPPER_DIR).a $(DIST_C_DIR)/x86_64-pc-windows-gnu/
-	cp target/x86_64-pc-windows-gnu/release/$(C_WRAPPER_DIR).dll $(DIST_C_DIR)/x86_64-pc-windows-gnu/ || true
+	cp target/x86_64-pc-windows-gnu/release/$(C_WRAPPER_DIR).dll $(DIST_C_DIR)/x86_64-pc-windows-gnu/
+	cp target/x86_64-pc-windows-gnu/release/lib$(C_WRAPPER_DIR).dll.a $(DIST_C_DIR)/x86_64-pc-windows-gnu/
 	cp $(C_WRAPPER_DIR)/include/*.h $(DIST_C_DIR)/x86_64-pc-windows-gnu/
 
 .PHONY: iban_validation_c_examples
 iban_validation_c_examples: iban_validation_c_release
-	cc iban_validation_c/examples/example.c -o iban_validation_c/examples/example_c -liban_validation_c -L./$(DIST_C_DIR)
-	cc iban_validation_c/examples/bench.c -o iban_validation_c/examples/bench_c -liban_validation_c -L./$(DIST_C_DIR)
-	cc iban_validation_c/examples/tests.c -o iban_validation_c/examples/tests_c -liban_validation_c -L./$(DIST_C_DIR)
-	g++ iban_validation_c/examples/example.cpp -o iban_validation_c/examples/example_cpp -liban_validation_c -L./$(DIST_C_DIR)
+	cc iban_validation_c/examples/example.c -o iban_validation_c/examples/example_c -liban_validation_c -L./$(DIST_C_DIR) -Wl,-rpath,$(abspath $(DIST_C_DIR))
+	cc iban_validation_c/examples/bench.c -o iban_validation_c/examples/bench_c -liban_validation_c -L./$(DIST_C_DIR) -Wl,-rpath,$(abspath $(DIST_C_DIR))
+	cc iban_validation_c/examples/tests.c -o iban_validation_c/examples/tests_c -liban_validation_c -L./$(DIST_C_DIR) -Wl,-rpath,$(abspath $(DIST_C_DIR))
+	g++ iban_validation_c/examples/example.cpp -o iban_validation_c/examples/example_cpp -liban_validation_c -L./$(DIST_C_DIR) -Wl,-rpath,$(abspath $(DIST_C_DIR))
 
 .PHONY: iban_validation_py
 iban_validation_py:
@@ -228,6 +260,7 @@ test:	clippy iban_validation_preprocess iban_validation_wasm
 	RUSTFLAGS="$(RUSTFLAGS_NATIVE)" cargo test --locked -p iban_validation_c
 	RUSTFLAGS="$(RUSTFLAGS_NATIVE)" cargo test --locked -p iban_validation_cli
 	cargo test --locked -p iban_validation_rs-fuzz
+	$(MAKE) iban_validation_c_test
 	$(call create_venv)
 	$(call clean_polars_module)
 	RUSTFLAGS="$(RUSTFLAGS_NATIVE)"  $(VENV_BIN)/maturin develop --locked -m iban_validation_polars/Cargo.toml

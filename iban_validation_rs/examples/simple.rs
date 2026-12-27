@@ -6,11 +6,11 @@ fn print_iban_or_error(s: &str) {
     match Iban::new(s) {
         Ok(iban) => {
             println!("IBAN: {}", iban.get_iban());
-            match iban.iban_bank_id {
+            match iban.bank_id() {
                 Some(bank_id) => println!("Bank ID: {}", bank_id),
                 None => println!("Bank ID: Not available"),
             }
-            match iban.iban_branch_id {
+            match iban.branch_id() {
                 Some(branch_id) => println!("Branch ID: {}", branch_id),
                 None => println!("Branch ID: Not available"),
             }

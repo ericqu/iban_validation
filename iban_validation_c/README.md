@@ -108,7 +108,32 @@ if (status == Valid && (result.result_flags & IBAN_RESULT_NON_REGISTRY)) {
 one of the non-registry countries. Passing `0` for `flags` (or using the
 original, non-`_ex` functions) keeps the existing registry-only behavior.
 
+## Linking
+`make iban_validation_c` builds the libraries for the current machine in `target/release`, and
+`make iban_validation_c_release` builds those of every platform in `dist/c`.
+
+| Platform | Files | Notes |
+| --- | --- | --- |
+| Linux | `libiban_validation_c.so.0`, and `libiban_validation_c.so` which links to it | Install both. The number is the major version. Needs glibc 2.28 or later |
+| macOS | `libiban_validation_c.dylib` | Tell the program where the library is, for example with `-Wl,-rpath,@executable_path` |
+| Windows (GNU) | `iban_validation_c.dll`, `libiban_validation_c.dll.a` | Link with the `.dll.a`, ship the `.dll` |
+
+With the static library (`libiban_validation_c.a`) on Linux, add `-lgcc_s -lutil -lrt -lpthread -lm -ldl -lc`.
+
+## Rules for callers
+- Free the result of `iban_new` or `iban_new_ex` with `iban_free` only, never with `free()`, and do not modify its strings.
+- In `iban_validate_short` and `iban_validate_optimized`, a length of 0 means "search for the null terminator". For a
+  buffer that is not null-terminated and may be empty, use `iban_validate_span`.
+- Leave the unused bits of `flags` to 0: they are ignored for now, but are reserved.
+- All the functions can be called from several threads at once.
+
+## Errors
+Whether an IBAN is valid is stable. For an invalid IBAN, the error is one of its actual problems. If there are several,
+which one is reported is unspecified and may change between functions or versions. `ModuloFailed` is reported only when
+the country, length and characters are all correct.
+
 ## Changes
+ - 0.1.33: a NULL result pointer is now reported as `IBAN_ERR_NULL_POINTER` (-8) by `iban_validate_short`, `iban_validate_span` and their `_ex` versions, which crashed. Added `iban_validate_print` for the print format, `iban_new_ex`, which can accept the non-registry countries, and `iban_registry_version`. The macOS library can be moved: a program now needs an rpath to find it (see [Linking](#linking)). The Linux library has a versioned name, `libiban_validation_c.so.0`, and the Windows package includes the import library. `TooShort`, which is never returned, will be removed in 1.0. Documented what a status code means when an IBAN has several problems.
  - 0.1.32: `iban_get_view` / `iban_get_view_ex` now reset the view struct on every call. Previously, for a country without a bank or branch identifier (e.g. Germany has no branch), or when validation failed, the view kept a previous call's pointers, or uninitialized memory. Corrected the message for an IBAN of the wrong length. Faster validation: characters are checked with a lookup table instead of one function call each (about 1.2 to 1.3 times faster on valid IBANs, less with `iban_new`, which allocates).
  - 0.1.31: added the Åland Islands (`AX`), which the registry lists under Finland and which were wrongly rejected. `iban_validate_short` / `iban_validate_short_ex` now reset the result struct when validation fails, rather than leaving a previous call's values in it. The `TooShort` error code is never returned; it will be deprecated and changed in a future release. rust updated to 1.100.1.
  - 0.1.30: updated to registry version 103 (a change to Brazil IBAN definition). rust updated to 1.99.0.

@@ -61,16 +61,16 @@ fn registry_only_mode_rejects_non_registry_examples_even_with_feature_on() {
 fn bank_and_branch_extraction_when_positions_known() {
     // MA: bank 1-5, branch 6-10 within the BBAN
     let iban = Iban::new_with("MA36012345678901234567890123", CountrySet::WithNonRegistry).unwrap();
-    assert_eq!(iban.iban_bank_id, Some("01234"));
-    assert_eq!(iban.iban_branch_id, Some("56789"));
+    assert_eq!(iban.bank_id(), Some("01234"));
+    assert_eq!(iban.branch_id(), Some("56789"));
 }
 
 #[test]
 fn bank_and_branch_are_none_when_positions_unknown() {
     // AO has no bank/branch position data
     let iban = Iban::new_with("AO49012345678901234567890", CountrySet::WithNonRegistry).unwrap();
-    assert_eq!(iban.iban_bank_id, None);
-    assert_eq!(iban.iban_branch_id, None);
+    assert_eq!(iban.bank_id(), None);
+    assert_eq!(iban.branch_id(), None);
 }
 
 #[test]

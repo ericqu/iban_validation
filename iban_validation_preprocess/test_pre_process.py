@@ -35,6 +35,13 @@ def test_find_registry_file(tmp_path):
         ppr.find_registry_file(tmp_path)
 
 
+def test_registry_version():
+    assert ppr.registry_version("some/folder/iban_registry_v103.txt") == 103
+    for name in ("iban_registry_v103.pdf", "iban_registry_v103_draft.txt", "other.txt"):
+        with pytest.raises(ValueError):
+            ppr.registry_version(name)
+
+
 def test_territories_come_from_the_registry():
     df = ppr.get_df_from_input(ppr.find_registry_file())
     codes = ["".join(map(chr, c)) for c in df["ctry_cd"].to_list()]

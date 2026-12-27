@@ -74,7 +74,11 @@ spaces is rejected unless `--print-format` is passed. The non-registry countries
 community-sourced rather than SWIFT-registered and are therefore opt-in, matching the
 `CountrySet` behaviour of the other wrappers.
 
+Only the command line (options, output and exit codes) is stable. The functions and types of the crate exist for its own
+tests and may change in any version.
+
 ## Changes
+ - 0.1.33: `--version` also gives the version of the registry as a number.
  - 0.1.32: a UTF-8 byte order mark at the start of the input no longer makes the first IBAN invalid. Closing the output early (`| head`) stops quietly with exit code 141 instead of printing an error. Each IBAN is validated once instead of twice when printing. Corrected the message for an IBAN of the wrong length.
  - 0.1.31: added the Åland Islands (`AX`), which the registry lists under Finland and which were wrongly rejected. rust updated to 1.100.1.
  - 0.1.30: updated to registry version 103 (a change to Brazil IBAN definition). rust updated to 1.99.0.

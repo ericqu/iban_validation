@@ -10,14 +10,19 @@ __version__: Final[str]
 
 # Error codes returned by `validate_iban_error_code` /
 # `validate_print_iban_error_code`.
+# When an IBAN has several problems, which one is reported is unspecified and may change.
+# `ERROR_MODULO_INCORRECT` means that the country, length and characters are all correct.
 ERROR_VALID: Final[int]
-ERROR_TOO_SHORT: Final[int]
+ERROR_TOO_SHORT: Final[int]  # never returned, removed in 1.0
 ERROR_MISSING_COUNTRY: Final[int]
 ERROR_INVALID_COUNTRY: Final[int]
 ERROR_STRUCTURE_INCORRECT: Final[int]
 ERROR_INVALID_SIZE: Final[int]
 ERROR_MODULO_INCORRECT: Final[int]
 ERROR_INVALID_CHECKSUM: Final[int]
+
+# Version of the SWIFT IBAN registry the country data comes from, e.g. 103.
+REGISTRY_VERSION: Final[int]
 
 # Two-letter codes of the opt-in, non-registry countries (see `allow_non_registry`).
 NON_REGISTRY_COUNTRIES: Final[frozenset[str]]

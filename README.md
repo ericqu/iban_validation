@@ -34,7 +34,7 @@ assert!(validate_iban_str("DE44500105175407324931").is_ok());
 // Or parse once and read the identifiers back:
 let iban = Iban::new("DE44500105175407324931").unwrap();
 assert_eq!(iban.get_iban(), "DE44500105175407324931");
-assert_eq!(iban.iban_bank_id, Some("50010517"));
+assert_eq!(iban.bank_id(), Some("50010517"));
 ```
 
 ### Python
@@ -206,6 +206,40 @@ The input is read only once, and validation is performed without constructing in
 
 In contrast, the intention is to provide a quick, correct validation of the IBAN. Ideally, using minimal memory and CPU and reading the input only once. To integrate easily with other packages, it aims to keep dependencies low. A Python script pre-processed data for the library to decouple the main library and limit code change when a new version of the IBAN registry is released.
 
+## Errors
+
+Whether an IBAN is valid is stable. For an invalid IBAN, the error is one of its actual problems. If there are several,
+which one is reported is unspecified and may change between functions or versions. `ModuloIncorrect` is reported only when
+the country, length and characters are all correct.
+
+## Registry versions
+
+| Package version | IBAN registry |
+| --- | --- |
+| 0.1.30 and later | 103 |
+| 0.1.28 to 0.1.29 | 102 |
+| 0.1.23 to 0.1.27 | 101 |
+| 0.1.22 | 100 |
+| 0.1.3 to 0.1.21 | 99 |
+
+The version is available in the code: `REGISTRY_VERSION` in Rust and Python, `iban_registry_version()` in C, and
+`iban_validation_cli --version`.
+
+Only the latest major version gets registry updates.
+
+## Towards 1.0
+
+A dependency on `0.1` does not move to 1.0 by itself: change it to `1` when you are ready. Version 1.0 removes what is
+deprecated now:
+
+| Removed in 1.0 | Use instead |
+| --- | --- |
+| Rust: `ValidationError::TooShort`; Python: `ERROR_TOO_SHORT`; C: `TooShort` | Nothing: it is never returned |
+| Rust: the `iban_bank_id` and `iban_branch_id` fields of `Iban` | `bank_id()` and `branch_id()` |
+| Rust: the `bank_id_pos_*` and `branch_id_pos_*` fields of `IbanFields` | `bank_id_range()` and `branch_id_range()` |
+
+The WASM package stays experimental and is not part of the 1.0 promise.
+
 ## Performance Philosophy
 
 This project treats performance characteristics as part of the public contract.
@@ -223,10 +257,11 @@ As a result, the library may appear lower-level than typical IBAN validation uti
 
 Unit and property tests (`proptest`) run with `make test`. The generated country structures are
 checked against their source files (the registry, and the CSV file of the `non_registry` countries),
-at every position. The Rust library and the C API are
+at every position, and property tests (Hypothesis) cover the Python and Polars packages. The Rust library and the C API are
 also fuzzed with libFuzzer and AddressSanitizer by `make fuzz` (nightly, see
 [fuzz/README.md](fuzz/README.md)). Past crashes are kept in `fuzz/regressions/` and replayed by
 `make test`. The all-platform release builds first run `make release_check` (tests + fuzzing).
+`make iban_validation_c_test`, also part of `make test`, compiles the C header and examples and runs the C tests.
 `make coverage` measures the Rust, C, CLI, Python and Polars tests together (needs `cargo-llvm-cov`)
 and writes the report to `target/llvm-cov/html`.
 
@@ -242,6 +277,7 @@ While this library prioritizes performance and correctness, other libraries may 
 See [details](iban_validation_bench_rs/README.md). Similar benchmarking was done on Python libraries see [details](iban_validation_bench_py/README.md).
 
 ## Changes
+- 0.1.33: preparation for 1.0, see [Towards 1.0](#towards-10). Added the version of the registry to Rust, Python, C and the CLI. Rust: added `validate_iban_bytes_with`, for input that is not known to be UTF-8, and `Iban::bank_id()` and `Iban::branch_id()`. Polars: the plugin no longer needs a private module of polars at run time. C: a NULL result pointer is an error instead of a crash, the shared libraries can be moved to another folder, and new functions `iban_validate_print` and `iban_new_ex`. Documented what an error means when an IBAN has several problems.
 - 0.1.32: iban_validation_polars is now built as one wheel per platform for all Python versions from 3.10 (abi3), so it also installs on future Python versions. It has a new expression, `process_ibans_struct`, which returns a struct and is the fastest way to get the three columns; `process_ibans` is about 2 times faster. Python: `IbanValidation` is about 1.4 times faster to create. C: `iban_get_view` / `iban_get_view_ex` reset the view on every call instead of keeping a previous call's pointers. CLI: a leading byte order mark is ignored, `| head` stops quietly, and each IBAN is validated once. Corrected the error message for an IBAN of the wrong length. Faster validation: characters are checked with a lookup table instead of one function call each (in Rust, about 1.3 to 1.9 times faster on valid IBANs). `Cargo.lock` is now committed and builds use it (`--locked`): run `make update_deps` to update dependencies, and `cargo update --workspace` after changing the version number.
 - 0.1.31: added the Åland Islands (`AX`), which the registry lists under Finland and which were wrongly rejected; territories are now read from the registry file instead of a hardcoded list. `make fuzz` fuzzes the Rust API, the C FFI and a C harness; seeds and past crashes are replayed by `make test`, and the release builds run tests and fuzzing first. Fixed in the C wrapper: `iban_validate_short` / `iban_validate_short_ex` now reset the result struct when validation fails, rather than leaving a previous call's values in it. Note: `ValidationError::TooShort` (and the matching C/Python `TooShort` error code) is never returned; it will be deprecated and changed in a future release. rust updated to 1.100.1.
 - 0.1.30: updated to registry version 103 (a change to Brazil IBAN definition). rust updated to 1.99.0.

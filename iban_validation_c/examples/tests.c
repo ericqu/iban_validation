@@ -1,9 +1,10 @@
 #include <stdio.h>
 #include <string.h>
+#undef NDEBUG /* the asserts are the tests */
 #include <assert.h>
 #include "../include/iban_validation.h"
 
-void test_valid_ibans() {
+void test_valid_ibans(void) {
     printf("Testing valid IBANs...\n");
     
     struct {
@@ -27,7 +28,7 @@ void test_valid_ibans() {
         {"NO9386011117947", "Norwegian IBAN"}
     };
     
-    for (int i = 0; i < sizeof(valid_cases) / sizeof(valid_cases[0]); i++) {
+    for (size_t i = 0; i < sizeof(valid_cases) / sizeof(valid_cases[0]); i++) {
         IbanValidationResult result;
         int status = iban_validate_short(valid_cases[i].iban, 0, &result);
         
@@ -42,7 +43,7 @@ void test_valid_ibans() {
     }
 }
 
-void test_invalid_ibans() {
+void test_invalid_ibans(void) {
     printf("\nTesting invalid IBANs...\n");
     
     struct {
@@ -50,19 +51,20 @@ void test_invalid_ibans() {
         const char* description;
         int expected_error;
     } invalid_cases[] = {
-        {"GB82WEST12345698765433", "UK IBAN with wrong checksum", -4 /*StructureIncorrect*/},
-        {"DE89370400440532013001", "German IBAN with wrong checksum", -4 /*StructureIncorrect*/},
-        {"GB82WEST123456987654321", "UK IBAN too long", -4 /*StructureIncorrect*/},
-        {"GB82WEST1234569876543", "UK IBAN too short", -4 /*StructureIncorrect*/},
-        {"XX82WEST12345698765432", "Invalid country code", -3 /*Invalid Country*/},
-        {"G182WEST12345698765432", "Invalid country code format",  -3 /*Invalid Country*/},
-        {"GBXXWEST12345698765432", "Non-numeric check digits", -4 /*StructureIncorrect*/},
-        {"", "Empty string", -2 /* Missing Country*/},
-        {"GB", "Too short", -5 /*InvalidSize*/},
-        {"GBAA", "Too short with letters", -5 /*InvalidSize*/}
+        {"GB82WEST12345698765433", "UK IBAN with wrong checksum", ModuloFailed},
+        {"DE89370400440532013001", "German IBAN with wrong checksum", ModuloFailed},
+        {"GB82WEST123456987654321", "UK IBAN too long", InvalidSize},
+        {"GB82WEST1234569876543", "UK IBAN too short", InvalidSize},
+        {"XX82WEST12345698765432", "Invalid country code", InvalidCountry},
+        {"G182WEST12345698765432", "Invalid country code format", InvalidCountry},
+        {"GBXXWEST12345698765432", "Non-numeric check digits", StructureIncorrect},
+        {"GB00WEST12345698765432", "Forbidden check digits", InvalidChecksum},
+        {"", "Empty string", MissingCountry},
+        {"GB", "Too short", InvalidSize},
+        {"GBAA", "Too short with letters", InvalidSize}
     };
     
-    for (int i = 0; i < sizeof(invalid_cases) / sizeof(invalid_cases[0]); i++) {
+    for (size_t i = 0; i < sizeof(invalid_cases) / sizeof(invalid_cases[0]); i++) {
         IbanValidationResult result;
         int status = iban_validate_short(invalid_cases[i].iban, 0, &result);
         
@@ -71,14 +73,12 @@ void test_invalid_ibans() {
                invalid_cases[i].iban, 
                status);
         
-        // Should not return IBAN_VALID
-        assert(status != 0);
-        // Optionally check specific error code
-        // assert(status == invalid_cases[i].expected_error);
+        assert(status == invalid_cases[i].expected_error);
+        assert(!result.is_valid);
     }
 }
 
-void test_edge_cases() {
+void test_edge_cases(void) {
     printf("\nTesting edge cases...\n");
     
     IbanValidationResult result;
@@ -98,24 +98,56 @@ void test_edge_cases() {
     // Test with wrong explicit length
     status = iban_validate_short(test_iban, 10, &result);
     printf("  Wrong explicit length -> Status: %d\n", status);
-    // Should fail due to incorrect length
+    assert(status == InvalidSize);
     
     // Test with lowercase
     status = iban_validate_short("gb82west12345698765432", 0, &result);
     printf("  Lowercase IBAN -> Status: %d\n", status);
+    assert(status == InvalidCountry);
     
     // Test with spaces (should fail)
     status = iban_validate_short("GB82 WEST 1234 5698 7654 32", 0, &result);
     printf("  IBAN with spaces -> Status: %d\n", status);
+    assert(status < 0);
     
     // Test non-UTF8 characters (if possible in your environment)
-    char bad_utf8[] = {0x47, 0x42, 0x38, 0x32, 0xFF, 0xFE, 0x00}; // GB82 + invalid UTF-8
+    const char* bad_utf8 = "GB82\xFF\xFE"; // GB82 + invalid UTF-8
     status = iban_validate_short(bad_utf8, 0, &result);
     printf("  Invalid UTF-8 -> Status: %d\n", status);
-    assert(status == 0);
+    assert(status != Valid);
+
+    // A NULL result is reported, not written to
+    assert(iban_validate_short(test_iban, 0, NULL) == IBAN_ERR_NULL_POINTER);
+    assert(iban_validate_short_ex(test_iban, 0, 0, NULL) == IBAN_ERR_NULL_POINTER);
+    assert(iban_validate_span(test_iban, 22, NULL) == IBAN_ERR_NULL_POINTER);
+    assert(iban_validate_span_ex(test_iban, 22, 0, NULL) == IBAN_ERR_NULL_POINTER);
 }
 
-void test_bank_branch_extraction() {
+void test_print_format(void) {
+    printf("\nTesting the print format...\n");
+
+    const char* spaced = "GB82 WEST 1234 5698 7654 32";
+    assert(iban_validate_print(spaced, strlen(spaced), 0) == Valid);
+    assert(iban_validate_print(spaced, strlen(spaced) - 1, 0) == InvalidSize);
+    assert(iban_validate_print("", 0, 0) == InvalidSize);
+    assert(iban_validate_print(NULL, 22, 0) == IBAN_ERR_NULL_POINTER);
+}
+
+void test_owned_copy(void) {
+    printf("\nTesting iban_new...\n");
+
+    const char* non_registry = "MA36012345678901234567890123";
+    assert(iban_new(non_registry) == NULL);
+    IbanData* data = iban_new_ex(non_registry, IBAN_ALLOW_NON_REGISTRY);
+    assert(data != NULL);
+    assert(strcmp(data->iban, non_registry) == 0);
+    assert(strcmp(data->bank_id, "01234") == 0);
+    assert(strcmp(data->branch_id, "56789") == 0);
+    iban_free(data);
+    iban_free(NULL);
+}
+
+void test_bank_branch_extraction(void) {
     printf("\nTesting bank/branch extraction...\n");
     
     struct {
@@ -128,11 +160,12 @@ void test_bank_branch_extraction() {
         {"IT60X0542811101000000123456", "IT (Italy)"}
     };
     
-    for (int i = 0; i < sizeof(test_cases) / sizeof(test_cases[0]); i++) {
+    for (size_t i = 0; i < sizeof(test_cases) / sizeof(test_cases[0]); i++) {
         IbanValidationResult result;
         int status = iban_validate_short(test_cases[i].iban, 0, &result);
         
-        if (status == 1) {
+        assert(status == Valid);
+        if (status == Valid) {
             printf("  %s %s:\n", test_cases[i].country, test_cases[i].iban);
             printf("    Bank: positions %d-%d\n", result.bank_s, result.bank_e);
             printf("    Branch: positions %d-%d\n", result.branch_s, result.branch_e);
@@ -157,7 +190,7 @@ void test_bank_branch_extraction() {
     }
 }
 
-int main() {
+int main(void) {
     printf("IBAN Validation Test Suite\n");
     printf("==========================\n");
     
@@ -165,6 +198,9 @@ int main() {
     test_invalid_ibans();
     test_edge_cases();
     test_bank_branch_extraction();
+    test_print_format();
+    test_owned_copy();
+    assert(iban_registry_version() > 0);
     
     printf("\nAll tests completed!\n");
     return 0;

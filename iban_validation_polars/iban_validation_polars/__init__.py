@@ -1,8 +1,14 @@
+from __future__ import annotations
+
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import polars as pl
 from polars.plugins import register_plugin_function
-from polars._typing import IntoExpr
+
+if TYPE_CHECKING:
+    # A private module of polars: only for type checkers, never needed at run time.
+    from polars._typing import IntoExpr
 
 PLUGIN_PATH = Path(__file__).parent
 

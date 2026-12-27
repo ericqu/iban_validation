@@ -94,6 +94,12 @@ The `validate_iban_error_code` function returns the following error codes:
 - `ERROR_MODULO_INCORRECT` (6): The IBAN checksum (mod97) is incorrect
 - `ERROR_INVALID_CHECKSUM` (7): The check digits are one of the forbidden values (00, 01 or 99)
 
+Whether an IBAN is valid is stable. For an invalid IBAN, the error is one of its actual problems. If there are several,
+which one is reported is unspecified and may change between functions or versions. `ERROR_MODULO_INCORRECT` is reported only when
+the country, length and characters are all correct.
+
+`REGISTRY_VERSION` is the version of the IBAN registry the country data comes from, e.g. 103.
+
 ## Type hints
 
 The package ships inline type stubs (`__init__.pyi`) and a PEP 561 `py.typed` marker,
@@ -104,6 +110,7 @@ and of `IbanValidation` without any extra stub package.
 Cheers to the [Pyo3 Maturin](https://github.com/PyO3/maturin) project! It made this package possible.
 
 ## Changes
+ - 0.1.33: added `REGISTRY_VERSION`. `ERROR_TOO_SHORT`, which is never returned, will be removed in 1.0; the other codes keep their values. An input whose first two characters include a non-ASCII one, such as `€`, is now reported as `ERROR_INVALID_COUNTRY` instead of `ERROR_MISSING_COUNTRY`. Documented what an error code means when an IBAN has several problems.
  - 0.1.32: corrected the error message for an IBAN of the wrong length (it said the length "does match"). `IbanValidation` is about 1.4 times faster to create, and about 1.7 times faster when its fields are read too: it keeps a reference to the string it is given instead of copying it. The `validate_print_iban_*` functions now report most IBANs of the wrong length as `ERROR_INVALID_SIZE` instead of `ERROR_STRUCTURE_INCORRECT`.
  - 0.1.31: added the Åland Islands (`AX`), which the registry lists under Finland and which were wrongly rejected. The `TooShort` error code is never returned; it will be deprecated and changed in a future release. rust updated to 1.100.1.
  - 0.1.30: updated to registry version 103 (a change to Brazil IBAN definition). rust updated to 1.99.0.

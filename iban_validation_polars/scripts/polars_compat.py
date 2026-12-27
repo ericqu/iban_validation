@@ -97,7 +97,7 @@ def run_one(polars_version: str, wheel: Path, python: str) -> tuple[bool, str]:
         "--python", python,
         "--with", str(wheel),
         "--with", f"polars=={polars_version}",
-        "--with", "pytest",
+        "--with", "pytest", "--with", "hypothesis",
         "python", "-m", "pytest", str(TESTS_DIR), "-q", "-p", "no:cacheprovider",
     ]
     # PYTHONSAFEPATH keeps the repository root off sys.path, so the installed

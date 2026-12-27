@@ -103,6 +103,18 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         }
     }
 
+    for (uint32_t flags = 0; flags <= IBAN_ALLOW_NON_REGISTRY; flags++) {
+        IbanValidationResultEx r;
+        int code = iban_validate_span_ex(span, size, flags, &r);
+        int print = iban_validate_print(span, size, flags);
+        CHECK(print == Valid || print < 0);
+        if (code == Valid) CHECK(print == Valid);
+
+        IbanData *copy = iban_new_ex(z, flags);
+        CHECK((copy != NULL) == (iban_validate_optimized_ex(z, 0, flags) == Valid));
+        iban_free(copy);
+    }
+
     /* Registry-only legacy entry points agree with the short path. */
     CHECK((iban_validate(z) == Valid) == valid_registry);
     CHECK((iban_validate_optimized(z, 0) == Valid) == valid_registry);
@@ -131,6 +143,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     const char *msg = iban_error_message(any_code);
     CHECK(msg != NULL && strlen(msg) > 0);
     CHECK(iban_version() != NULL && strlen(iban_version()) > 0);
+    CHECK(iban_registry_version() > 0);
 
     free(span);
     free(z);

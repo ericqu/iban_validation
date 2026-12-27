@@ -32,9 +32,9 @@ fn process_iban_str_str(value: &str, set: CountrySet, out: &mut String) {
     if let Ok(iban) = Iban::new_with(value, set) {
         out.push_str(iban.get_iban());
         out.push(',');
-        out.push_str(iban.iban_bank_id.unwrap_or_default());
+        out.push_str(iban.bank_id().unwrap_or_default());
         out.push(',');
-        out.push_str(iban.iban_branch_id.unwrap_or_default());
+        out.push_str(iban.branch_id().unwrap_or_default());
     }
 }
 
@@ -71,8 +71,8 @@ fn process_ibans_struct(inputs: &[Series], kwargs: ProcessKwargs) -> PolarsResul
     for value in ca.iter() {
         let iban = value.and_then(|value| Iban::new_with(value, set).ok());
         ibans.append_option(iban.as_ref().map(|iban| iban.get_iban()));
-        bank_ids.append_option(iban.as_ref().and_then(|iban| iban.iban_bank_id));
-        branch_ids.append_option(iban.as_ref().and_then(|iban| iban.iban_branch_id));
+        bank_ids.append_option(iban.as_ref().and_then(|iban| iban.bank_id()));
+        branch_ids.append_option(iban.as_ref().and_then(|iban| iban.branch_id()));
     }
 
     let columns = [ibans, bank_ids, branch_ids].map(|column| column.finish().into_series());

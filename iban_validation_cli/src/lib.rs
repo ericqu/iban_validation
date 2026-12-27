@@ -8,12 +8,16 @@
 //! plain functions so it can be tested without spawning a process, and so the argument
 //! parsing stays dependency free (the core crate has no dependencies, and this crate
 //! keeps that property).
+//!
+//! Only the command line is stable: these functions and types may change in any version.
 
 use std::borrow::Cow;
 use std::fmt;
 use std::io::{BufRead, Write};
 
-use iban_validation_rs::{CountrySet, Iban, ValidationError, get_source_file, get_version};
+use iban_validation_rs::{
+    CountrySet, Iban, REGISTRY_VERSION, ValidationError, get_source_file, get_version,
+};
 
 /// How each result line is rendered.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -94,9 +98,10 @@ EXAMPLES:
 /// Version text for `--version`, naming the registry the country data was generated from.
 pub fn version_text() -> String {
     format!(
-        "iban_validation_cli {} (iban_validation_rs {}, registry {})",
+        "iban_validation_cli {} (iban_validation_rs {}, registry {}, {})",
         env!("CARGO_PKG_VERSION"),
         get_version(),
+        REGISTRY_VERSION,
         get_source_file().trim()
     )
 }
@@ -196,14 +201,14 @@ fn format_result(iban: &str, result: &Result<Iban, ValidationError>, format: For
             Format::Text => format!(
                 "{}\tvalid\t{}\t{}",
                 iban,
-                parsed.iban_bank_id.unwrap_or("-"),
-                parsed.iban_branch_id.unwrap_or("-")
+                parsed.bank_id().unwrap_or("-"),
+                parsed.branch_id().unwrap_or("-")
             ),
             Format::Csv => format!(
                 "{},valid,{},{},",
                 csv_field(iban),
-                csv_field(parsed.iban_bank_id.unwrap_or("")),
-                csv_field(parsed.iban_branch_id.unwrap_or("")),
+                csv_field(parsed.bank_id().unwrap_or("")),
+                csv_field(parsed.branch_id().unwrap_or("")),
             ),
         },
         Err(err) => match format {
@@ -465,6 +470,6 @@ mod tests {
         let text = version_text();
         assert!(text.starts_with("iban_validation_cli "));
         assert!(text.contains(get_version()));
-        assert!(text.contains("iban_registry_v"));
+        assert!(text.contains(&format!("registry {REGISTRY_VERSION}, iban_registry_v")));
     }
 }

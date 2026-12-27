@@ -9,11 +9,11 @@
 //!     match Iban::new(s) {
 //!         Ok(iban) => {
 //!             println!("IBAN: {}", iban.get_iban());
-//!             match iban.iban_bank_id {
+//!             match iban.bank_id() {
 //!                 Some(bank_id) => println!("Bank ID: {}", bank_id),
 //!                 None => println!("Bank ID: Not available"),
 //!             }
-//!             match iban.iban_branch_id {
+//!             match iban.branch_id() {
 //!                 Some(branch_id) => println!("Branch ID: {}", branch_id),
 //!                 None => println!("Branch ID: Not available"),
 //!             }
@@ -42,16 +42,28 @@
 //! opt into the non-registry country set at runtime, use the `_with` variants
 //! ([`validate_iban_str_with`], [`validate_iban_str_print_with`],
 //! [`Iban::new_with`]) with [`CountrySet::WithNonRegistry`].
+//!
+//! ## Errors
+//!
+//! Whether an IBAN is valid is stable. For an invalid IBAN, the [`ValidationError`] is one of
+//! its actual problems. If there are several, which one is reported is unspecified and may
+//! change between functions or versions. [`ValidationError::ModuloIncorrect`] is reported only
+//! when the country, length and characters are all correct.
+//!
+//! For example `XX00` has an unknown country and forbidden check digits:
+//! [`validate_iban_str`] reports the first and [`validate_iban_str_print`] the second.
 
 use iban_definition::{IBAN_DEFINITIONS, NON_REGISTRY_IBAN_DEFINITIONS};
 use std::error::Error;
 use std::fmt;
 use std::ops::Range;
 
+// The generated table fills the deprecated `*_pos_*` fields.
+#[allow(deprecated)]
 mod iban_definition;
 #[cfg(feature = "non_registry")]
 pub use iban_definition::NON_REGISTRY_COUNTRIES;
-pub use iban_definition::{IBAN_MAX_LEN, IBAN_MIN_LEN};
+pub use iban_definition::{IBAN_MAX_LEN, IBAN_MIN_LEN, REGISTRY_VERSION};
 
 /// Selects which country set validation should accept.
 ///
@@ -95,17 +107,22 @@ pub struct IbanFields {
     /// two-letter country codes as per ISO 3166-1
     pub ctry_cd: [u8; 2],
     /// position of bank identifier starting point
+    #[deprecated(note = "private in 1.0, use `bank_id_range()`")]
     pub bank_id_pos_s: Option<usize>,
     /// position of bank identifier end point
+    #[deprecated(note = "private in 1.0, use `bank_id_range()`")]
     pub bank_id_pos_e: Option<usize>,
     /// position of branch identifier starting point
+    #[deprecated(note = "private in 1.0, use `branch_id_range()`")]
     pub branch_id_pos_s: Option<usize>,
     /// position of branch identifier end point
+    #[deprecated(note = "private in 1.0, use `branch_id_range()`")]
     pub branch_id_pos_e: Option<usize>,
     /// accepted characters for each position of the BBAN (generated from the python code)
     bban_structure: &'static [CharClass],
 }
 
+#[allow(deprecated)] // the `*_pos_*` fields
 impl IbanFields {
     /// Where the bank identifier is in a full IBAN of this country: 0-based, end
     /// excluded, so `&iban[range]` is the identifier. `None` when the country defines none.
@@ -134,12 +151,16 @@ fn iban_range(start: Option<usize>, end: Option<usize>) -> Option<Range<usize>> 
 }
 
 /// indicate what types of error the iban validation can detect
-#[derive(Debug, PartialEq)]
+///
+/// When an IBAN has several problems, which one is reported is unspecified, see
+/// [Errors](crate#errors).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ValidationError {
     /// the test Iban is too short for the country
     ///
     /// Note: never returned (a short input is reported as `MissingCountry` or
-    /// `InvalidSizeForCountry`). It will be deprecated and changed in a future release.
+    /// `InvalidSizeForCountry`).
+    #[deprecated(note = "never returned, removed in 1.0")]
     TooShort(usize),
     /// There is no country in the IBAN
     MissingCountry,
@@ -157,6 +178,7 @@ pub enum ValidationError {
 impl fmt::Display for ValidationError {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
+            #[allow(deprecated)]
             ValidationError::TooShort(len) => write!(
                 f,
                 "The input Iban is too short to be an IBAN {len} (minimum length is 4)"
@@ -341,12 +363,33 @@ pub fn validate_iban_with_data_with(
     input_iban: &str,
     set: CountrySet,
 ) -> Result<(&IbanFields, bool), ValidationError> {
-    // Bytes are enough: any non-ASCII byte is rejected by the lookups below.
-    let bytes = input_iban.as_bytes();
-    // `get(..2)` fails on short input or when byte 2 is inside a multi-byte char.
-    let country = match input_iban.get(..2).map(str::as_bytes) {
-        Some(&[first, second]) => [first, second],
-        _ => return Err(ValidationError::MissingCountry),
+    validate_iban_bytes_with(input_iban.as_bytes(), set).map(|iban_data| (iban_data, true))
+}
+
+/// Validate an IBAN in electronic format given as bytes, and give the definition of its
+/// country. The accepted country set is chosen with `set`.
+///
+/// The input need not be UTF-8: any non-ASCII byte makes the IBAN invalid. This suits data
+/// that comes from C or from a file, as there is no need to check the encoding first.
+///
+/// ```
+/// use iban_validation_rs::{CountrySet, ValidationError, validate_iban_bytes_with};
+///
+/// let iban = b"AL47212110090000000235698741";
+/// let fields = validate_iban_bytes_with(iban, CountrySet::Registry).unwrap();
+/// assert_eq!(&iban[fields.bank_id_range().unwrap()], b"212");
+///
+/// assert_eq!(
+///     validate_iban_bytes_with(b"\xff\xff47", CountrySet::Registry),
+///     Err(ValidationError::InvalidCountry)
+/// );
+/// ```
+pub fn validate_iban_bytes_with(
+    bytes: &[u8],
+    set: CountrySet,
+) -> Result<&'static IbanFields, ValidationError> {
+    let Some(&country) = bytes.first_chunk::<2>() else {
+        return Err(ValidationError::MissingCountry);
     };
     let iban_data = get_iban_fields_with(country, set).ok_or(ValidationError::InvalidCountry)?;
 
@@ -369,7 +412,7 @@ pub fn validate_iban_with_data_with(
     acc = mod97_head(acc, head)?;
 
     if acc == 1 {
-        Ok((iban_data, true))
+        Ok(iban_data)
     } else {
         Err(ValidationError::ModuloIncorrect)
     }
@@ -404,9 +447,19 @@ pub fn validate_iban_str_print(input: &str) -> Result<bool, ValidationError> {
 /// Same as [`validate_iban_str_print`], but the accepted country set is chosen at
 /// runtime via `set`.
 pub fn validate_iban_str_print_with(input: &str, set: CountrySet) -> Result<bool, ValidationError> {
+    validate_iban_bytes_print_with(input.as_bytes(), set).map(|_| true)
+}
+
+/// Same as [`validate_iban_str_print_with`], for bytes that need not be UTF-8, see
+/// [`validate_iban_bytes_with`]. Gives the definition of the country: its ranges apply to the
+/// IBAN without its spaces.
+pub fn validate_iban_bytes_print_with(
+    input: &[u8],
+    set: CountrySet,
+) -> Result<&'static IbanFields, ValidationError> {
     const RAW_LIMIT: usize = 65;
 
-    let mut raw = input.bytes();
+    let mut raw = input.iter().copied();
 
     let mut logical = raw.by_ref().take(RAW_LIMIT).filter(|b| *b != b' ');
 
@@ -445,7 +498,7 @@ pub fn validate_iban_str_print_with(input: &str, set: CountrySet) -> Result<bool
     acc = mod97_head(acc, head)?;
 
     if acc == 1 {
-        Ok(true)
+        Ok(iban_data)
     } else {
         Err(ValidationError::ModuloIncorrect)
     }
@@ -490,12 +543,15 @@ pub struct Iban<'a> {
     // stored_iban: String,
     stored_iban: &'a str,
     /// Bank identifier when relevant
+    #[deprecated(note = "private in 1.0, use `bank_id()`")]
     pub iban_bank_id: Option<&'a str>,
     /// Branch identifier when relevant
+    #[deprecated(note = "private in 1.0, use `branch_id()`")]
     pub iban_branch_id: Option<&'a str>,
 }
 
 /// building a valid Iban (validate and take the relavant slices).
+#[allow(deprecated)] // the `iban_*_id` fields
 impl<'a> Iban<'a> {
     pub fn new(s: &'a str) -> Result<Self, ValidationError> {
         Self::new_with(s, CountrySet::Registry)
@@ -514,8 +570,24 @@ impl<'a> Iban<'a> {
     }
 
     /// get read-only access to the Iban
-    pub fn get_iban(&self) -> &str {
+    pub fn get_iban(&self) -> &'a str {
         self.stored_iban
+    }
+
+    /// The bank identifier, `None` when the country does not define one.
+    ///
+    /// ```
+    /// let iban = iban_validation_rs::Iban::new("DE44500105175407324931").unwrap();
+    /// assert_eq!(iban.bank_id(), Some("50010517"));
+    /// assert_eq!(iban.branch_id(), None);
+    /// ```
+    pub fn bank_id(&self) -> Option<&'a str> {
+        self.iban_bank_id
+    }
+
+    /// The branch identifier, `None` when the country does not define one.
+    pub fn branch_id(&self) -> Option<&'a str> {
+        self.iban_branch_id
     }
 
     /// The two-letter country code, e.g. `"DE"`.
@@ -576,6 +648,7 @@ mod tests {
     /// Sanity-checks a table of per-country registry data: every definition's
     /// bank/branch positions must be internally consistent and within bounds, guarding
     /// against a bad regeneration from `iban_validation_preprocess/pre_process_registry.py`.
+    #[allow(deprecated)] // the `*_pos_*` fields
     fn assert_definitions_consistent(defs: &[IbanFields]) {
         for fields in defs {
             let len = fields.bban_structure.len();

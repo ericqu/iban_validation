@@ -40,6 +40,60 @@ jobs:
           cargo test --locked -p iban_validation_c
           cargo test --locked -p iban_validation_cli
 
+      - name: C header, examples and tests
+        run: make iban_validation_c_test
+
+      - name: Fuzz replay
+        run: cargo test --locked -p iban_validation_rs-fuzz
+
+  python:
+    name: Python / Polars
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install stable toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Build and install the packages
+        run: |
+          uv venv --python 3.12
+          uv pip install --no-build -r requirements-python.txt
+          .venv/bin/maturin develop --locked -m iban_validation_py/Cargo.toml
+          .venv/bin/maturin develop --locked -m iban_validation_polars/Cargo.toml
+
+      - name: Test
+        run: .venv/bin/pytest --ignore=iban_validation_bench_py
+
+  wasm:
+    name: WASM build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install stable toolchain
+        run: |
+          rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+          rustup default stable
+
+      - name: Build
+        run: cargo build --locked -p iban_validation_wasm --target wasm32-unknown-unknown
+
+  semver:
+    name: Rust API compatibility
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Compares with the latest version on crates.io.
+      - uses: obi1kenobi/cargo-semver-checks-action@v2
+        with:
+          package: iban_validation_rs
+
   msrv:
     name: MSRV (1.85)
     runs-on: ubuntu-latest

@@ -2,7 +2,7 @@
 #include <string.h>
 #include "../include/iban_validation.h"
 
-int main() {
+int main(void) {
     const char* valid_iban = "CY17002001280000001200527600";
     const char* invalid_iban = "FR1234";
     

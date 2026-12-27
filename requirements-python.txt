@@ -9,4 +9,5 @@ patchelf; platform_system == 'Linux'
 
 # tools
 pytest
+hypothesis
 polars
