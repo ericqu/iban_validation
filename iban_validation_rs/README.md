@@ -1,7 +1,28 @@
 # Iban Validation rs
 Facilitate validation of ibans and getting the bank identifier and branch identifier in Rust.
 
-See documentation for implementation details and a short example.
+```sh
+cargo add iban_validation_rs
+```
+
+```rust
+use iban_validation_rs::{validate_iban_str, validate_iban_str_print, Iban, ValidationError};
+
+// Just a yes/no answer, with the reason when it is no:
+assert!(validate_iban_str("DE44500105175407324931").is_ok());
+assert_eq!(validate_iban_str("FR1234"), Err(ValidationError::InvalidSizeForCountry));
+
+// Or validate once and read the identifiers:
+let iban = Iban::new("AL47212110090000000235698741").unwrap();
+assert_eq!(iban.bank_id(), Some("212"));
+assert_eq!(iban.branch_id(), Some("11009"));
+
+// Print format, where spaces are ignored:
+assert!(validate_iban_str_print("DE44 5001 0517 5407 3249 31").is_ok());
+```
+
+`Iban` borrows its input rather than copying it. See the [documentation](https://docs.rs/iban_validation_rs) for the
+complete API.
 
 ## Design Goals
 
@@ -19,7 +40,9 @@ These goals intentionally favor backend and batch-processing use cases over conv
 
 ## Validation Modes
 
-The library provides **two distinct validation paths**, each with different trade-offs:
+The library provides **two distinct validation paths**, each with different trade-offs. Both are case-sensitive: the
+country code must be in uppercase (`de44...` is rejected), and lowercase letters are accepted only where the structure of
+the country allows them.
 
 ### Electronic (Strict) IBAN Validation
 
@@ -44,7 +67,7 @@ This mode accepts IBANs in *print format*, where spaces may appear between chara
 Characteristics:
 - Streaming validation with space filtering
 - Single-pass processing without allocation
-- Explicit input length limits for safety
+- Explicit input length limit for safety: at most 65 bytes, spaces included
 - Slightly lower performance due to mandatory per-byte inspection
 
 Because spaces must be inspected and skipped, this mode is **inherently slower** than strict validation. This cost is fundamental and not an implementation artifact.
@@ -66,19 +89,11 @@ This mode is intended for:
 
 ## Use Cases
 The package is **not a general-purpose IBAN parsing or formatting library**. It is intentionally **not user-facing** and is designed primarily for backend systems.
-Further, both the input and output of the library are intended to be in the 'electronic' format. BBAN (Basic Bank Account Number) validation only validates that the length, the position of the bank identifier, and the branch identifiers are correct. Further country-specific validations are not performed. 
+Both the input and output of the library are intended to be in the 'electronic' format; the print format is accepted as input only by the dedicated functions (see [Validation Modes](#validation-modes)).
 
-BBAN (Basic Bank Account Number) validation only verifies length and the positions of bank and branch identifiers. Country-specific BBAN semantic checks are intentionally out of scope.
+The BBAN (Basic Bank Account Number, what follows the country code and the check digits) is validated against the structure the registry gives for the country: its length, and the type of character (digit, uppercase letter, or alphanumeric) at every position. The bank and branch identifiers are then read from their registry positions. Checks beyond that structure are intentionally out of scope: national check digits inside the BBAN are not verified, nor whether the bank or branch exists.
 
-In contrast, IBAN validation aims to be:
-- fast
-- correct
-- allocation-free where possible
-- based on official registry data
-
-The input is read only once, and validation is performed without constructing intermediate normalized strings unless explicitly required by the caller.
-
-In contrast, the intention is to provide a quick, correct validation of the IBAN. Ideally, using minimal memory and CPU and reading the input only once. To integrate easily with other packages, it aims to keep dependencies low. A Python script pre-processed data for the library to decouple the main library and limit code change when a new version of the IBAN registry is released.
+The country structures are generated from the official IBAN registry by a Python script, so a new version of the registry needs little or no change to the library code.
 
 ## Performance Philosophy
 
@@ -137,7 +152,7 @@ the non-registry countries (always `false` when the feature is off), and
 `NON_REGISTRY_COUNTRIES` (available only with the feature on) lists them.
 
 # Changes
- - 0.1.33: added `validate_iban_bytes_with` and `validate_iban_bytes_print_with`, which take bytes that need not be UTF-8, `REGISTRY_VERSION`, and `Iban::bank_id()` and `Iban::branch_id()`. `ValidationError` is now `Clone`, `Eq` and `Hash`, and the result of `Iban::get_iban` can outlive the `Iban`. Deprecated `ValidationError::TooShort`, which is never returned, the `*_pos_*` fields of `IbanFields` (use `bank_id_range()` and `branch_id_range()`), and the `iban_bank_id` and `iban_branch_id` fields of `Iban` (use `bank_id()` and `branch_id()`). An input whose first two characters include a non-ASCII one, such as `€`, is now reported as `InvalidCountry` instead of `MissingCountry`. Documented what an error means when an IBAN has several problems.
+ - 0.1.33: added `validate_iban_bytes_with` and `validate_iban_bytes_print_with`, which take bytes that need not be UTF-8, `REGISTRY_VERSION`, and `Iban::bank_id()` and `Iban::branch_id()`. `ValidationError` is now `Clone`, `Eq` and `Hash`, and the result of `Iban::get_iban` can outlive the `Iban`. Deprecated `ValidationError::TooShort`, which is never returned, the `*_pos_*` fields of `IbanFields` (use `bank_id_range()` and `branch_id_range()`), and the `iban_bank_id` and `iban_branch_id` fields of `Iban` (use `bank_id()` and `branch_id()`). An input whose first two characters include a non-ASCII one, such as `€`, is now reported as `InvalidCountry` instead of `MissingCountry`. Documented what an error means when an IBAN has several problems. Corrected what is checked in the BBAN (the length and the type of character at every position, not only the length), and the documentation of `Iban`, which borrows its input instead of owning a copy. Added an example, the length limit of the print format and the documentation of `Iban::new` and `validate_iban_with_data`.
  - 0.1.32: corrected the message of `ValidationError::InvalidSizeForCountry` (it said the length "does match"). Documented why strict and print validation can report different errors. Added `IbanFields::bank_id_range` / `branch_id_range` (where an identifier is in the IBAN), `Iban::country_code` and `Iban::is_non_registry`. Faster validation: characters are checked with a lookup table instead of one function call each (about 1.3 to 1.9 times faster on valid IBANs). As a consequence `validate_iban_str_print` now reports most IBANs of the wrong length as `InvalidSizeForCountry`, like `validate_iban_str`, instead of `StructureIncorrectForCountry`.
  - 0.1.31: added the Åland Islands (`AX`), which the registry lists under Finland and which were wrongly rejected; territories are now read from the registry file instead of a hardcoded list. added fuzzing of the public API. `ValidationError::TooShort` is never returned; it will be deprecated and changed in a future release. rust updated to 1.100.1.
  - 0.1.30: updated to registry version 103 (a change to Brazil IBAN definition). rust updated to 1.99.0.

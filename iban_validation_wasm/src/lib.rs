@@ -7,8 +7,9 @@ fn country_set(allow_non_registry: Option<bool>) -> CountrySet {
 }
 
 /// Validates an IBAN. `allowNonRegistry` (default `false`) additionally accepts 22
-/// IBAN-shaped account numbers that are not in the official SWIFT IBAN registry
-/// (community-sourced, weaker guarantees).
+/// countries whose account numbers have the shape of an IBAN but are not in the official
+/// SWIFT IBAN registry (community-sourced, weaker guarantees). Throws when the IBAN is
+/// invalid, it never returns `false`.
 // JS/WASM wrapper
 #[wasm_bindgen]
 pub fn validate_iban_js(input: &str, allow_non_registry: Option<bool>) -> Result<bool, JsValue> {
@@ -61,8 +62,9 @@ impl JsIban {
 }
 
 /// Validates and parses an IBAN. `allowNonRegistry` (default `false`) additionally
-/// accepts 22 IBAN-shaped account numbers that are not in the official SWIFT IBAN
-/// registry (community-sourced, weaker guarantees).
+/// accepts 22 countries whose account numbers have the shape of an IBAN but are not in the
+/// official SWIFT IBAN registry (community-sourced, weaker guarantees). Throws when the
+/// IBAN is invalid.
 #[wasm_bindgen]
 pub fn parse_iban_js(input: &str, allow_non_registry: Option<bool>) -> Result<JsIban, JsValue> {
     let set = country_set(allow_non_registry);

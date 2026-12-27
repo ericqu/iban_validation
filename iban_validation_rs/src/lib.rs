@@ -353,6 +353,11 @@ pub const fn get_version() -> &'static str {
     env!("CARGO_PKG_VERSION")
 }
 
+/// Validate an IBAN in electronic format, and give the definition of its country.
+///
+/// The definition gives the position of the identifiers, see [`IbanFields::bank_id_range`]
+/// and [`IbanFields::branch_id_range`]. The `bool` is always `true`: an invalid IBAN is an
+/// `Err`.
 pub fn validate_iban_with_data(input_iban: &str) -> Result<(&IbanFields, bool), ValidationError> {
     validate_iban_with_data_with(input_iban, CountrySet::Registry)
 }
@@ -533,14 +538,15 @@ pub fn validate_iban_get_numeric_with(
     ))
 }
 
-/// Indicate how a valid Iban is stored.
-/// A owned String for the iban, so that if the String we tested is out of scope we have our own copy. TODO is it an issue?
-/// If valid for the country the slice of the Iban representing the bank_id bank identifier.
-/// If valid for the country the slice of the Iban representing the branch_id Branch identifier.
+/// A valid IBAN, with its bank and branch identifiers when the country defines them.
+///
+/// Everything is borrowed from the validated input, nothing is copied. An owned `String`
+/// would cost a heap allocation per IBAN, which is not ideal for bulk processing. The input
+/// must therefore outlive the `Iban`; to keep a value for longer, copy it, for example with
+/// `iban.get_iban().to_owned()`.
 #[derive(Debug)]
 pub struct Iban<'a> {
-    // /// owned String not accessible to ensure read-only through reader
-    // stored_iban: String,
+    /// Private, so that it is read-only: see [`Iban::get_iban`].
     stored_iban: &'a str,
     /// Bank identifier when relevant
     #[deprecated(note = "private in 1.0, use `bank_id()`")]
@@ -553,6 +559,18 @@ pub struct Iban<'a> {
 /// building a valid Iban (validate and take the relavant slices).
 #[allow(deprecated)] // the `iban_*_id` fields
 impl<'a> Iban<'a> {
+    /// Validate an IBAN in electronic format (no spaces, country code in uppercase) and find
+    /// its bank and branch identifiers. Registry countries only, see [`Iban::new_with`].
+    ///
+    /// ```
+    /// use iban_validation_rs::{Iban, ValidationError};
+    ///
+    /// let iban = Iban::new("DE44500105175407324931").unwrap();
+    /// assert_eq!(iban.bank_id(), Some("50010517"));
+    /// assert_eq!(iban.branch_id(), None); // Germany does not define one
+    ///
+    /// assert_eq!(Iban::new("FR1234").unwrap_err(), ValidationError::InvalidSizeForCountry);
+    /// ```
     pub fn new(s: &'a str) -> Result<Self, ValidationError> {
         Self::new_with(s, CountrySet::Registry)
     }

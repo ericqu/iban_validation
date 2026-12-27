@@ -10,13 +10,20 @@ On an older CPU, or a virtual machine that hides AVX2, install from source: `pip
 
 ## Short examples
 
-There are four ways to interact with the API:
- - Validate the iban with `validate_iban` this does not indicate what is incorrect when the iban in invalid.
- - Validate the iban with `validate_iban_with_error` does the same and give an error message when the iban is invalid.
- - Validate the iban with `validate_iban_error_code` which returns an error code (0 for valid, 1-6 for specific errors).
- - create an `IbanValidation` which allows to select the validated iban, the branch_id and bank_id when relevant.
+There are four ways to validate an IBAN:
 
- See below code for illustration:
+| Electronic format (no spaces) | Print format (spaces ignored) | Result |
+| --- | --- | --- |
+| `validate_iban` | `validate_print_iban` | `True` or `False` |
+| `validate_iban_with_error` | `validate_print_iban_with_error` | `(valid, message)`, the message is empty when valid |
+| `validate_iban_error_code` | `validate_print_iban_error_code` | 0 when valid, otherwise one of the [error codes](#error-codes) |
+| `IbanValidation` | | an object with the IBAN and its bank and branch identifiers |
+
+`IbanValidation` does **not** raise an exception for an invalid IBAN: all its attributes are `None`, so check
+`stored_iban` before using the others. For a valid IBAN, `iban_bank_id` or `iban_branch_id` is `None` when the country
+does not define that identifier.
+
+The country code must be in uppercase: `de44500105175407324931` is invalid.
 
 ```python
 import iban_validation_py
@@ -38,9 +45,7 @@ error_code = iban_validation_py.validate_iban_error_code('AL47212110090000000235
 assert(error_code == iban_validation_py.ERROR_INVALID_SIZE)
 
 # Check specific error types
-if error_code == iban_validation_py.ERROR_TOO_SHORT:
-    print("IBAN is too short")
-elif error_code == iban_validation_py.ERROR_MISSING_COUNTRY:
+if error_code == iban_validation_py.ERROR_MISSING_COUNTRY:
     print("IBAN missing country code")
 elif error_code == iban_validation_py.ERROR_INVALID_COUNTRY:
     print("Invalid country code")
@@ -50,23 +55,30 @@ elif error_code == iban_validation_py.ERROR_INVALID_SIZE:
     print("IBAN length doesn't match country requirements")
 elif error_code == iban_validation_py.ERROR_MODULO_INCORRECT:
     print("IBAN checksum is incorrect")
+elif error_code == iban_validation_py.ERROR_INVALID_CHECKSUM:
+    print("IBAN check digits are 00, 01 or 99, which are never valid")
 
 result = iban_validation_py.validate_print_iban('AL47 2121 1009 0000 0002 3569 8741')
 assert result is True
 
-# # Valid IBAN
+# Valid IBAN
 iban = IbanValidation('AL47212110090000000235698741')
 assert('AL47212110090000000235698741' == iban.stored_iban)
 assert('212' == iban.iban_bank_id)
 assert('11009' == iban.iban_branch_id)
+
+# Invalid IBAN: no exception, every attribute is None
+iban = IbanValidation('FR1234')
+assert(iban.stored_iban is None)
+assert(iban.iban_bank_id is None)
 ```
 
 ## Non-registry countries
 
 By default, only the official SWIFT IBAN registry countries validate. Pass the
 keyword-only `allow_non_registry=True` to any validation function, or to
-`IbanValidation`, to additionally accept 22 IBAN-shaped account numbers that are
-**not** in the official registry (community-sourced, weaker guarantees):
+`IbanValidation`, to additionally accept 22 countries whose account numbers
+have the shape of an IBAN but are **not** in the official registry (community-sourced, weaker guarantees):
 
 ```python
 iban_validation_py.validate_iban("AO49012345678901234567890")  # False (default)
@@ -83,10 +95,10 @@ assert "AO" in iban_validation_py.NON_REGISTRY_COUNTRIES
 
 ## Error Codes
 
-The `validate_iban_error_code` function returns the following error codes:
+The `validate_iban_error_code` and `validate_print_iban_error_code` functions return the following error codes:
 
 - `ERROR_VALID` (0): The IBAN is valid
-- `ERROR_TOO_SHORT` (1): The IBAN is too short (minimum length is 4)
+- `ERROR_TOO_SHORT` (1): Never returned, a short input gives `ERROR_MISSING_COUNTRY` or `ERROR_INVALID_SIZE`. Removed in 1.0
 - `ERROR_MISSING_COUNTRY` (2): The IBAN doesn't start with a two-letter country code
 - `ERROR_INVALID_COUNTRY` (3): The country code is not recognized
 - `ERROR_STRUCTURE_INCORRECT` (4): The IBAN structure doesn't match the country's requirements
@@ -110,7 +122,7 @@ and of `IbanValidation` without any extra stub package.
 Cheers to the [Pyo3 Maturin](https://github.com/PyO3/maturin) project! It made this package possible.
 
 ## Changes
- - 0.1.33: added `REGISTRY_VERSION`. `ERROR_TOO_SHORT`, which is never returned, will be removed in 1.0; the other codes keep their values. An input whose first two characters include a non-ASCII one, such as `€`, is now reported as `ERROR_INVALID_COUNTRY` instead of `ERROR_MISSING_COUNTRY`. Documented what an error code means when an IBAN has several problems.
+ - 0.1.33: added `REGISTRY_VERSION`. `ERROR_TOO_SHORT`, which is never returned, will be removed in 1.0; the other codes keep their values. An input whose first two characters include a non-ASCII one, such as `€`, is now reported as `ERROR_INVALID_COUNTRY` instead of `ERROR_MISSING_COUNTRY`. Documented what an error code means when an IBAN has several problems. Documented that `IbanValidation` does not raise an exception for an invalid IBAN, and the `validate_print_iban*` functions.
  - 0.1.32: corrected the error message for an IBAN of the wrong length (it said the length "does match"). `IbanValidation` is about 1.4 times faster to create, and about 1.7 times faster when its fields are read too: it keeps a reference to the string it is given instead of copying it. The `validate_print_iban_*` functions now report most IBANs of the wrong length as `ERROR_INVALID_SIZE` instead of `ERROR_STRUCTURE_INCORRECT`.
  - 0.1.31: added the Åland Islands (`AX`), which the registry lists under Finland and which were wrongly rejected. The `TooShort` error code is never returned; it will be deprecated and changed in a future release. rust updated to 1.100.1.
  - 0.1.30: updated to registry version 103 (a change to Brazil IBAN definition). rust updated to 1.99.0.

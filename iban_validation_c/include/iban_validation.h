@@ -94,8 +94,8 @@
 
  /**
   * Pass to the _ex entry points (via `flags`) to additionally accept 22
-  * IBAN-shaped account numbers that are not in the official SWIFT IBAN
-  * registry (community-sourced, weaker guarantees). Registry-only (the
+  * countries whose account numbers have the shape of an IBAN but are not in
+  * the official SWIFT IBAN registry (community-sourced, weaker guarantees). Registry-only (the
   * default) when unset.
   *
   * Leave the other bits of `flags` to 0. iban_validate_bytes and iban_validate_print return

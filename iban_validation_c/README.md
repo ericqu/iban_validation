@@ -63,7 +63,9 @@ int main(void) {
 also has a C++ example.
 
 ## Which function to use
-None of these functions copies the IBAN, except `iban_new_ex`.
+None of these functions copies the IBAN, except `iban_new_ex`. They expect the electronic format, without spaces
+(except `iban_validate_print`), and the country code in uppercase. All are described in
+[iban_validation.h](include/iban_validation.h).
 
 | Input | Result | Function |
 | --- | --- | --- |
@@ -134,13 +136,31 @@ On Windows (GNU), add `-lkernel32 -lntdll -luserenv -lws2_32 -ldbghelp -lsynchro
   `IBAN_ERR_INVALID_FLAGS` (-9) for them, and `iban_new_ex` returns NULL. The other functions ignore them, until 1.0.
 - All the functions can be called from several threads at once.
 
-## Errors
-Whether an IBAN is valid is stable. For an invalid IBAN, the error is one of its actual problems. If there are several,
+## Status codes
+Every function that validates an IBAN returns one of these codes, except `iban_new` and `iban_new_ex`, which return NULL
+for an invalid IBAN. Only `1` means valid: test `status == 1`, not `if (status)`, because the errors are negative.
+`iban_error_message` gives the message of a code.
+
+| Code | Name | Meaning |
+| --- | --- | --- |
+| 1 | `Valid` | The IBAN is valid |
+| 0 | `Invalid` | Invalid: not UTF-8, or a length no IBAN has with `iban_get_view`. Removed in 1.0 |
+| -1 | `TooShort` | Never returned. Removed in 1.0 |
+| -2 | `MissingCountry` | The input does not start with a country code, or is NULL in the functions older than 0.1.33 |
+| -3 | `InvalidCountry` | The country code is not recognized |
+| -4 | `StructureIncorrect` | A character is not accepted at its position for the country |
+| -5 | `InvalidSize` | The length is not the one of the country |
+| -6 | `ModuloFailed` | The checksum (mod 97) is incorrect |
+| -7 | `InvalidChecksum` | The check digits are 00, 01 or 99, which are never valid |
+| -8 | `IBAN_ERR_NULL_POINTER` | A required pointer is NULL |
+| -9 | `IBAN_ERR_INVALID_FLAGS` | `flags` has a bit this version does not know |
+
+Whether an IBAN is valid is stable. For an invalid IBAN, the code is one of its actual problems. If there are several,
 which one is reported is unspecified and may change between functions or versions. `ModuloFailed` is reported only when
 the country, length and characters are all correct.
 
 ## Changes
- - 0.1.33: a NULL result pointer is now reported as `IBAN_ERR_NULL_POINTER` (-8) by `iban_validate_short`, `iban_validate_span` and their `_ex` versions, which crashed. Added `iban_validate_bytes`, which only gives a status code for a pointer and a length, `iban_validate_print` for the print format, `iban_new_ex`, which can accept the non-registry countries, and `iban_registry_version`. In these functions, an unknown bit in `flags` is an error, `IBAN_ERR_INVALID_FLAGS` (-9). The macOS library can be moved: a program now needs an rpath to find it (see [Linking](#linking)). The Linux library has a versioned name, `libiban_validation_c.so.0`, and the Windows package includes the import library. Added a Linux ARM64 library. `TooShort`, which is never returned, and several functions will be removed in 1.0, see [Which function to use](#which-function-to-use). Documented what a status code means when an IBAN has several problems.
+ - 0.1.33: a NULL result pointer is now reported as `IBAN_ERR_NULL_POINTER` (-8) by `iban_validate_short`, `iban_validate_span` and their `_ex` versions, which crashed. Added `iban_validate_bytes`, which only gives a status code for a pointer and a length, `iban_validate_print` for the print format, `iban_new_ex`, which can accept the non-registry countries, and `iban_registry_version`. In these functions, an unknown bit in `flags` is an error, `IBAN_ERR_INVALID_FLAGS` (-9). The macOS library can be moved: a program now needs an rpath to find it (see [Linking](#linking)). The Linux library has a versioned name, `libiban_validation_c.so.0`, and the Windows package includes the import library. Added a Linux ARM64 library. `TooShort`, which is never returned, and several functions will be removed in 1.0, see [Which function to use](#which-function-to-use). Documented what a status code means when an IBAN has several problems. Documented the status codes and which function to use.
  - 0.1.32: `iban_get_view` / `iban_get_view_ex` now reset the view struct on every call. Previously, for a country without a bank or branch identifier (e.g. Germany has no branch), or when validation failed, the view kept a previous call's pointers, or uninitialized memory. Corrected the message for an IBAN of the wrong length. Faster validation: characters are checked with a lookup table instead of one function call each (about 1.2 to 1.3 times faster on valid IBANs, less with `iban_new`, which allocates).
  - 0.1.31: added the Åland Islands (`AX`), which the registry lists under Finland and which were wrongly rejected. `iban_validate_short` / `iban_validate_short_ex` now reset the result struct when validation fails, rather than leaving a previous call's values in it. The `TooShort` error code is never returned; it will be deprecated and changed in a future release. rust updated to 1.100.1.
  - 0.1.30: updated to registry version 103 (a change to Brazil IBAN definition). rust updated to 1.99.0.

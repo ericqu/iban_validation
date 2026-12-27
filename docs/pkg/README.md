@@ -1,12 +1,52 @@
 # Iban Validation WASM
-Present iban_validation in a javascript propose a demo html file.
+Validate IBANs and get their bank and branch identifiers in JavaScript, with the Rust library compiled to WebAssembly.
+It is experimental. Try it in the [demo page](https://ericqu.github.io/iban_validation/), whose source is
+[index.html](index.html).
+
+## Build
+From the root of the repository, with [wasm-pack](https://github.com/rustwasm/wasm-pack) installed:
+
+```sh
+wasm-pack build iban_validation_wasm --target web --release       # for a browser, without a bundler
+wasm-pack build iban_validation_wasm --target bundler --release   # for a bundler such as webpack
+```
+
+The JavaScript module, its TypeScript definitions and the `.wasm` file are written to `iban_validation_wasm/pkg`.
+
+## Use
+With the `web` target, call `init` once before the other functions:
+
+```js
+import init, { validate_iban_js, parse_iban_js } from "./pkg/iban_validation_wasm.js";
+
+await init();
+
+validate_iban_js("DE44500105175407324931"); // true
+
+const iban = parse_iban_js("AL47212110090000000235698741");
+iban.iban;      // "AL47212110090000000235698741"
+iban.bank_id;   // "212", undefined when the country defines none
+iban.branch_id; // "11009", undefined when the country defines none
+```
+
+An invalid IBAN **throws**: `validate_iban_js` never returns `false`. The value thrown is a string, not an `Error`:
+
+```js
+try {
+  validate_iban_js("FR1234");
+} catch (message) {
+  console.log(message); // "Validation error: The length of the input Iban does not match ..."
+}
+```
+
+Both functions expect the electronic format: remove the spaces and convert the country code to uppercase first.
 
 ## Non-registry countries
 
 By default, only the official SWIFT IBAN registry countries validate. Pass
 `true` as the optional `allow_non_registry` argument to `validate_iban_js` or
-`parse_iban_js` to additionally accept 22 IBAN-shaped account numbers that are
-**not** in the official registry (community-sourced, weaker guarantees):
+`parse_iban_js` to additionally accept 22 countries whose account numbers
+have the shape of an IBAN but are **not** in the official registry (community-sourced, weaker guarantees):
 
 ```js
 validate_iban_js("AO49012345678901234567890");        // throws (default, registry-only)
@@ -21,6 +61,7 @@ non_registry_countries_js(); // ["AO", "BF", ...]
 The argument defaults to `false`/omitted, so existing calls are unaffected.
 
 ## Changes
+ - 0.1.33: documentation only, no change in behavior. Added how to build and use the package, and that an invalid IBAN throws.
  - 0.1.32: corrected the error message for an IBAN of the wrong length (it said the length "does match"). Faster validation: characters are checked with a lookup table instead of one function call each.
  - 0.1.31: added the Åland Islands (`AX`), which the registry lists under Finland and which were wrongly rejected. rust updated to 1.100.1.
  - 0.1.30: updated to registry version 103 (a change to Brazil IBAN definition). rust updated to 1.99.0.
