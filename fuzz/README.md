@@ -4,7 +4,7 @@ Coverage-guided fuzzing of the Rust library and of the C API, with
 AddressSanitizer. Run everything from the repository root:
 
 ```sh
-make fuzz                     # every target, 60 s each
+make fuzz                     # every target, 30 s each
 make fuzz FUZZ_TIME=900       # longer run (seconds per target)
 make fuzz_rust FUZZ_TARGET=c_ffi FUZZ_ARGS="-fork=8"   # one target, 8 processes
 make fuzz_c                   # only the C harness

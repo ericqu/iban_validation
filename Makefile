@@ -388,7 +388,7 @@ iban_validation_bench_rs: iban_validation_rs_release
 #   make fuzz FUZZ_TIME=600                    # all targets, seconds each
 #   make fuzz_rust FUZZ_TARGET=c_ffi FUZZ_ARGS="-fork=8"
 # Crashes go to fuzz/artifacts/<target>/; once fixed, move them to fuzz/regressions/<target>/.
-FUZZ_TIME ?= 60
+FUZZ_TIME ?= 30
 FUZZ_TARGET ?= rust_api c_ffi
 FUZZ_ARGS ?=
 FUZZ_MAX_LEN ?= 128

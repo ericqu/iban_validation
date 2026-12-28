@@ -14,11 +14,11 @@ iban_validation_rs = { path = "../iban_validation_rs" }
 
 # Only the benchmarks (benches/) use the libraries compared against.
 [dev-dependencies]
-criterion = { version = "0.5", features = ["html_reports"] }
+criterion = { version = "0.8", features = ["html_reports"] }
 iban_parser = {package="iban_parser", version="0.2"}
 iban_short = {package= "iban", version= "0.2"}
 iban_validate = {package = "iban_validate", version="5.0"}
-iban_check = {package = "iban-check", version="0.1"}
+iban_check = {package = "iban-check", version="0.2"}
 use_iban = {package = "use-iban", version="0.1"}
 schwifty = "0.3"
 

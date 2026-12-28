@@ -5,20 +5,20 @@ iban_validation_rs is built from the code of this repository, not from the versi
 
 Here is the output from Criterion (Apple M4 Pro, Rust 1.100.1):
 
-- iban_validate_sd[^1] time:   [108.74 ns __108.94 ns__ 109.16 ns]
-- iban_short_sd[^2] time:   [106.39 ns __106.67 ns__ 106.95 ns]
-- iban_parser_sd[^3] time:   [690.79 ns __692.98 ns__ 695.32 ns]
-- schwifty_sd[^4] time:   [41.126 µs __41.195 µs__ 41.265 µs]
-- iban_validation_rs_sd[^5] time:   [19.746 ns __19.760 ns__ 19.777 ns]
-- iban_check_sd[^6]  time:   [79.040 ns __79.194 ns__ 79.359 ns]
-- use_iban_sd[^7] time:   [124.25 ns __124.41 ns__ 124.58 ns]
+- iban_validate_sd[^1] time:   [115.48 ns __115.55 ns__ 115.62 ns]
+- iban_short_sd[^2] time:   [111.58 ns __111.82 ns__ 112.09 ns]
+- iban_parser_sd[^3] time:   [702.43 ns __704.20 ns__ 706.08 ns]
+- schwifty_sd[^4] time:   [41.438 µs __41.492 µs__ 41.544 µs]
+- iban_validation_rs_sd[^5] time:   [20.006 ns __20.018 ns__ 20.029 ns]
+- iban_check_sd[^6]  time:   [55.739 ns __55.783 ns__ 55.826 ns]
+- use_iban_sd[^7] time:   [133.10 ns __133.25 ns__ 133.41 ns]
 
-[^1]: iban_validate_sd refers to [iban_validate](https://crates.io/crates/iban_validate) in version 5.0
+[^1]: iban_validate_sd refers to [iban_validate](https://crates.io/crates/iban_validate) in version 5.0.1
 [^2]: iban_short_sd refers to [iban](https://crates.io/crates/iban) in version 0.2.0
 [^3]: iban_parser_sd refers to [iban_parser](https://crates.io/crates/iban_parser) in version 0.2.2
 [^4]: schwifty_sd refers to [schwifty](https://crates.io/crates/schwifty) in version 0.3.2 (the rust crate not the python package)
-[^5]: iban_validation_rs_sd refers to this package [iban_validation_rs](../iban_validation_rs/README.md), local code of version 0.1.32
-[^6]: iban_check_sd refers to [iban_check](https://docs.rs/iban-check/latest/iban_check/) in version 0.1.0
+[^5]: iban_validation_rs_sd refers to this package [iban_validation_rs](../iban_validation_rs/README.md), local code of version 0.1.33
+[^6]: iban_check_sd refers to [iban_check](https://docs.rs/iban-check/latest/iban_check/) in version 0.2.0
 [^7]: use_iban_sd refers to [use_iban](https://github.com/RustUse/use-finance/tree/main/crates/use-iban) in version 0.1.0 part of use-finance
 
 For the details look in the criterion directory in the iban_validation_bench_rs package.

@@ -3,12 +3,12 @@ To give a perspective on how the python wrapper performs with regards to other s
 
 ## Outcome
 I tested only [schiwty](https://github.com/mdomke/schwifty) as this is the most prominent Python library, and also [python-stdnum](https://arthurdejong.org/python-stdnum/)
-In the context of a single call through the python api, the iban_validation_py package is about 29 times faster than schwifty, and about 91 times faster than python-stdnum.
+In the context of a single call through the python api, the iban_validation_py package is about 30 times faster than schwifty, and about 98 times faster than python-stdnum.
 In the context of calls through the Pandas dataframe, the iban_validation_py package is only 1.2 times faster than schwifty.
-In the context of calls through the Polars dataframe, the iban_validation_py package is about 2.3 times faster than schwifty.
-In the context of calls through the Polars dataframe, but using the iban_validation_polars plugin, then the plugin is about 59 times faster than the iban_validation_py, and about 138 times faster than schwifty with `process_ibans_struct` (36 and 85 times with `process_ibans` and `split_exact`). Which is where the real gain is, and the reason why the polars plugin exists.
+In the context of calls through the Polars dataframe, the iban_validation_py package is about 2.4 times faster than schwifty.
+In the context of calls through the Polars dataframe, but using the iban_validation_polars plugin, then the plugin is about 56 times faster than the iban_validation_py, and about 133 times faster than schwifty with `process_ibans_struct` (35 and 82 times with `process_ibans` and `split_exact`). Which is where the real gain is, and the reason why the polars plugin exists.
 
-iban_validation_py and iban_validation_polars are built from the code of this repository, not taken from PyPI. The results below are for version 0.1.32 on an Apple M4 Pro, with Python 3.14.10, Polars 2.2.0, pandas 3.1.2, schwifty 2026.11.4 and python-stdnum 2.2.
+iban_validation_py and iban_validation_polars are built from the code of this repository, not taken from PyPI. The results below are for version 0.1.33 on an Apple M4 Pro, with Python 3.14.10, Polars 2.2.0, pandas 3.1.2, schwifty 2026.11.4 and python-stdnum 2.2.
 
 ### Effect of the Polars version
 
@@ -31,28 +31,28 @@ Here is the output from pytest:
 -------------------------------------------------------------------------- benchmark 'pandas': 3 tests --------------------------------------------------------------------------
 Name (time in s)          Min               Max              Mean            StdDev            Median               IQR            Outliers     OPS            Rounds  Iterations
 ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-test_ivp_pandas        3.0968 (1.0)      3.1830 (1.0)      3.1422 (1.0)      0.0319 (1.27)     3.1390 (1.0)      0.0397 (1.0)           2;0  0.3182 (1.0)           5           1
-test_sch_pandas        3.5935 (1.16)     3.7022 (1.16)     3.6578 (1.16)     0.0411 (1.63)     3.6560 (1.16)     0.0490 (1.23)          2;0  0.2734 (0.86)          5           1
-test_stdnum_pandas     4.3785 (1.41)     4.4331 (1.39)     4.4106 (1.40)     0.0252 (1.0)      4.4220 (1.41)     0.0448 (1.13)          1;0  0.2267 (0.71)          5           1
+test_ivp_pandas        3.1781 (1.0)      3.2273 (1.0)      3.2031 (1.0)      0.0198 (1.0)      3.2005 (1.0)      0.0320 (1.0)           2;0  0.3122 (1.0)           5           1
+test_sch_pandas        3.6852 (1.16)     3.8585 (1.20)     3.7802 (1.18)     0.0662 (3.34)     3.7839 (1.18)     0.0941 (2.94)          2;0  0.2645 (0.85)          5           1
+test_stdnum_pandas     4.5347 (1.43)     4.7089 (1.46)     4.5959 (1.43)     0.0679 (3.42)     4.5733 (1.43)     0.0769 (2.40)          1;0  0.2176 (0.70)          5           1
 ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-------------------------------------------------------------------------------------- benchmark 'polars': 5 tests --------------------------------------------------------------------------------------
-Name (time in ms)                 Min                   Max                  Mean            StdDev                Median                IQR            Outliers       OPS            Rounds  Iterations
---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-test_ipl_struct_polars         5.2550 (1.0)         10.8253 (1.0)          5.5230 (1.0)      0.5766 (1.0)          5.4345 (1.0)       0.1606 (1.0)           3;5  181.0605 (1.0)         100           1
-test_ipl_polars                8.4817 (1.61)        16.3596 (1.51)         8.9487 (1.62)     0.8658 (1.50)         8.7439 (1.61)      0.4028 (2.51)          4;7  111.7475 (0.62)        100           1
-test_ivp_polars              317.0134 (60.33)      340.4194 (31.45)      325.6211 (58.96)    9.5350 (16.54)      323.4165 (59.51)    13.9137 (86.66)         1;0    3.0711 (0.02)          5           1
-test_sch_polars              756.5214 (143.96)     773.4498 (71.45)      764.1749 (138.36)   6.4371 (11.16)      763.9850 (140.58)    8.9854 (55.96)         2;0    1.3086 (0.01)          5           1
-test_stdnum_polars         1,510.4294 (287.43)   1,530.1525 (141.35)   1,518.8187 (275.00)   7.7526 (13.45)    1,515.7695 (278.92)   10.9561 (68.24)         2;0    0.6584 (0.00)          5           1
---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+-------------------------------------------------------------------------------------- benchmark 'polars': 5 tests --------------------------------------------------------------------------------------
+Name (time in ms)                 Min                   Max                  Mean             StdDev                Median                IQR            Outliers       OPS            Rounds  Iterations
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+test_ipl_struct_polars         5.4910 (1.0)         10.0785 (1.0)          5.8132 (1.0)       0.4557 (1.0)          5.7650 (1.0)       0.1986 (1.0)           2;2  172.0224 (1.0)         100           1
+test_ipl_polars                8.8800 (1.62)        19.2013 (1.91)         9.4770 (1.63)      1.5577 (3.42)         9.1269 (1.58)      0.3506 (1.77)          4;4  105.5185 (0.61)        100           1
+test_ivp_polars              312.3257 (56.88)      344.1886 (34.15)      327.5197 (56.34)    15.2578 (33.48)      323.4155 (56.10)    29.2368 (147.20)        2;0    3.0533 (0.02)          5           1
+test_sch_polars              746.3939 (135.93)     791.8899 (78.57)      772.7415 (132.93)   23.0443 (50.57)      786.6200 (136.45)   42.2678 (212.80)        2;0    1.2941 (0.01)          5           1
+test_stdnum_polars         1,519.7374 (276.77)   1,584.6776 (157.23)   1,562.2379 (268.74)   24.7329 (54.28)    1,569.5361 (272.25)   17.8515 (89.88)         1;1    0.6401 (0.00)          5           1
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
--------------------------------------------------------------------------------------- benchmark 'single': 3 tests ---------------------------------------------------------------------------------------
-Name (time in ns)            Min                    Max                  Mean              StdDev                Median                IQR            Outliers  OPS (Kops/s)            Rounds  Iterations
-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-test_ivp_iban            94.5805 (1.0)         417.9194 (1.0)         99.0219 (1.0)        4.5500 (1.0)         98.7505 (1.0)       1.6578 (1.0)      803;1465   10,098.7770 (1.0)      104354         100
-test_sch_iban         2,729.0080 (28.85)    16,083.4752 (38.48)    2,865.9965 (28.94)    127.6025 (28.04)    2,854.5037 (28.91)    41.4439 (25.00)    879;6429      348.9188 (0.03)     181821           2
-test_stdnum_iban      8,624.9784 (91.19)    42,082.9747 (100.70)   8,984.4636 (90.73)    403.2810 (88.63)    8,957.9262 (90.71)    84.0519 (50.70)    874;4538      111.3033 (0.01)     115943           1
-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+----------------------------------------------------------------------------------------- benchmark 'single': 3 tests -----------------------------------------------------------------------------------------
+Name (time in ns)            Min                     Max                  Mean                StdDev                Median                 IQR             Outliers  OPS (Kops/s)            Rounds  Iterations
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+test_ivp_iban            83.3394 (1.0)        1,073.7497 (1.0)         97.4039 (1.0)         14.7894 (1.0)         94.9996 (1.0)        2.0792 (1.0)      4016;8557   10,266.5251 (1.0)      103897         100
+test_sch_iban         2,625.0491 (31.50)    203,021.1035 (189.08)   2,962.0417 (30.41)      705.9715 (47.73)    2,917.0187 (30.71)     62.5150 (30.07)    1936;6443      337.6050 (0.03)     179122           2
+test_stdnum_iban      8,167.0005 (98.00)    150,500.0982 (140.16)   9,515.7668 (97.69)    1,927.7531 (130.35)   9,292.0382 (97.81)    208.8491 (100.45)  3264;10253      105.0887 (0.01)     123076           1
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 ```
 
 For the details look in the test file in the iban_validation_bench_py package.
