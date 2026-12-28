@@ -1646,7 +1646,7 @@ mod tests {
         };
 
         let status =
-            unsafe { iban_validate_short(invalid_utf8.as_ptr() as *const i8, 0, &mut result) };
+            unsafe { iban_validate_short(invalid_utf8.as_ptr() as *const c_char, 0, &mut result) };
 
         println!("Invalid UTF-8 -> Status: {}", status);
 
