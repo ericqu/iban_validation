@@ -23,7 +23,7 @@ path = "src/main.rs"
 [dependencies]
 # Always the same version as the CLI, also once published: `=` allows no other. Do not edit it:
 # `make update_version` does, and cargo refuses to build when the versions differ.
-iban_validation_rs = { path = "../iban_validation_rs", version = "=0.1.33", features = ["non_registry"] }
+iban_validation_rs = { path = "../iban_validation_rs", version = "=0.1.34", features = ["non_registry"] }
 
 [dev-dependencies]
 proptest = "1"

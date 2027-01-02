@@ -30,7 +30,7 @@ This project is designed as a **validation engine**, not a user-facing IBAN form
 
 The primary goals are:
 
-- **Fast validation** of IBANs using a single pass over the input
+- **Fast validation** of IBANs, reading the input at most twice
 - **Zero or minimal allocation** during validation
 - **Deterministic performance** with explicit input limits
 - **Accurate, country-specific structure validation** based on the official IBAN registry
@@ -53,6 +53,8 @@ Characteristics:
 - Early rejection on incorrect length
 - Tight inner loop with minimal branching
 - Highest possible performance
+- Fastest when the positions that accept both digits and letters hold digits, as in most IBANs; a letter there needs a
+  second pass
 
 This mode is recommended for:
 - Backend systems
@@ -152,6 +154,7 @@ the non-registry countries (always `false` when the feature is off), and
 `NON_REGISTRY_COUNTRIES` (available only with the feature on) lists them.
 
 # Changes
+ - 0.1.34: faster validation in electronic format, same results and same errors: an IBAN is now checked with one weighted sum instead of one table lookup per character, RUSTGAIN. An IBAN with a letter where its country accepts both digits and letters takes about the same time as before. The print format functions are unchanged. On WebAssembly this needs the `simd128` target feature; without it, nothing changes.
  - 0.1.33: added `validate_iban_bytes_with` and `validate_iban_bytes_print_with`, which take bytes that need not be UTF-8, `REGISTRY_VERSION`, and `Iban::bank_id()` and `Iban::branch_id()`. `ValidationError` is now `Clone`, `Eq` and `Hash`, and the result of `Iban::get_iban` can outlive the `Iban`. Deprecated `ValidationError::TooShort`, which is never returned, the `*_pos_*` fields of `IbanFields` (use `bank_id_range()` and `branch_id_range()`), and the `iban_bank_id` and `iban_branch_id` fields of `Iban` (use `bank_id()` and `branch_id()`). An input whose first two characters include a non-ASCII one, such as `€`, is now reported as `InvalidCountry` instead of `MissingCountry`. Documented what an error means when an IBAN has several problems. Corrected what is checked in the BBAN (the length and the type of character at every position, not only the length), and the documentation of `Iban`, which borrows its input instead of owning a copy. Added an example, the length limit of the print format and the documentation of `Iban::new` and `validate_iban_with_data`.
  - 0.1.32: corrected the message of `ValidationError::InvalidSizeForCountry` (it said the length "does match"). Documented why strict and print validation can report different errors. Added `IbanFields::bank_id_range` / `branch_id_range` (where an identifier is in the IBAN), `Iban::country_code` and `Iban::is_non_registry`. Faster validation: characters are checked with a lookup table instead of one function call each (about 1.3 to 1.9 times faster on valid IBANs). As a consequence `validate_iban_str_print` now reports most IBANs of the wrong length as `InvalidSizeForCountry`, like `validate_iban_str`, instead of `StructureIncorrectForCountry`.
  - 0.1.31: added the Åland Islands (`AX`), which the registry lists under Finland and which were wrongly rejected; territories are now read from the registry file instead of a hardcoded list. added fuzzing of the public API. `ValidationError::TooShort` is never returned; it will be deprecated and changed in a future release. rust updated to 1.100.1.
