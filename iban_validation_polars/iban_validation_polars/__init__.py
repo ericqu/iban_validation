@@ -51,6 +51,23 @@ def process_ibans_struct(expr: IntoExpr, *, allow_non_registry: bool = False) ->
     )
 
 
+def is_valid_iban(expr: IntoExpr, *, allow_non_registry: bool = False) -> pl.Expr:
+    """tells whether each IBAN is valid, as a Boolean (null stays null)
+
+    The fastest expression when the identifiers are not needed.
+
+    expr: must be a pl.String column; cast Categorical or Enum columns first.
+
+    allow_non_registry: see `process_ibans`."""
+    return register_plugin_function(
+        plugin_path=PLUGIN_PATH,
+        function_name="is_valid_iban",
+        args=expr,
+        kwargs={"allow_non_registry": allow_non_registry},
+        is_elementwise=True,
+    )
+
+
 def country_status(expr: IntoExpr) -> pl.Expr:
     """classifies each IBAN as "registry", "non_registry", or "invalid" (null stays null)
 

@@ -3,7 +3,12 @@ from pathlib import Path
 import polars as pl
 import pytest
 from polars.testing import assert_frame_equal
-from iban_validation_polars import process_ibans, process_ibans_struct, country_status
+from iban_validation_polars import (
+    country_status,
+    is_valid_iban,
+    process_ibans,
+    process_ibans_struct,
+)
 
 EXAMPLES = Path(__file__).parents[2] / "iban_validation_rs" / "data" / "IBAN Examples.txt"
 
@@ -225,3 +230,31 @@ def test_categorical_works_once_cast():
     df = pl.DataFrame({"col": ["AT611904300234573201"]}, schema={"col": pl.Categorical})
     res = df.select(process_ibans(pl.col("col").cast(pl.String)))
     assert res.item() == "AT611904300234573201,19043,"
+
+
+def test_is_valid_iban():
+    values = ["AT611904300234573201", "AT611904300234573202", "", None, "Test to fail"]
+    df = pl.DataFrame({"ibans": values})
+    res = df.select(is_valid_iban("ibans"))["ibans"]
+    assert res.dtype == pl.Boolean
+    assert res.to_list() == [True, False, False, None, False]
+    # A lazy query knows the type without running
+    assert df.lazy().select(is_valid_iban("ibans")).collect_schema()["ibans"] == pl.Boolean
+
+
+def test_is_valid_iban_non_registry():
+    df = pl.DataFrame({"ibans": ["AO49012345678901234567890"]})
+    assert df.select(is_valid_iban("ibans")).item() is False
+    assert df.select(is_valid_iban("ibans", allow_non_registry=True)).item() is True
+
+
+def test_struct_on_sliced_and_chunked_column():
+    """The valid IBANs share the text of the input, so its slices and pieces must not matter."""
+    valid, wrong = "AT611904300234573201", "AT611904300234573202"
+    part = pl.Series("ibans", [wrong, valid, None, "", valid, wrong])
+    column = pl.concat([part.slice(1, 4), part.slice(3), part.slice(0, 2)], rechunk=False)
+    assert column.n_chunks() == 3
+    res = pl.DataFrame({"ibans": column}).select(process_ibans_struct("ibans")).unnest("ibans")
+    expected = [value if value == valid else None for value in column]
+    assert res["valid_iban"].to_list() == expected
+    assert res["bank_id"].to_list() == [value and "19043" for value in expected]

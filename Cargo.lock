@@ -1066,6 +1066,7 @@ version = "0.1.33"
 dependencies = [
  "iban_validation_rs",
  "polars",
+ "polars-arrow",
  "polars-core",
  "pyo3",
  "pyo3-polars",
