@@ -1,4 +1,4 @@
-use criterion::{Criterion, black_box, criterion_group, criterion_main};
+use criterion::{Criterion, Throughput, black_box, criterion_group, criterion_main};
 use iban_validation_rs::{validate_iban_get_numeric, validate_iban_str, validate_iban_str_print};
 
 pub fn bench_validate_iban_str(c: &mut Criterion) {
@@ -139,8 +139,66 @@ pub fn iban_validation_new_struct(c: &mut Criterion) {
     });
 }
 
+/// Columns rather than one IBAN: the example of every country, then the same damaged in one
+/// way. Letters where a country accepts both digits and letters take a slower path.
+pub fn columns(c: &mut Criterion) {
+    let examples: Vec<&str> = include_str!("../data/IBAN Examples.txt")
+        .lines()
+        .filter(|line| validate_iban_str(line).is_ok())
+        .collect();
+    let change = |position: usize, character: fn(&str) -> &'static str| -> Vec<String> {
+        let replace = |iban: &&str| {
+            let mut iban = iban.to_string();
+            iban.replace_range(position..position + 1, character(&iban));
+            iban
+        };
+        examples.iter().map(replace).collect()
+    };
+    let columns = [
+        (
+            "all_countries",
+            examples.iter().map(|iban| iban.to_string()).collect(),
+        ),
+        (
+            "letters_in_c_positions",
+            [
+                "BR1800360305000010009795493C1",
+                "FR1420041010050500013M02606",
+                "IT67X0542811101000000ABC456",
+                "MT84MALT011000012345MTLCAST001S",
+                "MU17BOMM0101101030300200000MUR",
+                "QA58DOHB00001234567890ABCDEFG",
+                "RO49AAAA1B31007593840000",
+            ]
+            .map(|iban| {
+                assert!(validate_iban_str(iban).is_ok(), "{iban}");
+                iban.to_string()
+            })
+            .to_vec(),
+        ),
+        (
+            "wrong_check_digits",
+            change(3, |iban| if &iban[3..4] == "5" { "6" } else { "5" }),
+        ),
+        ("wrong_character", change(12, |_| "?")),
+    ];
+    let mut group = c.benchmark_group("columns");
+    for (name, ibans) in &columns {
+        group.throughput(Throughput::Elements(ibans.len() as u64));
+        group.bench_function(*name, |b| {
+            b.iter(|| {
+                for iban in ibans {
+                    let _ = black_box(validate_iban_str(black_box(iban)));
+                }
+            })
+        });
+    }
+    group.finish();
+}
+
 criterion_group!(
     benches,
+    columns,
     bench_validate_iban_str,
     bench_validate_iban_num,
     bench_validate_iban_str_long,
