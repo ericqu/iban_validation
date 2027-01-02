@@ -221,7 +221,8 @@ impl AsRef<str> for OwnedIban {
     }
 }
 
-/// The whole IBAN: `{}` in electronic format, `{:#}` in print format.
+/// The whole IBAN: `{}` in electronic format, to store or send it, and `{:#}` in print format, in
+/// groups of four separated by spaces, to show it to a person.
 impl fmt::Display for OwnedIban {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         if !f.alternate() {
@@ -260,8 +261,9 @@ mod serde_impls {
     }
 
     /// Validates what it reads, like [`str::parse`]: electronic or print format, and registry
-    /// countries only. An IBAN of another country can be serialized, but not read back. Needs the
-    /// `serde` feature.
+    /// countries only. An IBAN of another country can be serialized, but not read back, as accepting
+    /// it is always an explicit choice: read a `String`, then call [`OwnedIban::new_with`]. Needs
+    /// the `serde` feature.
     impl<'de> Deserialize<'de> for OwnedIban {
         fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
             struct Visitor;

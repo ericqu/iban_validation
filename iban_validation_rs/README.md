@@ -60,6 +60,8 @@ assert_eq!(iban, Ok(to));
 
 - To only validate many IBANs, use `validate_iban_str` or `Iban`, which copy nothing. On an Apple M4 Pro, for a German
   IBAN: `Iban::new` takes 5 ns, `OwnedIban::new` 7 ns, and `Iban::new` followed by a copy into a `String` 21 ns.
+- To show an IBAN to a person, use `{:#}`: groups of four, separated by spaces. `{}` and `to_string()` have no spaces: this is
+  the form to store or send.
 - The letters keep their case: two IBANs that differ only by the case of a letter are not equal.
 - `as_str()` checks the encoding on each call, as this crate has no unsafe code. Keep its result in a hot loop, or use
   `as_bytes()`.
@@ -76,6 +78,10 @@ iban_validation_rs = { version = "...", features = ["serde"] }
 
 An `OwnedIban` is then written as a string in electronic format, and validated when it is read, in electronic or print format
 and with the registry countries only.
+
+Accepting the [non-registry countries](#non-registry-countries) is always an explicit choice, and reading with serde gives no
+place to make it: an IBAN of Morocco can be written, but not read back. Read it as a `String`, then call
+`OwnedIban::new_with(&text, CountrySet::WithNonRegistry)`.
 
 As it is validated again, an IBAN saved earlier can be refused after an update of this crate, if a new registry no longer
 allows it. This is rare, and the [changelog](#changes) says when it happens. To load old data whatever the registry, read it
