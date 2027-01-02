@@ -1,4 +1,5 @@
 import iban_validation_py as iv
+from iban_validation_polars import is_valid_iban as ipl_is_valid_iban
 from iban_validation_polars import process_ibans as ipl_process_iban
 from iban_validation_polars import process_ibans_struct as ipl_process_iban_struct
 from stdnum import iban as stdnum_iban
@@ -84,6 +85,16 @@ def ipl_struct_enrich_df_polars(csvfile=test_csv):
         pl.scan_csv(csvfile)
         .with_columns(iban_infos=ipl_process_iban_struct("IBAN Examples"))
         .unnest("iban_infos")
+        .collect(engine="auto")
+    )
+
+    print(df)
+
+
+def ipl_is_valid_df_polars(csvfile=test_csv):
+    df = (
+        pl.scan_csv(csvfile)
+        .with_columns(is_valid=ipl_is_valid_iban("IBAN Examples"))
         .collect(engine="auto")
     )
 
@@ -233,6 +244,12 @@ def test_ipl_polars(benchmark):
 @pytest.mark.benchmark(group="polars")
 def test_ipl_struct_polars(benchmark):
     benchmark.pedantic(ipl_struct_enrich_df_polars, rounds=100, warmup_rounds=5)
+
+
+# Only the validity, without the identifiers: less work than the other tests of the group.
+@pytest.mark.benchmark(group="polars")
+def test_ipl_is_valid_polars(benchmark):
+    benchmark.pedantic(ipl_is_valid_df_polars, rounds=100, warmup_rounds=5)
 
 
 @pytest.mark.benchmark(group="single", warmup=True)
