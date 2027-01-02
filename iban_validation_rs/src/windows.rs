@@ -90,6 +90,11 @@ pub(crate) const fn generate<const N: usize>(definitions: &[IbanFields; N]) -> [
 /// in a `C` position, or fewer than 16 characters. `iban` must have the length of its country.
 #[inline(always)]
 pub(crate) fn check(iban: &[u8], windows: &Windows) -> Option<bool> {
+    // The sum needs SIMD to be worth it. WebAssembly has none unless it is asked for, and an IBAN
+    // that the table walk then has to decide would take up to 1.7 times longer.
+    if cfg!(all(target_family = "wasm", not(target_feature = "simd128"))) {
+        return None;
+    }
     let last = iban.last_chunk::<SIZE>()?;
     let first = iban.get(first_start(iban.len())..)?.first_chunk::<SIZE>()?;
     let sum = weighted_sum(first, last, windows)?;
