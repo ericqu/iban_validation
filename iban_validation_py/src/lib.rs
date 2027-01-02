@@ -45,11 +45,29 @@ fn validate_iban(iban_t: &str, allow_non_registry: bool) -> PyResult<bool> {
     }
 }
 
-/// Indicate if the iban is valid or not
+/// Shared by the `validate_print_*` functions: spaces are ignored, and dashes when asked for.
+fn validate_print(
+    iban: &str,
+    allow_non_registry: bool,
+    allow_dashes: bool,
+) -> Result<bool, iban_validation_rs::ValidationError> {
+    let separators = if allow_dashes {
+        iban_validation_rs::Separators::SpacesAndDashes
+    } else {
+        iban_validation_rs::Separators::Spaces
+    };
+    iban_validation_rs::validate_iban_str_print_sep(iban, allow_non_registry.into(), separators)
+}
+
+/// Indicate if the iban is valid or not, in 'print' format: spaces are ignored, and dashes with `allow_dashes`
 #[pyfunction]
-#[pyo3(signature = (iban_t, *, allow_non_registry = false))]
-fn validate_print_iban(iban_t: &str, allow_non_registry: bool) -> PyResult<bool> {
-    match iban_validation_rs::validate_iban_str_print_with(iban_t, allow_non_registry.into()) {
+#[pyo3(signature = (iban_t, *, allow_non_registry = false, allow_dashes = false))]
+fn validate_print_iban(
+    iban_t: &str,
+    allow_non_registry: bool,
+    allow_dashes: bool,
+) -> PyResult<bool> {
+    match validate_print(iban_t, allow_non_registry, allow_dashes) {
         Ok(_) => Ok(true),
         Err(_) => Ok(false),
     }
@@ -69,12 +87,13 @@ fn validate_iban_with_error(iban_t: &str, allow_non_registry: bool) -> PyResult<
 /// Validate the IBAN in 'print' (use-friendly / with extra spaces) and return an error code
 /// Validate the IBAN and return a tuple of (bool, String)
 #[pyfunction]
-#[pyo3(signature = (iban_t, *, allow_non_registry = false))]
+#[pyo3(signature = (iban_t, *, allow_non_registry = false, allow_dashes = false))]
 fn validate_print_iban_with_error(
     iban_t: &str,
     allow_non_registry: bool,
+    allow_dashes: bool,
 ) -> PyResult<(bool, String)> {
-    match iban_validation_rs::validate_iban_str_print_with(iban_t, allow_non_registry.into()) {
+    match validate_print(iban_t, allow_non_registry, allow_dashes) {
         Ok(_) => Ok((true, String::new())),
         Err(e) => Ok((false, format!("IBAN Validation failed: {e}"))),
     }
@@ -94,9 +113,13 @@ fn validate_iban_error_code(iban_t: &str, allow_non_registry: bool) -> PyResult<
 /// Validate the IBAN in 'print' (use-friendly / with extra spaces) and return an error code
 /// Returns 0 if valid, or a specific error code (1-7) for different validation failures
 #[pyfunction]
-#[pyo3(signature = (iban_t, *, allow_non_registry = false))]
-fn validate_print_iban_error_code(iban_t: &str, allow_non_registry: bool) -> PyResult<i32> {
-    match iban_validation_rs::validate_iban_str_print_with(iban_t, allow_non_registry.into()) {
+#[pyo3(signature = (iban_t, *, allow_non_registry = false, allow_dashes = false))]
+fn validate_print_iban_error_code(
+    iban_t: &str,
+    allow_non_registry: bool,
+    allow_dashes: bool,
+) -> PyResult<i32> {
+    match validate_print(iban_t, allow_non_registry, allow_dashes) {
         Ok(_) => Ok(IbanErrorCode::Valid as i32),
         Err(e) => Ok(map_validation_error(e) as i32),
     }

@@ -131,6 +131,11 @@ void test_print_format(void) {
     assert(iban_validate_print(spaced, strlen(spaced) - 1, 0) == InvalidSize);
     assert(iban_validate_print("", 0, 0) == InvalidSize);
     assert(iban_validate_print(NULL, 22, 0) == IBAN_ERR_NULL_POINTER);
+
+    const char* dashes = "GB82-WEST-1234-5698-7654-32";
+    assert(iban_validate_print(dashes, strlen(dashes), 0) == StructureIncorrect);
+    assert(iban_validate_print(dashes, strlen(dashes), IBAN_ALLOW_DASHES) == Valid);
+    assert(iban_validate_print(spaced, strlen(spaced), IBAN_ALLOW_DASHES) == Valid);
 }
 
 void test_bytes(void) {
@@ -153,10 +158,13 @@ void test_unknown_flags(void) {
     printf("\nTesting unknown flags...\n");
 
     const char* iban = "GB82WEST12345698765432";
-    uint32_t unknown = IBAN_ALLOW_NON_REGISTRY | 0x2u;
+    uint32_t unknown = IBAN_ALLOW_NON_REGISTRY | 0x4u;
     assert(iban_validate_bytes(iban, strlen(iban), unknown) == IBAN_ERR_INVALID_FLAGS);
     assert(iban_validate_print(iban, strlen(iban), unknown) == IBAN_ERR_INVALID_FLAGS);
     assert(iban_new_ex(iban, unknown) == NULL);
+    /* Only for the print format */
+    assert(iban_validate_bytes(iban, strlen(iban), IBAN_ALLOW_DASHES) == IBAN_ERR_INVALID_FLAGS);
+    assert(iban_new_ex(iban, IBAN_ALLOW_DASHES) == NULL);
 }
 
 void test_owned_copy(void) {
@@ -167,8 +175,8 @@ void test_owned_copy(void) {
     IbanData* data = iban_new_ex(non_registry, IBAN_ALLOW_NON_REGISTRY);
     assert(data != NULL);
     assert(strcmp(data->iban, non_registry) == 0);
-    assert(strcmp(data->bank_id, "01234") == 0);
-    assert(strcmp(data->branch_id, "56789") == 0);
+    assert(strcmp(data->bank_id, "012") == 0);
+    assert(strcmp(data->branch_id, "345") == 0);
     iban_free(data);
     iban_free(NULL);
 }

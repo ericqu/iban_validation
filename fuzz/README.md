@@ -22,18 +22,18 @@ of the nightly toolchain (`rustc +nightly -vV`).
 
 | Target | What it exercises |
 | --- | --- |
-| `rust_api` | `validate_iban_str*`, `validate_iban_str_print*`, `validate_iban_bytes*`, `Iban::new*`, `validate_iban_get_numeric*`, both `CountrySet`s |
+| `rust_api` | `validate_iban_str*`, `validate_iban_str_print*`, `validate_iban_bytes*`, `Iban::new*`, `IbanBuf::new*`, `IbanBuf::from_print*`, `validate_iban_get_numeric*`, both `CountrySet`s |
 | `c_ffi` | every `extern "C"` function of `iban_validation_c`, called from Rust with exact-size buffers |
 | `c_harness` | [c/fuzz_c_api.c](c/fuzz_c_api.c), the C API through `iban_validation.h`, linked with the ASan-instrumented static library |
 
 The targets check more than "does not crash". The checks live in
 [src/lib.rs](src/lib.rs) and compare the entry points against each other:
 
-- strict, print, `Iban`, bytes and numeric APIs agree on validity;
+- strict, print, `Iban`, `IbanBuf`, bytes and numeric APIs agree on validity;
 - validity and errors are right according to the registry file, parsed separately: each error is a
   real problem of the input, although two functions may report different ones;
 - strict and print agree on `ModuloIncorrect`, which is only reported when nothing else is wrong;
-- the print form gives the same answer as the strict form with its spaces removed;
+- the print form gives the same answer as the strict form with its spaces removed, and its dashes when they are accepted;
 - bank/branch offsets (C) and slices (Rust) describe the same identifiers;
 - the non-registry set is a superset that only adds the non-registry countries;
 - C result structs are always fully written, and views point inside the input.

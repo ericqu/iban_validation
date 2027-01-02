@@ -15,9 +15,10 @@ use std::sync::LazyLock;
 
 use iban_validation_c as c;
 use iban_validation_rs::{
-    CountrySet, IBAN_MAX_LEN, IBAN_MIN_LEN, Iban, ValidationError, is_non_registry_country,
-    validate_iban_bytes_print_with, validate_iban_bytes_with, validate_iban_get_numeric_with,
-    validate_iban_str_print_with, validate_iban_str_with, validate_iban_with_data_with,
+    CountrySet, IBAN_MAX_LEN, IBAN_MIN_LEN, Iban, IbanBuf, Separators, ValidationError,
+    is_non_registry_country, validate_iban_bytes_print_sep, validate_iban_bytes_print_with,
+    validate_iban_bytes_with, validate_iban_get_numeric_with, validate_iban_str_print_with,
+    validate_iban_str_with, validate_iban_with_data_with,
 };
 
 #[path = "../../iban_validation_rs/tests/registry_source/mod.rs"]
@@ -100,6 +101,11 @@ fn without_spaces(bytes: &[u8]) -> Vec<u8> {
     bytes.iter().copied().filter(|&b| b != b' ').collect()
 }
 
+fn without_separators(bytes: &[u8]) -> Vec<u8> {
+    let kept = |b: &u8| !matches!(b, b' ' | b'-');
+    bytes.iter().copied().filter(kept).collect()
+}
+
 /// Checks a result against [`problems`]: valid when there are none, otherwise one of them.
 fn check_result<T>(result: Result<T, ValidationError>, problems: &[ValidationError], input: &[u8]) {
     match result {
@@ -136,10 +142,18 @@ pub fn check_rust_api(data: &[u8]) {
         );
         let compact = without_spaces(data);
         let print = validate_iban_bytes_print_with(data, set);
+        let spaces = validate_iban_bytes_print_sep(data, set, Separators::Spaces);
+        assert_eq!(spaces, print, "{data:?}");
         if data.len() <= PRINT_RAW_LIMIT {
             check_result(print, &problems(&compact, set), data);
         } else {
             assert!(print.is_err(), "{data:?}");
+        }
+        let dashes = validate_iban_bytes_print_sep(data, set, Separators::SpacesAndDashes);
+        if data.len() <= PRINT_RAW_LIMIT {
+            check_result(dashes, &problems(&without_separators(data), set), data);
+        } else {
+            assert!(dashes.is_err(), "{data:?}");
         }
     }
 
@@ -181,9 +195,27 @@ pub fn check_rust_api(data: &[u8]) {
             check_result(print, &problems(stripped, set), stripped);
         }
 
+        // The owned type accepts the same input, and keeps it without its separators.
+        let owned = IbanBuf::new_with(s, set);
+        assert_eq!(owned.as_ref().err(), strict.as_ref().err(), "{s:?}");
+        for (separators, compact) in [
+            (Separators::Spaces, without_spaces(data)),
+            (Separators::SpacesAndDashes, without_separators(data)),
+        ] {
+            let print = validate_iban_bytes_print_sep(data, set, separators);
+            let owned = IbanBuf::from_print_sep(s, set, separators);
+            assert_eq!(owned.is_ok(), print.is_ok(), "{s:?}");
+            if let Ok(owned) = owned {
+                assert_eq!(owned.as_bytes(), compact, "{s:?}");
+            }
+        }
+
         if !valid {
             continue;
         }
+        let owned = owned.unwrap();
+        assert_eq!(owned.as_str(), s);
+        assert_eq!(Ok(owned.as_iban()), iban);
 
         let len = s.len();
         assert!((IBAN_MIN_LEN as usize..=IBAN_MAX_LEN as usize).contains(&len));
@@ -364,18 +396,26 @@ pub fn check_c_ffi(data: &[u8]) {
         assert_ne!(code, 0, "bytes {data:?}");
         check_code(code, &problems_span, data);
 
-        let unknown = flags | 0x2;
+        let unknown = flags | 0x4;
         let code = unsafe { c::iban_validate_bytes(span_ptr, data.len(), unknown) };
         assert_eq!(code, -9, "bytes, unknown flag {data:?}");
         let code = unsafe { c::iban_validate_print(span_ptr, data.len(), unknown) };
         assert_eq!(code, -9, "print, unknown flag {data:?}");
         assert!(unsafe { c::iban_new_ex(zp, unknown) }.is_null());
 
-        let code = unsafe { c::iban_validate_print(span_ptr, data.len(), flags) };
-        if data.len() <= PRINT_RAW_LIMIT {
-            check_code(code, &problems(&without_spaces(data), set), data);
-        } else {
-            assert_eq!(code, -5, "print {data:?}");
+        let dashes = flags | c::IBAN_ALLOW_DASHES;
+        let code = unsafe { c::iban_validate_bytes(span_ptr, data.len(), dashes) };
+        assert_eq!(code, -9, "bytes, dashes {data:?}");
+        for (flags, compact) in [
+            (flags, without_spaces(data)),
+            (dashes, without_separators(data)),
+        ] {
+            let code = unsafe { c::iban_validate_print(span_ptr, data.len(), flags) };
+            if data.len() <= PRINT_RAW_LIMIT {
+                check_code(code, &problems(&compact, set), data);
+            } else {
+                assert_eq!(code, -5, "print {data:?}");
+            }
         }
 
         // NUL-terminated, auto-detected length.

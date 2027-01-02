@@ -89,8 +89,8 @@ def test_non_registry_opt_in_accepted():
     )
     assert res["valid_ibans"].to_list() == df["ibans"].to_list()
     # AO has no bank/branch position data, so those fields are empty (not null)
-    assert res["bank_id"].to_list() == ["", "01234"]
-    assert res["branch_id"].to_list() == ["", "56789"]
+    assert res["bank_id"].to_list() == ["", "012"]
+    assert res["branch_id"].to_list() == ["", "345"]
 
 
 def test_country_status_classification():

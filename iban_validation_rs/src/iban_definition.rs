@@ -1213,9 +1213,9 @@ pub static NON_REGISTRY_IBAN_DEFINITIONS: [IbanFields; 22] = [
     IbanFields {
         ctry_cd: [77, 65], // "MA" 28 characters
         bank_id_pos_s: Some(1),
-        bank_id_pos_e: Some(5),
-        branch_id_pos_s: Some(6),
-        branch_id_pos_e: Some(10),
+        bank_id_pos_e: Some(3),
+        branch_id_pos_s: Some(4),
+        branch_id_pos_e: Some(6),
         bban_structure: &[
             N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],

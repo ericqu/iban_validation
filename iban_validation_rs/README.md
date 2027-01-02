@@ -21,12 +21,82 @@ assert_eq!(iban.branch_id(), Some("11009"));
 assert!(validate_iban_str_print("DE44 5001 0517 5407 3249 31").is_ok());
 ```
 
-`Iban` borrows its input rather than copying it. See the [documentation](https://docs.rs/iban_validation_rs) for the
-complete API.
+See the [documentation](https://docs.rs/iban_validation_rs) for the complete API.
+
+## `Iban` or `IbanBuf`
+
+Both are a valid IBAN. They differ by who owns the text, like `Path` and `PathBuf`:
+
+| | `Iban<'a>` | `IbanBuf` |
+| --- | --- | --- |
+| Text | Borrowed from the input | Its own copy, stored inline: 34 bytes, no heap allocation |
+| Use it to | Validate, read the identifiers and move on | Store an IBAN in a struct, return it, send it to another thread, use it as a key |
+| Created with | `Iban::new` | `IbanBuf::new`, `.parse()`, `IbanBuf::from_print`, or from an `Iban` |
+| Identifiers | `bank_id()`, `branch_id()` | `as_iban().bank_id()`, `as_iban().branch_id()` |
+| `{:?}` | Shows the whole IBAN | Masked: `IbanBuf(DE44...4931)` |
+
+```rust
+use iban_validation_rs::{CountrySet, IbanBuf, Separators};
+
+#[derive(Debug)]
+struct Payment {
+    to: IbanBuf, // always valid, and no lifetime
+}
+
+let to = IbanBuf::from_print("DE44 5001 0517 5407 3249 31").unwrap();
+let payment = Payment { to };
+assert_eq!(payment.to.as_str(), "DE44500105175407324931");
+assert_eq!(payment.to.as_iban().bank_id(), Some("50010517"));
+assert_eq!(format!("{payment:?}"), "Payment { to: IbanBuf(DE44...4931) }");
+
+// Dashes are accepted only when you ask for them:
+let dashes = "DE44-5001-0517-5407-3249-31";
+assert!(IbanBuf::from_print(dashes).is_err());
+let iban = IbanBuf::from_print_sep(dashes, CountrySet::Registry, Separators::SpacesAndDashes);
+assert_eq!(iban, Ok(to));
+```
+
+- To only validate many IBANs, use `validate_iban_str` or `Iban`, which copy nothing. On an Apple M4 Pro, for a German
+  IBAN: `Iban::new` takes 5 ns, `IbanBuf::new` 7 ns, and `Iban::new` followed by a copy into a `String` 21 ns.
+- The letters keep their case: two IBANs that differ only by the case of a letter are not equal.
+- `as_str()` checks the encoding on each call, as this crate has no unsafe code. Keep its result in a hot loop, or use
+  `as_bytes()`.
+- `.parse()` and `TryFrom` accept the registry countries only. For the others, use `IbanBuf::new_with`.
+
+### With serde
+
+This crate does not depend on serde. If you use it, this is all you need:
+
+```rust
+use iban_validation_rs::IbanBuf;
+
+mod iban_text {
+    use iban_validation_rs::IbanBuf;
+    use serde::{Deserialize, Deserializer, Serializer, de::Error};
+
+    pub fn serialize<S: Serializer>(iban: &IbanBuf, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(iban.as_str())
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<IbanBuf, D::Error> {
+        let text = String::deserialize(deserializer)?;
+        text.parse().map_err(D::Error::custom) // validates what it reads
+    }
+}
+
+#[derive(serde::Serialize, serde::Deserialize)]
+struct Payment {
+    #[serde(with = "iban_text")]
+    to: IbanBuf,
+}
+```
+
+With the [serde_with](https://crates.io/crates/serde_with) crate, `#[serde_as(as = "DisplayFromStr")]` does the same.
 
 ## Design Goals
 
-This project is designed as a **validation engine**, not a user-facing IBAN formatting or parsing library.
+This project is a **validation engine** first. It is built for speed on large volumes, and it also fits an application that
+reads IBANs typed by people and keeps them as a typed value.
 
 The primary goals are:
 
@@ -36,7 +106,8 @@ The primary goals are:
 - **Accurate, country-specific structure validation** based on the official IBAN registry
 - **Low dependency footprint** to ease integration in larger systems and FFI contexts
 
-These goals intentionally favor backend and batch-processing use cases over convenience-oriented APIs.
+When convenience and speed conflict, the default is the fast and strict behavior, and the convenience is a separate function
+or type: nobody pays for what they do not use.
 
 ## Validation Modes
 
@@ -64,12 +135,15 @@ This mode is recommended for:
 
 ### Print / User-Friendly IBAN Validation
 
-This mode accepts IBANs in *print format*, where spaces may appear between characters.
+This mode accepts IBANs in *print format*, where spaces may appear between characters. Dashes, as in
+`DE44-5001-0517-5407-3249-31`, are not in the standard (ISO 13616) but some people write them: they are accepted only when
+you ask for it, with `validate_iban_str_print_sep` and
+`Separators::SpacesAndDashes`.
 
 Characteristics:
-- Streaming validation with space filtering
+- Streaming validation, skipping the separators
 - Single-pass processing without allocation
-- Explicit input length limit for safety: at most 65 bytes, spaces included
+- Explicit input length limit for safety: at most 65 bytes, separators included
 - Slightly lower performance due to mandatory per-byte inspection
 
 Because spaces must be inspected and skipped, this mode is **inherently slower** than strict validation. This cost is fundamental and not an implementation artifact.
@@ -90,8 +164,14 @@ This mode is intended for:
 
 
 ## Use Cases
-The package is **not a general-purpose IBAN parsing or formatting library**. It is intentionally **not user-facing** and is designed primarily for backend systems.
-Both the input and output of the library are intended to be in the 'electronic' format; the print format is accepted as input only by the dedicated functions (see [Validation Modes](#validation-modes)).
+- **Batch validation and data pipelines**: millions of IBANs in the electronic format, with no allocation.
+- **Forms and other text typed by people**: the print functions accept spaces, and dashes if you want them (see
+  [Validation Modes](#validation-modes)). The error says what is wrong.
+- **Application code, in Rust**: `IbanBuf` is a validated IBAN that you can store in a struct, return or use as a key (see
+  [`Iban` or `IbanBuf`](#iban-or-ibanbuf)).
+
+What the library gives back is always in the electronic format. It does not write the print format, generate IBANs, or correct
+its input: a country code in lowercase is rejected, for example.
 
 The BBAN (Basic Bank Account Number, what follows the country code and the check digits) is validated against the structure the registry gives for the country: its length, and the type of character (digit, uppercase letter, or alphanumeric) at every position. The bank and branch identifiers are then read from their registry positions. Checks beyond that structure are intentionally out of scope: national check digits inside the BBAN are not verified, nor whether the bank or branch exists.
 
@@ -107,7 +187,7 @@ In particular:
 - When normalization is required, its cost is explicit and documented
 - Benchmarks are included to detect performance regressions over time
 
-As a result, the library may appear lower-level than typical IBAN validation utilities, but it provides predictable behavior suitable for high-throughput systems.
+As a result, the fast path is strict, and predictable enough for high-throughput systems.
 
 ## Errors
 
@@ -154,6 +234,7 @@ the non-registry countries (always `false` when the feature is off), and
 `NON_REGISTRY_COUNTRIES` (available only with the feature on) lists them.
 
 # Changes
+ - 0.1.35: added `IbanBuf`, a valid IBAN that owns its text: it can be stored, returned and created with `.parse()`, without heap allocation. Its `Debug` output is masked. Added `Separators`, `validate_iban_str_print_sep`, `validate_iban_bytes_print_sep` and `IbanBuf::from_print_sep`, to accept dashes as well as spaces in the print format. `Iban` is now `Clone`, `Eq` and `Hash`. With `non_registry`, corrected the identifiers of Morocco (`MA`): the bank is the first 3 digits and the branch the next 3, instead of 5 and 5. The existing functions accept the same IBANs, at the same speed.
  - 0.1.34: faster validation in electronic format, same results and same errors: an IBAN is now checked with one weighted sum instead of one table lookup per character, most IBANs take 4 to 5 times less time (measured on x86-64 and Apple M4). An IBAN with a letter where its country accepts both digits and letters takes about the same time as before, and one with a character that is not accepted up to 10% more. The print format functions are unchanged. On WebAssembly this needs the `simd128` target feature; without it, nothing changes.
  - 0.1.33: added `validate_iban_bytes_with` and `validate_iban_bytes_print_with`, which take bytes that need not be UTF-8, `REGISTRY_VERSION`, and `Iban::bank_id()` and `Iban::branch_id()`. `ValidationError` is now `Clone`, `Eq` and `Hash`, and the result of `Iban::get_iban` can outlive the `Iban`. Deprecated `ValidationError::TooShort`, which is never returned, the `*_pos_*` fields of `IbanFields` (use `bank_id_range()` and `branch_id_range()`), and the `iban_bank_id` and `iban_branch_id` fields of `Iban` (use `bank_id()` and `branch_id()`). An input whose first two characters include a non-ASCII one, such as `€`, is now reported as `InvalidCountry` instead of `MissingCountry`. Documented what an error means when an IBAN has several problems. Corrected what is checked in the BBAN (the length and the type of character at every position, not only the length), and the documentation of `Iban`, which borrows its input instead of owning a copy. Added an example, the length limit of the print format and the documentation of `Iban::new` and `validate_iban_with_data`.
  - 0.1.32: corrected the message of `ValidationError::InvalidSizeForCountry` (it said the length "does match"). Documented why strict and print validation can report different errors. Added `IbanFields::bank_id_range` / `branch_id_range` (where an identifier is in the IBAN), `Iban::country_code` and `Iban::is_non_registry`. Faster validation: characters are checked with a lookup table instead of one function call each (about 1.3 to 1.9 times faster on valid IBANs). As a consequence `validate_iban_str_print` now reports most IBANs of the wrong length as `InvalidSizeForCountry`, like `validate_iban_str`, instead of `StructureIncorrectForCountry`.

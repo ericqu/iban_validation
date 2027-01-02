@@ -77,9 +77,11 @@ proptest! {
 
     /// Normalizing is idempotent: feeding a normalized line back through changes nothing.
     #[test]
-    fn normalize_is_idempotent(s in "[ 0-9A-Za-z]{0,60}", print_format in any::<bool>()) {
-        let once = normalize(&s, print_format).into_owned();
-        let twice = normalize(&once, print_format).into_owned();
+    fn normalize_is_idempotent(s in "[ 0-9A-Za-z-]{0,60}", count in 0usize..3) {
+        let separators = &[' ', '-'][..count];
+        let once = normalize(&s, separators).into_owned();
+        let twice = normalize(&once, separators).into_owned();
+        prop_assert!(!once.contains(separators));
         prop_assert_eq!(once, twice);
     }
 
@@ -87,8 +89,8 @@ proptest! {
     /// valid one, never the reverse.
     #[test]
     fn print_format_only_adds_acceptance(s in "[ 0-9A-Za-z]{0,40}") {
-        let strict = normalize(&s, false);
-        let lenient = normalize(&s, true);
+        let strict = normalize(&s, &[]);
+        let lenient = normalize(&s, &[' ']);
         let strict_valid = iban_validation_rs::Iban::new(&strict).is_ok();
         let lenient_valid = iban_validation_rs::Iban::new(&lenient).is_ok();
         prop_assert!(!strict_valid || lenient_valid);

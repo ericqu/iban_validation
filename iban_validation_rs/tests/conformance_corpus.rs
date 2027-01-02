@@ -1,7 +1,7 @@
 //! Checks the library against `conformance/corpus.csv`: IBANs generated from the SWIFT registry
 //! PDF, without using this library or its generated table. See `conformance/README.md`.
 
-use iban_validation_rs::{Iban, validate_iban_str, validate_iban_str_print};
+use iban_validation_rs::{Iban, IbanBuf, validate_iban_str, validate_iban_str_print};
 use std::fs;
 use std::path::Path;
 
@@ -63,6 +63,9 @@ fn matches_the_conformance_corpus() {
             .collect();
         let print = print.join(" ");
         assert_eq!(validate_iban_str_print(&print).is_ok(), accept, "{print}");
+
+        assert_eq!(IbanBuf::new(row.iban).is_ok(), accept, "{line}");
+        assert_eq!(IbanBuf::from_print(&print).is_ok(), accept, "{print}");
 
         let iban = Iban::new(row.iban);
         assert_eq!(iban.is_ok(), accept, "{line}");

@@ -32,6 +32,23 @@ def test_validate_print_iban():
     assert iban_validation_py.validate_print_iban("") is False
 
 
+def test_print_functions_accept_dashes_only_when_asked():
+    m = iban_validation_py
+    dashes = VALID_IBAN_PRINT.replace(" ", "-")
+    assert m.validate_print_iban(dashes) is False
+    assert m.validate_print_iban_with_error(dashes)[0] is False
+    assert m.validate_print_iban_error_code(dashes) == m.ERROR_STRUCTURE_INCORRECT
+    for text in (dashes, VALID_IBAN_PRINT, VALID_IBAN, "AL47-2121 1009-00000002 3569-8741"):
+        assert m.validate_print_iban(text, allow_dashes=True) is True
+        assert m.validate_print_iban_with_error(text, allow_dashes=True) == (True, "")
+        assert m.validate_print_iban_error_code(text, allow_dashes=True) == m.ERROR_VALID
+    assert m.validate_print_iban(INVALID_IBAN_PRINT, allow_dashes=True) is False
+
+    ma = "MA64-0115-1900-0001-2050-0053-4921"
+    assert m.validate_print_iban(ma, allow_dashes=True) is False
+    assert m.validate_print_iban(ma, allow_dashes=True, allow_non_registry=True) is True
+
+
 def test_validate_print_iban_with_error():
     result, message = iban_validation_py.validate_print_iban_with_error(
         VALID_IBAN_PRINT
@@ -127,10 +144,10 @@ def test_non_registry_opt_in_accepted():
     assert iban.stored_iban == non_registry_iban
     assert iban.is_non_registry is True
 
-    # MA: bank 1-5, branch 6-10 within the BBAN
-    ma_iban = IbanValidation("MA36012345678901234567890123", allow_non_registry=True)
-    assert ma_iban.iban_bank_id == "01234"
-    assert ma_iban.iban_branch_id == "56789"
+    # MA: bank 1-3, branch 4-6 within the BBAN
+    ma_iban = IbanValidation("MA64011519000001205000534921", allow_non_registry=True)
+    assert ma_iban.iban_bank_id == "011"
+    assert ma_iban.iban_branch_id == "519"
 
 
 def test_non_registry_country_set_membership():

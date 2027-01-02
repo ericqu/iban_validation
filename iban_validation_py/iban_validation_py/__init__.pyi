@@ -30,8 +30,13 @@ NON_REGISTRY_COUNTRIES: Final[frozenset[str]]
 def validate_iban(iban_t: str, *, allow_non_registry: bool = False) -> bool:
     """Indicate if the iban is valid or not."""
 
-def validate_print_iban(iban_t: str, *, allow_non_registry: bool = False) -> bool:
-    """Indicate if the iban in 'print' format (with spaces) is valid or not."""
+def validate_print_iban(
+    iban_t: str, *, allow_non_registry: bool = False, allow_dashes: bool = False
+) -> bool:
+    """Indicate if the iban in 'print' format (with spaces) is valid or not.
+
+    With `allow_dashes`, dashes (`-`) are ignored as well as spaces.
+    """
 
 def validate_iban_with_error(
     iban_t: str, *, allow_non_registry: bool = False
@@ -39,7 +44,7 @@ def validate_iban_with_error(
     """Validate the IBAN and return (valid, explanation); the message is empty when valid."""
 
 def validate_print_iban_with_error(
-    iban_t: str, *, allow_non_registry: bool = False
+    iban_t: str, *, allow_non_registry: bool = False, allow_dashes: bool = False
 ) -> tuple[bool, str]:
     """Validate the IBAN in 'print' format and return (valid, explanation)."""
 
@@ -47,7 +52,7 @@ def validate_iban_error_code(iban_t: str, *, allow_non_registry: bool = False) -
     """Validate the IBAN and return 0 when valid, otherwise one of the `ERROR_*` codes."""
 
 def validate_print_iban_error_code(
-    iban_t: str, *, allow_non_registry: bool = False
+    iban_t: str, *, allow_non_registry: bool = False, allow_dashes: bool = False
 ) -> int:
     """Validate the IBAN in 'print' format and return 0 or one of the `ERROR_*` codes."""
 

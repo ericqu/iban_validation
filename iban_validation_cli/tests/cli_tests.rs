@@ -104,6 +104,26 @@ fn inner_spaces_need_print_format() {
 }
 
 #[test]
+fn dashes_are_opt_in() {
+    let input = "DE44-5001-0517-5407-3249-31\nDE44 5001-0517 5407-3249 31";
+
+    let args = Args {
+        print_format: true,
+        ..Args::default()
+    };
+    let (report, _) = run_str(&args, input);
+    assert_eq!(report.invalid, 2);
+
+    let args = Args {
+        allow_dashes: true,
+        ..Args::default()
+    };
+    let (report, out) = run_str(&args, input);
+    assert_eq!(report.valid, 2);
+    assert!(out.lines().all(|line| line.starts_with(VALID_DE)), "{out}");
+}
+
+#[test]
 fn non_registry_countries_are_opt_in() {
     let (report, _) = run_str(&text_args(), NON_REGISTRY);
     assert_eq!(report.invalid, 1);
