@@ -42,6 +42,8 @@ result = (
 
 ✅ Branch identifier extraction
 
+✅ IBANs in print format, with spaces or dashes, and formatting in groups of four
+
 ✅ Support for all IBAN countries (SWIFT Registry v103)
 
 ✅ Zero-copy operations where possible
@@ -62,18 +64,26 @@ iban_validation_polars 0.1.34 works with Python polars 1.25.0 to 2.2.0 (tested: 
 This polars plugin was the principal objective of this library; the benchmarks [here](../iban_validation_bench_py/README.md) highlight how much faster it is to use the plugin than to call the Python library with `map_elements` (about 90 times faster with `process_ibans_struct`, 40 times with `process_ibans`).
 
 ## API Reference
-Three functions validate IBANs. They take the same parameters and accept the same IBANs, and differ by what they return:
+Four functions validate IBANs. They take the same parameters and accept the same IBANs, and differ by what they return:
 
- - `process_ibans_struct(expr, *, allow_non_registry=False) -> pl.Expr`: a struct. The fastest way to get three columns.
- - `process_ibans(expr, *, allow_non_registry=False) -> pl.Expr`: the same three values in a comma-separated string.
- - `is_valid_iban(expr, *, allow_non_registry=False) -> pl.Expr`: a Boolean. The fastest when the identifiers are not needed.
+ - `process_ibans_struct(expr, **options) -> pl.Expr`: a struct. The fastest way to get three columns.
+ - `process_ibans(expr, **options) -> pl.Expr`: the same three values in a comma-separated string.
+ - `is_valid_iban(expr, **options) -> pl.Expr`: a Boolean. The fastest when the identifiers are not needed.
+ - `format_iban(expr, **options) -> pl.Expr`: the IBAN in groups of four, to show it to people.
+
+A fifth one, `country_status`, tells whether the country is in the registry, see [Non-registry countries](#non-registry-countries).
 
 Parameters:
 
  - `expr`: a column name or a Polars expression, of type `pl.String`, containing IBANs in electronic format.
-    - Electronic format only: no spaces or separators.
+    - Electronic format only, no spaces or separators, unless you use one of the options below.
     - The country code must be uppercase. Lowercase letters are accepted only where the country's definition allows them.
     - Length: 15 to 33 characters depending on the country, as per the registry definition.
+
+Options, all `False` by default:
+
+ - `print_format`: ignores spaces, see [IBANs with spaces or dashes](#ibans-with-spaces-or-dashes).
+ - `allow_dashes`: ignores dashes and spaces.
  - `allow_non_registry`: see [Non-registry countries](#non-registry-countries).
 
 ### Result of `process_ibans_struct`
@@ -110,6 +120,30 @@ df.filter(is_valid_iban("iban"))   # only the valid IBANs
 df.filter(~is_valid_iban("iban"))  # only the invalid ones, without the nulls
 ```
 
+### Result of `format_iban`
+
+A `pl.String`: `"DE44 5001 0517 5407 3249 31"` for `"DE44500105175407324931"`, and null for an invalid IBAN or a null.
+
+### IBANs with spaces or dashes
+
+```python
+from iban_validation_polars import format_iban, is_valid_iban, process_ibans_struct
+
+df = pl.DataFrame({"iban": ["DE44 5001 0517 5407 3249 31", "DE44-5001-0517-5407-3249-31"]})
+
+df.select(
+    spaces=is_valid_iban("iban", print_format=True),  # true, false
+    dashes=is_valid_iban("iban", allow_dashes=True),  # true, true
+    iban=process_ibans_struct("iban", allow_dashes=True).struct.field("valid_iban"),  # DE44500105175407324931, twice
+    print=format_iban("iban", allow_dashes=True),  # DE44 5001 0517 5407 3249 31, twice
+)
+```
+
+The separators can be anywhere, and a text longer than 65 characters is refused. `process_ibans` and
+`process_ibans_struct` return the IBAN without them. Leave these options off for a column in electronic format: it is
+faster, and it shows the IBANs which are not clean. When you need them, they are faster than removing the separators
+with `str.replace_all` first.
+
 ### Input column type
 
 The column given to the plugin must be a `pl.String`. Other types are not converted and raise a
@@ -126,7 +160,7 @@ process_ibans(pl.col("ibans").cast(pl.String))
 ## Non-registry countries
 
 By default, only the official SWIFT IBAN registry countries validate. Pass
-`allow_non_registry=True` to `process_ibans_struct`, `process_ibans` or `is_valid_iban` to additionally accept 22
+`allow_non_registry=True` to any of the four functions above to additionally accept 22
 countries whose account numbers have the shape of an IBAN but are **not** in the official
 registry (community-sourced, weaker guarantees):
 
@@ -138,7 +172,7 @@ df.with_columns(
 
 `allow_non_registry` defaults to `False`, so existing pipelines are unaffected.
 
-Use `country_status(column: pl.Expr) -> pl.Expr` to classify each IBAN as
+Use `country_status(expr, *, print_format=False, allow_dashes=False) -> pl.Expr` to classify each IBAN as
 `"registry"`, `"non_registry"`, or `"invalid"` (null stays null) without needing to decide
 `allow_non_registry` up front - filter or group on the result in pure Polars:
 
@@ -156,14 +190,14 @@ df.with_columns(status=country_status("ibans"))
  - Extracting valid IBANs only, with `df.filter(is_valid_iban("iban"))`
 
 ## Error Handling
-An invalid IBAN never raises an exception: it gives nulls with `process_ibans_struct`, an empty string with `process_ibans`, false with `is_valid_iban` and `"invalid"` with `country_status`.
+An invalid IBAN never raises an exception: it gives nulls with `process_ibans_struct`, an empty string with `process_ibans`, a null with `format_iban`, false with `is_valid_iban` and `"invalid"` with `country_status`.
 Only a column that is not a `pl.String` is an error, see [Input column type](#input-column-type).
 
 ## Credits
 Cheers to the [pyo3-polars project](https://github.com/pola-rs/pyo3-polars)! It made this library possible.
 
 ## Changes
- - 0.1.35: corrected the bank and branch identifiers of Morocco (`MA`, a non-registry country): 3 digits each, instead of 5. For `MA64011519000001205000534921` they are now `011` and `519`. Added the identifiers of Angola, Comoros, Madagascar and Mozambique (`AO`, `KM`, `MG`, `MZ`), also non-registry, which were missing.
+ - 0.1.35: corrected the bank and branch identifiers of Morocco (`MA`, a non-registry country): 3 digits each, instead of 5. For `MA64011519000001205000534921` they are now `011` and `519`. Added the identifiers of Angola, Comoros, Madagascar and Mozambique (`AO`, `KM`, `MG`, `MZ`), also non-registry, which were missing. All the expressions can read IBANs with spaces (`print_format=True`) or with dashes and spaces (`allow_dashes=True`), and the new expression `format_iban` writes them in groups of four. By default, nothing changes: same results, same speed.
  - 0.1.34: added `is_valid_iban`, which returns a Boolean: the fastest expression when the identifiers are not needed. `process_ibans_struct` no longer copies the valid IBANs: `valid_iban` shares the text of the input. All the expressions are faster: on a mix of countries and one core, `process_ibans_struct` and `country_status` about 2 times, `process_ibans` 1.4 to 1.9 times. Same results as before.
  - 0.1.33: the package no longer imports a private module of polars at run time. The Quick Start example no longer needs a file from the repository.
  - 0.1.32: added `process_ibans_struct`, which returns the validated IBAN and the two identifiers in a struct. It is faster than splitting the string of `process_ibans`, which is unchanged. iban_validation_polars is now built as one wheel per platform for all Python versions from 3.10 (abi3), so it also installs on future Python versions. No change in performance from this. `process_ibans` is about 2 times faster and `country_status` about 1.6 times faster: they no longer allocate for each row, and characters are checked with a lookup table. Corrected the documentation of the result (a comma-separated string, not a struct) and documented the accepted column type. A Categorical, Enum, Struct or Decimal column now raises a `ComputeError` instead of aborting the Python process.
