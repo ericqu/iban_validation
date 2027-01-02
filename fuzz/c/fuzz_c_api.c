@@ -109,11 +109,15 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         int bytes = iban_validate_bytes(span, size, flags);
         CHECK(bytes == Valid || bytes < 0);
         CHECK((bytes == Valid) == (code == Valid));
-        CHECK(iban_validate_bytes(span, size, flags | 0x2u) == IBAN_ERR_INVALID_FLAGS);
+        CHECK(iban_validate_bytes(span, size, flags | IBAN_ALLOW_DASHES) == IBAN_ERR_INVALID_FLAGS);
 
         int print = iban_validate_print(span, size, flags);
         CHECK(print == Valid || print < 0);
         if (code == Valid) CHECK(print == Valid);
+        CHECK(iban_validate_print(span, size, flags | 0x4u) == IBAN_ERR_INVALID_FLAGS);
+        int dashes = iban_validate_print(span, size, flags | IBAN_ALLOW_DASHES);
+        CHECK(dashes == Valid || dashes < 0);
+        if (print == Valid) CHECK(dashes == Valid);
 
         IbanData *copy = iban_new_ex(z, flags);
         CHECK((copy != NULL) == (iban_validate_optimized_ex(z, 0, flags) == Valid));

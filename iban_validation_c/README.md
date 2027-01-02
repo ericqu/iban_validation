@@ -71,7 +71,7 @@ None of these functions copies the IBAN, except `iban_new_ex`. They expect the e
 | --- | --- | --- |
 | Null-terminated | Status code | `iban_validate` |
 | Pointer and length | Status code | `iban_validate_bytes` |
-| Pointer and length, with spaces | Status code | `iban_validate_print` |
+| Pointer and length, with spaces (and dashes with `IBAN_ALLOW_DASHES`) | Status code | `iban_validate_print` |
 | Pointer and length | Status code, positions of the identifiers | `iban_validate_span_ex` |
 | Null-terminated | Status code, pointers to the identifiers | `iban_get_view_ex` |
 | Null-terminated | Copy of the IBAN and of its identifiers | `iban_new_ex` |
@@ -132,7 +132,7 @@ On Windows (GNU), add `-lkernel32 -lntdll -luserenv -lws2_32 -ldbghelp -lsynchro
 - Free the result of `iban_new` or `iban_new_ex` with `iban_free` only, never with `free()`, and do not modify its strings.
 - In `iban_validate_short` and `iban_validate_optimized`, a length of 0 means "search for the null terminator". For a
   buffer that is not null-terminated and may be empty, use `iban_validate_span_ex` or `iban_validate_bytes`.
-- Leave the unused bits of `flags` to 0. `iban_validate_bytes` and `iban_validate_print` return
+- Leave the unused bits of `flags` to 0. `IBAN_ALLOW_DASHES` is one, except for `iban_validate_print`. `iban_validate_bytes` and `iban_validate_print` return
   `IBAN_ERR_INVALID_FLAGS` (-9) for them, and `iban_new_ex` returns NULL. The other functions ignore them, until 1.0.
 - All the functions can be called from several threads at once.
 
@@ -153,13 +153,14 @@ for an invalid IBAN. Only `1` means valid: test `status == 1`, not `if (status)`
 | -6 | `ModuloFailed` | The checksum (mod 97) is incorrect |
 | -7 | `InvalidChecksum` | The check digits are 00, 01 or 99, which are never valid |
 | -8 | `IBAN_ERR_NULL_POINTER` | A required pointer is NULL |
-| -9 | `IBAN_ERR_INVALID_FLAGS` | `flags` has a bit this version does not know |
+| -9 | `IBAN_ERR_INVALID_FLAGS` | `flags` has a bit that the function does not know |
 
 Whether an IBAN is valid is stable. For an invalid IBAN, the code is one of its actual problems. If there are several,
 which one is reported is unspecified and may change between functions or versions. `ModuloFailed` is reported only when
 the country, length and characters are all correct.
 
 ## Changes
+ - 0.1.35: corrected the bank and branch identifiers of Morocco (`MA`, a non-registry country): 3 digits each, instead of 5. For `MA64011519000001205000534921` they are now `011` and `519`. Added the identifiers of Angola, Comoros, Madagascar and Mozambique (`AO`, `KM`, `MG`, `MZ`), also non-registry, which were missing. New flag `IBAN_ALLOW_DASHES` for `iban_validate_print`, to ignore dashes as well as spaces.
  - 0.1.34: faster validation in electronic format, no change in behavior: same results and same status codes.
  - 0.1.33: a NULL result pointer is now reported as `IBAN_ERR_NULL_POINTER` (-8) by `iban_validate_short`, `iban_validate_span` and their `_ex` versions, which crashed. Added `iban_validate_bytes`, which only gives a status code for a pointer and a length, `iban_validate_print` for the print format, `iban_new_ex`, which can accept the non-registry countries, and `iban_registry_version`. In these functions, an unknown bit in `flags` is an error, `IBAN_ERR_INVALID_FLAGS` (-9). The macOS library can be moved: a program now needs an rpath to find it (see [Linking](#linking)). The Linux library has a versioned name, `libiban_validation_c.so.0`, and the Windows package includes the import library. Added a Linux ARM64 library. `TooShort`, which is never returned, and several functions will be removed in 1.0, see [Which function to use](#which-function-to-use). Documented what a status code means when an IBAN has several problems. Documented the status codes and which function to use.
  - 0.1.32: `iban_get_view` / `iban_get_view_ex` now reset the view struct on every call. Previously, for a country without a bank or branch identifier (e.g. Germany has no branch), or when validation failed, the view kept a previous call's pointers, or uninitialized memory. Corrected the message for an IBAN of the wrong length. Faster validation: characters are checked with a lookup table instead of one function call each (about 1.2 to 1.3 times faster on valid IBANs, less with `iban_new`, which allocates).

@@ -37,7 +37,7 @@
      ModuloFailed = -6,     /* IBAN checksum (mod-97) is incorrect */
      InvalidChecksum = -7,  /* IBAN checksum is invalid (00, 01, or 99 not allowed) */
      IBAN_ERR_NULL_POINTER = -8, /* a required pointer is NULL, see each function */
-     IBAN_ERR_INVALID_FLAGS = -9, /* flags has a bit this version does not know */
+     IBAN_ERR_INVALID_FLAGS = -9, /* flags has a bit the function does not know */
  };
 
  /**
@@ -103,6 +103,12 @@
   * them, until 1.0.
   */
  #define IBAN_ALLOW_NON_REGISTRY 0x1u
+
+ /**
+  * Pass to iban_validate_print (via `flags`) to ignore dashes (-) as well as spaces. It is an
+  * unknown bit for the other functions, which expect the electronic format.
+  */
+ #define IBAN_ALLOW_DASHES 0x2u
 
  /**
   * Set on IbanValidationResultEx::result_flags / IbanDataViewEx::result_flags
@@ -213,12 +219,13 @@
 
  /**
   * Validates an IBAN in print format, over an explicit byte span: spaces are ignored
-  * anywhere. An input longer than 65 bytes, spaces included, is rejected. To get the
-  * identifiers, remove the spaces and use iban_validate_span_ex.
+  * anywhere, and dashes too with IBAN_ALLOW_DASHES. An input longer than 65 bytes, separators
+  * included, is rejected. To get the identifiers, remove the separators and use
+  * iban_validate_span_ex.
   *
   * @param iban_str Pointer to len bytes of IBAN data (need not be null-terminated)
   * @param len Exact number of valid bytes at iban_str
-  * @param flags Bitmask of IBAN_ALLOW_NON_REGISTRY
+  * @param flags Bitmask of IBAN_ALLOW_NON_REGISTRY and IBAN_ALLOW_DASHES
   * @return Status code (see IbanErrorCode enum values)
   */
  int iban_validate_print(const char* iban_str, size_t len, uint32_t flags);

@@ -5,7 +5,13 @@ from pathlib import Path
 import polars as pl
 from hypothesis import given
 from hypothesis import strategies as st
-from iban_validation_polars import country_status, process_ibans, process_ibans_struct
+from iban_validation_polars import (
+    country_status,
+    format_iban,
+    is_valid_iban,
+    process_ibans,
+    process_ibans_struct,
+)
 
 EXAMPLES = (
     pl.read_csv(
@@ -63,3 +69,22 @@ def test_expressions_agree(values):
             else:
                 assert set(fields.values()) == {None}
                 assert text == (None if iban is None else "")
+
+
+@given(columns, st.booleans(), st.booleans())
+def test_separators_are_the_same_as_removing_them(values, allow_dashes, allow_non_registry):
+    separators = "[ -]" if allow_dashes else " "
+    print_format = {"print_format": not allow_dashes, "allow_dashes": allow_dashes}
+    # Longer than 65 characters is refused, separators included.
+    values = [v for v in values if v is None or len(v.encode()) <= 65]
+    df = pl.DataFrame({"iban": values}, schema={"iban": pl.String})
+    compact = df.select(pl.col("iban").str.replace_all(separators, ""))
+    countries = {"allow_non_registry": allow_non_registry}
+    for function in (process_ibans, process_ibans_struct, is_valid_iban, format_iban):
+        out = df.select(function("iban", **print_format, **countries))
+        assert out.equals(compact.select(function("iban", **countries))), function
+    out = df.select(country_status("iban", **print_format))
+    assert out.equals(compact.select(country_status("iban")))
+    # Formatting, then reading the result back, changes nothing.
+    formatted = df.select(format_iban("iban", **print_format, **countries))
+    assert formatted.equals(formatted.select(format_iban("iban", print_format=True, **countries)))

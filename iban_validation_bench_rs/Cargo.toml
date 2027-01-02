@@ -25,3 +25,7 @@ schwifty = "0.3"
 [[bench]]
 name = "bench_ibv_rs"
 harness = false
+
+[[bench]]
+name = "bench_corpus"
+harness = false

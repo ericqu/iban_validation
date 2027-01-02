@@ -41,7 +41,14 @@
 //! such as [`validate_iban_str`] and [`Iban::new`] remain registry-only. To
 //! opt into the non-registry country set at runtime, use the `_with` variants
 //! ([`validate_iban_str_with`], [`validate_iban_str_print_with`],
-//! [`Iban::new_with`]) with [`CountrySet::WithNonRegistry`].
+//! [`Iban::new_with`], [`OwnedIban::new_with`]) with [`CountrySet::WithNonRegistry`].
+//!
+//! The crate is `no_std`, and never allocates.
+//!
+//! ## Keeping an IBAN
+//!
+//! [`Iban`] borrows its input. To store a validated IBAN, return it from a function or use
+//! `.parse()`, there is [`OwnedIban`], which owns its text without any heap allocation.
 //!
 //! ## Errors
 //!
@@ -53,10 +60,12 @@
 //! For example `XX00` has an unknown country and forbidden check digits:
 //! [`validate_iban_str`] reports the first and [`validate_iban_str_print`] the second.
 
+#![cfg_attr(not(test), no_std)]
+
+use core::error::Error;
+use core::fmt;
+use core::ops::Range;
 use iban_definition::{IBAN_DEFINITIONS, NON_REGISTRY_IBAN_DEFINITIONS};
-use std::error::Error;
-use std::fmt;
-use std::ops::Range;
 use windows::Windows;
 
 // The generated table fills the deprecated `*_pos_*` fields.
@@ -64,8 +73,10 @@ use windows::Windows;
 mod iban_definition;
 #[cfg(feature = "non_registry")]
 pub use iban_definition::NON_REGISTRY_COUNTRIES;
+mod owned_iban;
 mod windows;
 pub use iban_definition::{IBAN_MAX_LEN, IBAN_MIN_LEN, REGISTRY_VERSION};
+pub use owned_iban::OwnedIban;
 
 /// Selects which country set validation should accept.
 ///
@@ -91,6 +102,38 @@ impl From<bool> for CountrySet {
         }
     }
 }
+
+/// What may separate the characters of an IBAN in print format.
+///
+/// The standard (ISO 13616) uses spaces, which is the default. Some people write dashes instead:
+/// `DE44-5001-0517-5407-3249-31`. Accepting them is always an explicit choice, with
+/// [`validate_iban_str_print_with_separators`], [`validate_iban_bytes_print_with_separators`] or
+/// [`OwnedIban::from_print_with_separators`].
+///
+/// Only the ASCII space and the ASCII dash (`-`) count, not the longer dashes or the non-breaking
+/// spaces that a word processor may insert. Separators are ignored anywhere, in any number.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Separators {
+    /// Spaces only.
+    #[default]
+    Spaces,
+    /// Spaces and dashes, even both in the same IBAN.
+    SpacesAndDashes,
+}
+
+impl Separators {
+    #[inline(always)]
+    fn contains(self, byte: u8) -> bool {
+        match self {
+            Separators::Spaces => byte == b' ',
+            Separators::SpacesAndDashes => byte == b' ' || byte == b'-',
+        }
+    }
+}
+
+/// Longest input in print format, separators included.
+const PRINT_LIMIT: usize = 65;
 
 /// The characters accepted at one position, as named by the registry.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -174,7 +217,9 @@ pub enum ValidationError {
     InvalidSizeForCountry,
     /// the modulo mod97 computation for the IBAN is invalid.
     ModuloIncorrect,
-    /// to avoid ambiguities some checksum are invalids (00, 01 and 99).
+    /// The check digits are 00, 01 or 99. They pass the mod 97 test whenever 97, 98 or 02 do:
+    /// accepting them would give two valid IBANs to the same account. ISO 13616-1:2020 (note in
+    /// 6.3) says that "the check digits can only be in the range \[02..98\]".
     InvalidChecksum,
 }
 impl fmt::Display for ValidationError {
@@ -476,7 +521,7 @@ pub fn validate_iban_str_with(input_iban: &str, set: CountrySet) -> Result<bool,
 
 /// Validate an IBAN in user-friendly (print) format.
 /// Spaces are allowed and ignored.
-/// Other characters are rejected.
+/// Other characters are rejected; to accept dashes too, see [`validate_iban_str_print_with_separators`].
 ///
 /// Accepts exactly the IBANs that [`validate_iban_str`] accepts once the spaces are
 /// removed, for an input of at most 65 bytes, spaces included. For an *invalid* input the
@@ -494,6 +539,28 @@ pub fn validate_iban_str_print_with(input: &str, set: CountrySet) -> Result<bool
     validate_iban_bytes_print_with(input.as_bytes(), set).map(|_| true)
 }
 
+/// Same as [`validate_iban_str_print_with`], but what may separate the characters is chosen
+/// with `separators`. Gives nothing for a valid IBAN, as the other functions will from 1.0: their
+/// `bool` is always `true`.
+///
+/// ```
+/// use iban_validation_rs::{CountrySet, Separators, validate_iban_str_print_with_separators};
+///
+/// let check = |s, separators| {
+///     validate_iban_str_print_with_separators(s, CountrySet::Registry, separators)
+/// };
+/// assert!(check("DE44-5001-0517-5407-3249-31", Separators::SpacesAndDashes).is_ok());
+/// assert!(check("DE44 5001 0517 5407 3249 31", Separators::SpacesAndDashes).is_ok());
+/// assert!(check("DE44-5001-0517-5407-3249-31", Separators::Spaces).is_err());
+/// ```
+pub fn validate_iban_str_print_with_separators(
+    input: &str,
+    set: CountrySet,
+    separators: Separators,
+) -> Result<(), ValidationError> {
+    validate_iban_bytes_print_with_separators(input.as_bytes(), set, separators).map(|_| ())
+}
+
 /// Same as [`validate_iban_str_print_with`], for bytes that need not be UTF-8, see
 /// [`validate_iban_bytes_with`]. Gives the definition of the country: its ranges apply to the
 /// IBAN without its spaces.
@@ -501,11 +568,38 @@ pub fn validate_iban_bytes_print_with(
     input: &[u8],
     set: CountrySet,
 ) -> Result<&'static IbanFields, ValidationError> {
-    const RAW_LIMIT: usize = 65;
+    validate_print(input, set, |byte| Separators::Spaces.contains(byte))
+}
 
+/// Same as [`validate_iban_bytes_print_with`], but what may separate the characters is chosen
+/// with `separators`. The ranges of the definition apply to the IBAN without its separators.
+pub fn validate_iban_bytes_print_with_separators(
+    input: &[u8],
+    set: CountrySet,
+    separators: Separators,
+) -> Result<&'static IbanFields, ValidationError> {
+    match separators {
+        Separators::Spaces => validate_iban_bytes_print_with(input, set),
+        Separators::SpacesAndDashes => validate_print(input, set, |byte| {
+            Separators::SpacesAndDashes.contains(byte)
+        }),
+    }
+}
+
+/// Compiled once for each kind of separators, so that accepting more of them costs nothing to
+/// those who do not.
+#[inline(always)]
+fn validate_print(
+    input: &[u8],
+    set: CountrySet,
+    is_separator: impl Fn(u8) -> bool,
+) -> Result<&'static IbanFields, ValidationError> {
     let mut raw = input.iter().copied();
 
-    let mut logical = raw.by_ref().take(RAW_LIMIT).filter(|b| *b != b' ');
+    let mut logical = raw
+        .by_ref()
+        .take(PRINT_LIMIT)
+        .filter(|byte| !is_separator(*byte));
 
     // Read country + check digits
     let mut head = [0u8; 4];
@@ -534,7 +628,7 @@ pub fn validate_iban_bytes_print_with(
         acc = mod97_step(acc, class, byte)?;
     }
 
-    // Anything left, even a space past the raw limit: input too long
+    // Anything left, even a separator past the limit: input too long
     if logical.next().is_some() || raw.next().is_some() {
         return Err(ValidationError::InvalidSizeForCountry);
     }
@@ -581,9 +675,10 @@ pub fn validate_iban_get_numeric_with(
 ///
 /// Everything is borrowed from the validated input, nothing is copied. An owned `String`
 /// would cost a heap allocation per IBAN, which is not ideal for bulk processing. The input
-/// must therefore outlive the `Iban`; to keep a value for longer, copy it, for example with
-/// `iban.get_iban().to_owned()`.
-#[derive(Debug)]
+/// must therefore outlive the `Iban`; to keep a value for longer, convert it to an [`OwnedIban`],
+/// which does not allocate either.
+// Not `Copy`: adding it to an existing type is a breaking change, for 1.0 only.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Iban<'a> {
     /// Private, so that it is read-only: see [`Iban::get_iban`].
     stored_iban: &'a str,

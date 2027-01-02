@@ -5,6 +5,7 @@ import pytest
 from polars.testing import assert_frame_equal
 from iban_validation_polars import (
     country_status,
+    format_iban,
     is_valid_iban,
     process_ibans,
     process_ibans_struct,
@@ -77,7 +78,7 @@ def test_non_registry_default_rejected():
 
 def test_non_registry_opt_in_accepted():
     df = pl.DataFrame(
-        {"ibans": ["AO49012345678901234567890", "MA36012345678901234567890123"]}
+        {"ibans": ["GW68012345678901234567890", "MA36012345678901234567890123"]}
     )
     res = (
         df.with_columns(
@@ -88,9 +89,9 @@ def test_non_registry_opt_in_accepted():
         .unnest("validated")
     )
     assert res["valid_ibans"].to_list() == df["ibans"].to_list()
-    # AO has no bank/branch position data, so those fields are empty (not null)
-    assert res["bank_id"].to_list() == ["", "01234"]
-    assert res["branch_id"].to_list() == ["", "56789"]
+    # GW has no bank/branch position data, so those fields are empty (not null)
+    assert res["bank_id"].to_list() == ["", "012"]
+    assert res["branch_id"].to_list() == ["", "345"]
 
 
 def test_country_status_classification():
@@ -163,15 +164,15 @@ def test_struct():
             "ibans": [
                 "CY17002001280000001200527600",
                 "AT611904300234573201",  # no branch
-                "AO49012345678901234567890",  # non-registry, no bank nor branch
+                "GW68012345678901234567890",  # non-registry, no bank nor branch
                 "Test to fail",
                 "",
                 None,
             ]
         }
     )
-    ao = df["ibans"][2]
-    for allowed, expected in ((False, None), (True, ao)):
+    gw = df["ibans"][2]
+    for allowed, expected in ((False, None), (True, gw)):
         expr = process_ibans_struct("ibans", allow_non_registry=allowed)
         assert df.lazy().select(expr).collect_schema() == {"ibans": STRUCT}
         assert_frame_equal(
@@ -258,3 +259,64 @@ def test_struct_on_sliced_and_chunked_column():
     expected = [value if value == valid else None for value in column]
     assert res["valid_iban"].to_list() == expected
     assert res["bank_id"].to_list() == [value and "19043" for value in expected]
+
+
+MA = "MA64011519000001205000534921"
+DE_PRINT = "DE44 5001 0517 5407 3249 31"
+
+
+@pytest.mark.parametrize(
+    "options, accepted",
+    [
+        ({}, [True, False, False, False, None]),
+        ({"print_format": True}, [True, True, False, False, None]),
+        ({"allow_dashes": True}, [True, True, True, False, None]),
+        ({"allow_dashes": True, "allow_non_registry": True}, [True] * 4 + [None]),
+    ],
+)
+def test_print_format_and_dashes(options, accepted):
+    """Every expression accepts the same IBANs, and returns them without the separators."""
+    gb, de, ma = "GB29NWBK60161331926819", DE_PRINT.replace(" ", ""), MA
+    df = pl.DataFrame({"i": [gb, DE_PRINT, DE_PRINT.replace(" ", "-"), f"{ma[:4]}-{ma[4:]}", None]})
+    status_options = {k: v for k, v in options.items() if k != "allow_non_registry"}
+    out = df.select(
+        valid=is_valid_iban("i", **options),
+        fields=process_ibans_struct("i", **options),
+        text=process_ibans("i", **options),
+        print=format_iban("i", **options),
+        status=country_status("i", **status_options),
+    )
+    assert out["valid"].to_list() == accepted
+
+    def keep(values, otherwise=None):
+        return [v if ok else otherwise for v, ok in zip(values, accepted)]
+
+    assert out["fields"].struct.unnest().to_dict(as_series=False) == {
+        "valid_iban": keep([gb, de, de, ma, None]),
+        "bank_id": keep(["NWBK", "50010517", "50010517", "011", None]),
+        "branch_id": keep(["601613", None, None, "519", None]),
+    }
+    text = keep([f"{gb},NWBK,601613", f"{de},50010517,", f"{de},50010517,", f"{ma},011,519"], "")
+    assert out["text"].to_list() == [*text, None]
+    assert out["print"].to_list() == keep(
+        ["GB29 NWBK 6016 1331 9268 19", DE_PRINT, DE_PRINT, "MA64 0115 1900 0001 2050 0053 4921", None]
+    )
+    # country_status always knows the non-registry countries.
+    statuses = ["registry"] * 3 + ["non_registry"]
+    known = [*accepted[:3], options.get("allow_dashes", False)]
+    assert out["status"].to_list() == [
+        *(s if ok else "invalid" for s, ok in zip(statuses, known)),
+        None,
+    ]
+
+
+def test_print_format_on_sliced_and_chunked_column():
+    column = pl.Series("i", ["bad", DE_PRINT, None]).append(pl.Series("i", [DE_PRINT, "x"]))
+    df = column[1:4].to_frame()
+    out = df.select(process_ibans_struct("i", print_format=True)).unnest("i")
+    de = DE_PRINT.replace(" ", "")
+    assert out["valid_iban"].to_list() == [de, None, de]
+    assert out["bank_id"].to_list() == ["50010517", None, "50010517"]
+    empty = pl.DataFrame({"i": []}, schema={"i": pl.String})
+    assert empty.select(format_iban("i")).schema == {"i": pl.String}
+    assert empty.select(process_ibans_struct("i", allow_dashes=True)).height == 0

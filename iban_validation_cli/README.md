@@ -51,6 +51,7 @@ $ iban_validation_cli --quiet ibans.txt && echo "all good"
 | `-f`, `--format <text\|csv>` | Output format, default `text` |
 | `-q`, `--quiet` | Print nothing; the exit code carries the result |
 | `--print-format` | Accept print format input, removing spaces before validating |
+| `--allow-dashes` | Same as `--print-format`, and dashes are removed too |
 | `--non-registry` | Also accept the 22 community-sourced, non-registry countries |
 | `-h`, `--help` | Usage |
 | `-V`, `--version` | Version, including the IBAN registry the data was generated from |
@@ -70,7 +71,8 @@ standard input is read. A UTF-8 byte order mark at the start of the input is ign
 ## Notes
 
 Validation is the strict electronic-format path of the core crate, so an IBAN written with
-spaces is rejected unless `--print-format` is passed. The country code must be in uppercase. The non-registry countries are
+spaces is rejected unless `--print-format` is passed, and one written with dashes unless `--allow-dashes` is. The country code
+must be in uppercase. The non-registry countries are
 community-sourced rather than SWIFT-registered and are therefore opt-in, matching the
 `CountrySet` behaviour of the other wrappers.
 
@@ -78,6 +80,7 @@ Only the command line (options, output and exit codes) is stable. The functions 
 tests and may change in any version.
 
 ## Changes
+ - 0.1.35: corrected the bank and branch identifiers of Morocco (`MA`, a non-registry country): 3 digits each, instead of 5. For `MA64011519000001205000534921` they are now `011` and `519`. Added the identifiers of Angola, Comoros, Madagascar and Mozambique (`AO`, `KM`, `MG`, `MZ`), also non-registry, which were missing. New option `--allow-dashes`, which removes dashes as well as spaces before validating.
  - 0.1.34: faster validation, no change in behavior.
  - 0.1.33: `--version` also gives the version of the registry as a number. Documented that the country code must be in uppercase.
  - 0.1.32: a UTF-8 byte order mark at the start of the input no longer makes the first IBAN invalid. Closing the output early (`| head`) stops quietly with exit code 141 instead of printing an error. Each IBAN is validated once instead of twice when printing. Corrected the message for an IBAN of the wrong length.

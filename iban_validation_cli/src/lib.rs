@@ -42,6 +42,19 @@ pub struct Args {
     pub country_set: CountrySet,
     /// Accept print format input (spaces are removed before validating).
     pub print_format: bool,
+    /// Same as `print_format`, and dashes are removed too.
+    pub allow_dashes: bool,
+}
+
+impl Args {
+    /// The characters to remove from each line, see [`normalize`].
+    fn separators(&self) -> &'static [char] {
+        match (self.allow_dashes, self.print_format) {
+            (true, _) => &[' ', '-'],
+            (false, true) => &[' '],
+            (false, false) => &[],
+        }
+    }
 }
 
 /// What the command line asked for.
@@ -80,6 +93,7 @@ OPTIONS:
     -f, --format <text|csv>  Output format (default: text)
     -q, --quiet              Print nothing; report the outcome through the exit code
         --print-format       Accept print format input (spaces are removed first)
+        --allow-dashes       Same as --print-format, and dashes are removed too
         --non-registry       Also accept the 22 community-sourced, non-registry countries
     -h, --help               Print this help
     -V, --version            Print version information
@@ -125,6 +139,7 @@ where
             "-V" | "--version" => return Ok(Invocation::Version),
             "-q" | "--quiet" => parsed.quiet = true,
             "--print-format" => parsed.print_format = true,
+            "--allow-dashes" => parsed.allow_dashes = true,
             "--non-registry" => parsed.country_set = CountrySet::WithNonRegistry,
             "-f" | "--format" => {
                 let value = args
@@ -171,15 +186,15 @@ fn set_positional(slot: &mut Option<String>, value: String) -> Result<(), String
     }
 }
 
-/// Normalize one input line: surrounding whitespace is always removed, and inner spaces
-/// are removed as well when print format input was requested.
+/// Normalize one input line: surrounding whitespace is always removed, and so are the
+/// `separators`, wherever they are. There are none unless print format input was requested.
 ///
 /// Borrowing is kept whenever nothing has to be removed, so the common electronic-format
 /// case does not allocate.
-pub fn normalize<'a>(line: &'a str, print_format: bool) -> Cow<'a, str> {
+pub fn normalize<'a>(line: &'a str, separators: &[char]) -> Cow<'a, str> {
     let trimmed = line.trim();
-    if print_format && trimmed.contains(' ') {
-        Cow::Owned(trimmed.replace(' ', ""))
+    if trimmed.contains(separators) {
+        Cow::Owned(trimmed.replace(separators, ""))
     } else {
         Cow::Borrowed(trimmed)
     }
@@ -242,6 +257,7 @@ pub const CSV_HEADER: &str = "iban,valid,bank_id,branch_id,error";
 /// meaningfully validate them.
 pub fn run<R: BufRead, W: Write>(args: &Args, input: R, output: &mut W) -> std::io::Result<Report> {
     let mut report = Report::default();
+    let separators = args.separators();
 
     if !args.quiet && args.format == Format::Csv {
         writeln!(output, "{CSV_HEADER}")?;
@@ -253,7 +269,7 @@ pub fn run<R: BufRead, W: Write>(args: &Args, input: R, output: &mut W) -> std::
             Some(rest) if index == 0 => rest,
             _ => line.as_str(),
         };
-        let candidate = normalize(line, args.print_format);
+        let candidate = normalize(line, separators);
         if candidate.is_empty() {
             continue;
         }
@@ -323,6 +339,7 @@ mod tests {
                 quiet: false,
                 country_set: CountrySet::Registry,
                 print_format: false,
+                allow_dashes: false,
             }))
         );
     }
@@ -404,13 +421,25 @@ mod tests {
             panic!("expected a run invocation");
         };
         assert_eq!(args.country_set, CountrySet::Registry);
-        assert!(!args.print_format);
+        assert!(args.separators().is_empty());
 
         let Ok(Invocation::Run(args)) = run_args(&["--non-registry", "--print-format"]) else {
             panic!("expected a run invocation");
         };
         assert_eq!(args.country_set, CountrySet::WithNonRegistry);
-        assert!(args.print_format);
+        assert_eq!(args.separators(), [' ']);
+
+        // In any order, as --print-format accepts less.
+        for options in [
+            &["--allow-dashes"][..],
+            &["--allow-dashes", "--print-format"],
+            &["--print-format", "--allow-dashes"],
+        ] {
+            let Ok(Invocation::Run(args)) = run_args(options) else {
+                panic!("expected a run invocation");
+            };
+            assert_eq!(args.separators(), [' ', '-']);
+        }
     }
 
     #[test]
@@ -424,15 +453,15 @@ mod tests {
     #[test]
     fn normalize_only_allocates_when_it_must() {
         assert!(matches!(
-            normalize("  DE44500105175407324931  ", false),
+            normalize("  DE44500105175407324931  ", &[]),
             Cow::Borrowed("DE44500105175407324931")
         ));
         assert!(matches!(
-            normalize("DE44 5001 0517 5407 3249 31", false),
+            normalize("DE44 5001 0517 5407 3249 31", &[]),
             Cow::Borrowed("DE44 5001 0517 5407 3249 31")
         ));
         assert_eq!(
-            normalize(" DE44 5001 0517 5407 3249 31 ", true),
+            normalize(" DE44 5001 0517 5407 3249 31 ", &[' ']),
             "DE44500105175407324931"
         );
     }

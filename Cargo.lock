@@ -1033,7 +1033,7 @@ dependencies = [
 
 [[package]]
 name = "iban_validation_bench_rs"
-version = "0.1.34"
+version = "0.1.35"
 dependencies = [
  "criterion 0.8.2",
  "iban",
@@ -1047,14 +1047,14 @@ dependencies = [
 
 [[package]]
 name = "iban_validation_c"
-version = "0.1.34"
+version = "0.1.35"
 dependencies = [
  "iban_validation_rs",
 ]
 
 [[package]]
 name = "iban_validation_cli"
-version = "0.1.34"
+version = "0.1.35"
 dependencies = [
  "iban_validation_rs",
  "proptest",
@@ -1062,7 +1062,7 @@ dependencies = [
 
 [[package]]
 name = "iban_validation_polars"
-version = "0.1.34"
+version = "0.1.35"
 dependencies = [
  "iban_validation_rs",
  "polars",
@@ -1075,7 +1075,7 @@ dependencies = [
 
 [[package]]
 name = "iban_validation_py"
-version = "0.1.34"
+version = "0.1.35"
 dependencies = [
  "iban_validation_rs",
  "pyo3",
@@ -1083,16 +1083,18 @@ dependencies = [
 
 [[package]]
 name = "iban_validation_rs"
-version = "0.1.34"
+version = "0.1.35"
 dependencies = [
  "criterion 0.5.1",
  "divan",
  "proptest",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
 name = "iban_validation_rs-fuzz"
-version = "0.1.34"
+version = "0.1.35"
 dependencies = [
  "iban_validation_c",
  "iban_validation_rs",
@@ -1101,7 +1103,7 @@ dependencies = [
 
 [[package]]
 name = "iban_validation_wasm"
-version = "0.1.34"
+version = "0.1.35"
 dependencies = [
  "iban_validation_rs",
  "wasm-bindgen",

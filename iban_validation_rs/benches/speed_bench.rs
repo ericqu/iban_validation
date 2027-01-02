@@ -1,5 +1,8 @@
 use criterion::{Criterion, Throughput, black_box, criterion_group, criterion_main};
-use iban_validation_rs::{validate_iban_get_numeric, validate_iban_str, validate_iban_str_print};
+use iban_validation_rs::{
+    CountrySet, Iban, OwnedIban, Separators, validate_iban_get_numeric, validate_iban_str,
+    validate_iban_str_print, validate_iban_str_print_with_separators,
+};
 
 pub fn bench_validate_iban_str(c: &mut Criterion) {
     c.bench_function("bench_validate_iban_str", |b| {
@@ -139,6 +142,38 @@ pub fn iban_validation_new_struct(c: &mut Criterion) {
     });
 }
 
+/// The owned type, and the print format with dashes: to compare with the benches above.
+pub fn owned_and_dashes(c: &mut Criterion) {
+    const DASHES: &str = "DE44-5001-0517-5407-3249-31";
+    let dashes = Separators::SpacesAndDashes;
+    let owned = OwnedIban::new("DE44500105175407324931").unwrap();
+    c.bench_function("owned_iban_new", |b| {
+        b.iter(|| OwnedIban::new(black_box("DE44500105175407324931")))
+    });
+    c.bench_function("iban_to_owned_string", |b| {
+        b.iter(|| Iban::new(black_box("DE44500105175407324931")).map(|i| i.get_iban().to_owned()))
+    });
+    c.bench_function("owned_iban_from_print", |b| {
+        b.iter(|| OwnedIban::from_print(black_box("DE44 5001 0517 5407 3249 31")))
+    });
+    c.bench_function("owned_iban_from_print_dashes", |b| {
+        b.iter(|| {
+            OwnedIban::from_print_with_separators(black_box(DASHES), CountrySet::Registry, dashes)
+        })
+    });
+    c.bench_function("validate_iban_str_print_dashes", |b| {
+        b.iter(|| {
+            validate_iban_str_print_with_separators(black_box(DASHES), CountrySet::Registry, dashes)
+        })
+    });
+    c.bench_function("owned_iban_as_str", |b| {
+        b.iter(|| black_box(&owned).as_str().len())
+    });
+    c.bench_function("owned_iban_as_iban", |b| {
+        b.iter(|| black_box(&owned).as_iban().bank_id().is_some())
+    });
+}
+
 /// Columns rather than one IBAN: the example of every country, then the same damaged in one
 /// way. Letters where a country accepts both digits and letters take a slower path.
 pub fn columns(c: &mut Criterion) {
@@ -203,6 +238,7 @@ criterion_group!(
     bench_validate_iban_num,
     bench_validate_iban_str_long,
     iban_validation_new_struct,
-    bench_validate_print_iban_str
+    bench_validate_print_iban_str,
+    owned_and_dashes
 );
 criterion_main!(benches);

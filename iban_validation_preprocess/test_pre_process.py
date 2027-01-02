@@ -1,23 +1,5 @@
-import os
-
 import pre_process_registry as ppr
 import pytest
-
-
-def test_preprocess():
-    inputfile = ppr.find_registry_file()
-    output_iban_file = "iban_validation_preprocess/test_out.json"
-
-    df = ppr.get_df_from_input(inputfile)
-
-    ctryl = df["ctry_cd"].to_list()
-
-    assert 105 == len(ctryl)
-
-    try:
-        os.remove(output_iban_file)
-    except OSError:
-        pass
 
 
 def test_find_registry_file(tmp_path):

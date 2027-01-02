@@ -12,3 +12,5 @@ patchelf; platform_system == 'Linux'
 pytest
 hypothesis
 polars
+# reads the registry PDF
+pypdf

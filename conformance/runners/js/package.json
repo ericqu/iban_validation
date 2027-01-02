@@ -1,0 +1,1 @@
+{"name":"iban-conformance-runner","private":true,"dependencies":{"iban":"0.0.14","ibantools":"4.5.8"}}

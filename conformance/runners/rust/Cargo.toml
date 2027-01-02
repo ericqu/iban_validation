@@ -1,0 +1,11 @@
+[package]
+name = "iban_conformance_runner"
+version = "0.1.0"
+edition = "2021"
+
+[workspace]
+
+[dependencies]
+iban_check = { package = "iban-check", version = "0.2.0" }
+iban_validate = { package = "iban_validate", version = "5.0.1" }
+iban_short = { package = "iban", version = "0.2.0" }

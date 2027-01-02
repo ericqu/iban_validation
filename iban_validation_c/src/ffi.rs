@@ -8,8 +8,8 @@ use std::ptr;
 use std::slice;
 
 use iban_validation_rs::{
-    CountrySet, Iban, IbanFields, ValidationError, is_non_registry_country,
-    validate_iban_bytes_print_with, validate_iban_bytes_with, validate_iban_str,
+    CountrySet, Iban, IbanFields, Separators, ValidationError, is_non_registry_country,
+    validate_iban_bytes_print_with_separators, validate_iban_bytes_with, validate_iban_str,
     validate_iban_str_with, validate_iban_with_data_with,
 };
 
@@ -21,6 +21,10 @@ const MAX_IBAN_LEN: usize = iban_validation_rs::IBAN_MAX_LEN as usize;
 /// registry (community-sourced, weaker guarantees). Registry-only (the default) when unset.
 pub const IBAN_ALLOW_NON_REGISTRY: u32 = 0x1;
 
+/// Pass to [`iban_validate_print`] only (via `flags`) to ignore dashes (`-`) as well as
+/// spaces.
+pub const IBAN_ALLOW_DASHES: u32 = 0x2;
+
 /// Set on `IbanValidationResultEx::result_flags` / `IbanDataViewEx::result_flags`
 /// when the matched country is one of the opt-in, non-registry countries.
 pub const IBAN_RESULT_NON_REGISTRY: u32 = 0x1;
@@ -30,12 +34,12 @@ fn country_set(flags: u32) -> CountrySet {
     (flags & IBAN_ALLOW_NON_REGISTRY != 0).into()
 }
 
-/// Whether `flags` has a bit this version does not know. Ignoring it would silently skip
+/// Whether `flags` has a bit that is not in `known`, those the function accepts. Ignoring it would silently skip
 /// what the caller asked for. The `_ex` functions released before 0.1.33 still ignore such
 /// bits: rejecting them is a breaking change, for 1.0.
 #[inline]
-fn has_unknown_flags(flags: u32) -> bool {
-    flags & !IBAN_ALLOW_NON_REGISTRY != 0
+fn has_unknown_flags(flags: u32, known: u32) -> bool {
+    flags & !known != 0
 }
 
 /// Maps a core validation error to the corresponding C error code.
@@ -434,7 +438,7 @@ pub unsafe extern "C" fn iban_validate_bytes(
     len: usize,
     flags: u32,
 ) -> c_int {
-    if has_unknown_flags(flags) {
+    if has_unknown_flags(flags, IBAN_ALLOW_NON_REGISTRY) {
         return IbanErrorCode::InvalidFlags as c_int;
     }
     if !(MIN_IBAN_LEN..=MAX_IBAN_LEN).contains(&len) {
@@ -448,12 +452,13 @@ pub unsafe extern "C" fn iban_validate_bytes(
 }
 
 /// Validates an IBAN in print format, over an explicit byte span: spaces are ignored
-/// anywhere. An input longer than 65 bytes, spaces included, is rejected. To get the
-/// identifiers, remove the spaces and use [`iban_validate_span_ex`].
+/// anywhere, and dashes too with `IBAN_ALLOW_DASHES`. An input longer than 65 bytes,
+/// separators included, is rejected. To get the identifiers, remove the separators and use
+/// [`iban_validate_span_ex`].
 ///
 /// @param iban_str Pointer to `len` bytes of IBAN data (need not be NUL-terminated)
 /// @param len Exact number of valid bytes at `iban_str`
-/// @param flags Bitmask of `IBAN_ALLOW_NON_REGISTRY`
+/// @param flags Bitmask of `IBAN_ALLOW_NON_REGISTRY` and `IBAN_ALLOW_DASHES`
 /// @return Status code (see IbanErrorCode enum values)
 ///
 /// # Safety
@@ -467,7 +472,7 @@ pub unsafe extern "C" fn iban_validate_print(
 ) -> c_int {
     // The limit of the core library, which would read no further.
     const MAX_PRINT_LEN: usize = 65;
-    if has_unknown_flags(flags) {
+    if has_unknown_flags(flags, IBAN_ALLOW_NON_REGISTRY | IBAN_ALLOW_DASHES) {
         return IbanErrorCode::InvalidFlags as c_int;
     }
     if !(1..=MAX_PRINT_LEN).contains(&len) {
@@ -477,7 +482,15 @@ pub unsafe extern "C" fn iban_validate_print(
         return IbanErrorCode::NullPointer as c_int;
     }
     let bytes = unsafe { slice::from_raw_parts(iban_str as *const u8, len) };
-    status_code(validate_iban_bytes_print_with(bytes, country_set(flags)).map(|_| true))
+    let separators = if flags & IBAN_ALLOW_DASHES != 0 {
+        Separators::SpacesAndDashes
+    } else {
+        Separators::Spaces
+    };
+    status_code(
+        validate_iban_bytes_print_with_separators(bytes, country_set(flags), separators)
+            .map(|_| true),
+    )
 }
 
 /// Same as [`iban_validate_span`], with `flags` selecting the accepted country set
@@ -716,7 +729,7 @@ pub unsafe extern "C" fn iban_new(iban_str: *const c_char) -> *mut IbanData {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn iban_new_ex(iban_str: *const c_char, flags: u32) -> *mut IbanData {
     // Safety check for null pointer
-    if iban_str.is_null() || has_unknown_flags(flags) {
+    if iban_str.is_null() || has_unknown_flags(flags, IBAN_ALLOW_NON_REGISTRY) {
         return ptr::null_mut();
     }
 
@@ -1919,7 +1932,7 @@ mod tests {
         }
         let with_branch = CString::new("GB29NWBK60161331926819").unwrap();
         let no_branch = CString::new("DE89370400440532013000").unwrap();
-        let no_ids = CString::new("AO49012345678901234567890").unwrap();
+        let no_ids = CString::new("GW68012345678901234567890").unwrap();
         let invalid = CString::new("DE89370400440532013001").unwrap();
         let too_short = CString::new("DE").unwrap();
         // Never dereferenced: stands in for uninitialized memory.
@@ -2100,8 +2113,8 @@ mod tests {
             out_data.result_flags & IBAN_RESULT_NON_REGISTRY,
             IBAN_RESULT_NON_REGISTRY
         );
-        assert_eq!(unsafe { out_data.bank_id.as_str().unwrap() }, "01234");
-        assert_eq!(unsafe { out_data.branch_id.as_str().unwrap() }, "56789");
+        assert_eq!(unsafe { out_data.bank_id.as_str().unwrap() }, "012");
+        assert_eq!(unsafe { out_data.branch_id.as_str().unwrap() }, "345");
     }
 
     #[test]
@@ -2186,12 +2199,44 @@ mod tests {
     }
 
     #[test]
+    fn test_validate_print_with_dashes() {
+        let check = |input: &[u8], flags| unsafe {
+            iban_validate_print(input.as_ptr() as *const c_char, input.len(), flags)
+        };
+        let both = IBAN_ALLOW_DASHES | IBAN_ALLOW_NON_REGISTRY;
+        assert_eq!(check(b"DE44-5001-0517-5407-3249-31", 0), -4);
+        for input in [
+            &b"DE44-5001-0517-5407-3249-31"[..],
+            b"DE44 5001 0517-5407-3249 31",
+            b"DE44500105175407324931",
+        ] {
+            assert_eq!(check(input, IBAN_ALLOW_DASHES), 1);
+            assert_eq!(check(input, both), 1);
+        }
+        assert_eq!(check(b"DE44-5001-0517-5407-3249-32", IBAN_ALLOW_DASHES), -6);
+        let ma = b"MA64-0115-1900-0001-2050-0053-4921";
+        assert_eq!(check(ma, IBAN_ALLOW_DASHES), -3);
+        assert_eq!(check(ma, both), 1);
+
+        let padded = |dashes| [b"DE44500105175407324931".to_vec(), vec![b'-'; dashes]].concat();
+        assert_eq!(check(&padded(65 - 22), IBAN_ALLOW_DASHES), 1);
+        assert_eq!(check(&padded(66 - 22), IBAN_ALLOW_DASHES), -5);
+    }
+
+    #[test]
     fn test_unknown_flags_are_an_error() {
         let iban = c"DE44500105175407324931";
-        for flags in [0x2, 0x3, 0x8000_0000, u32::MAX] {
+        for flags in [0x4, 0x5, 0x8000_0000, u32::MAX] {
             unsafe {
                 assert_eq!(iban_validate_bytes(iban.as_ptr(), 22, flags), -9);
                 assert_eq!(iban_validate_print(iban.as_ptr(), 22, flags), -9);
+                assert!(iban_new_ex(iban.as_ptr(), flags).is_null());
+            }
+        }
+        // Only for the print format: the other functions would silently not do what it says.
+        for flags in [IBAN_ALLOW_DASHES, IBAN_ALLOW_DASHES | 0x1] {
+            unsafe {
+                assert_eq!(iban_validate_bytes(iban.as_ptr(), 22, flags), -9);
                 assert!(iban_new_ex(iban.as_ptr(), flags).is_null());
             }
         }
@@ -2204,8 +2249,8 @@ mod tests {
             assert!(iban_new(iban.as_ptr()).is_null());
             assert!(iban_new_ex(iban.as_ptr(), 0).is_null());
             let data = iban_new_ex(iban.as_ptr(), IBAN_ALLOW_NON_REGISTRY);
-            assert_eq!(CStr::from_ptr((*data).bank_id).to_str(), Ok("01234"));
-            assert_eq!(CStr::from_ptr((*data).branch_id).to_str(), Ok("56789"));
+            assert_eq!(CStr::from_ptr((*data).bank_id).to_str(), Ok("012"));
+            assert_eq!(CStr::from_ptr((*data).branch_id).to_str(), Ok("345"));
             iban_free(data);
         }
     }

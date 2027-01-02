@@ -1,0 +1,4 @@
+pypdf
+iban_validation_py==0.1.34
+schwifty==2026.11.4
+python-stdnum==2.2

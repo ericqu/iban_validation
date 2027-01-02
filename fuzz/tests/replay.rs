@@ -56,8 +56,9 @@ fn seeds_and_mutations() {
         check_all(&[b, b"\0trailing"].concat());
         let spaced: Vec<u8> = b.chunks(4).collect::<Vec<_>>().join(&b' ');
         check_all(&spaced);
+        check_all(&b.chunks(4).collect::<Vec<_>>().join(&b'-'));
         for i in 0..b.len() {
-            for replacement in [b'0', b'Z', b'a', b' ', 0, 0xC3] {
+            for replacement in [b'0', b'Z', b'a', b' ', b'-', 0, 0xC3] {
                 let mut m = b.to_vec();
                 m[i] = replacement;
                 check_all(&m);
@@ -78,6 +79,7 @@ fn edge_cases() {
         "DE44é00105175407324931".as_bytes(),
         &[b'A'; 200],
         &[b' '; 100],
+        &[b'-'; 100],
     ] {
         check_all(input);
     }
