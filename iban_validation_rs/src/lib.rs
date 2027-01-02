@@ -247,12 +247,22 @@ fn mod97_step(acc: u8, class: CharClass, byte: u8) -> Result<u8, ValidationError
 }
 
 /// Add the first 4 characters, which the IBAN checksum takes last.
+///
+/// The country must have been looked up before: its two characters are then known to be
+/// uppercase letters, so they need neither a check nor a lookup.
 #[inline(always)]
 fn mod97_head(acc: u8, head: [u8; 4]) -> Result<u8, ValidationError> {
-    let acc = mod97_step(acc, CharClass::A, head[0])?;
-    let acc = mod97_step(acc, CharClass::A, head[1])?;
-    let acc = mod97_step(acc, CharClass::N, head[2])?;
-    mod97_step(acc, CharClass::N, head[3])
+    debug_assert!(head[0].is_ascii_uppercase() && head[1].is_ascii_uppercase());
+    let digit = |byte: u8| match CHAR_VALUES[CharClass::N as usize][byte as usize] {
+        REJECTED => Err(ValidationError::StructureIncorrectForCountry),
+        value => Ok(value as u32),
+    };
+    let check = digit(head[2])? * 10 + digit(head[3])?;
+    // 'A' is 10, 'B' is 11...
+    let letter = |byte: u8| (byte - b'A' + 10) as u32;
+    let country = letter(head[0]) * 100 + letter(head[1]);
+    // The head is 6 digits long once converted, and 10^6 mod 97 = 27.
+    Ok(((acc as u32 * 27 + country * 100 + check) % 97) as u8)
 }
 
 /// Position of a country code in a [`CountryIndex`], `None` when not two uppercase letters.
