@@ -11,6 +11,13 @@ wasm-pack build iban_validation_wasm --target web --release       # for a browse
 wasm-pack build iban_validation_wasm --target bundler --release   # for a bundler such as webpack
 ```
 
+WebAssembly SIMD makes `validate_iban_js` about 1.3 times faster. It is off by default, as older browsers cannot load
+such a module (it needs Chrome 91, Firefox 89, Safari 16.4, Node.js 16.4 or later). To turn it on:
+
+```sh
+RUSTFLAGS="-C target-feature=+simd128" wasm-pack build iban_validation_wasm --target web --release
+```
+
 The JavaScript module, its TypeScript definitions and the `.wasm` file are written to `iban_validation_wasm/pkg`.
 
 ## Use
@@ -61,6 +68,7 @@ non_registry_countries_js(); // ["AO", "BF", ...]
 The argument defaults to `false`/omitted, so existing calls are unaffected.
 
 ## Changes
+ - 0.1.34: documented the SIMD build. No change in behavior.
  - 0.1.33: documentation only, no change in behavior. Added how to build and use the package, and that an invalid IBAN throws.
  - 0.1.32: corrected the error message for an IBAN of the wrong length (it said the length "does match"). Faster validation: characters are checked with a lookup table instead of one function call each.
  - 0.1.31: added the Åland Islands (`AX`), which the registry lists under Finland and which were wrongly rejected. rust updated to 1.100.1.

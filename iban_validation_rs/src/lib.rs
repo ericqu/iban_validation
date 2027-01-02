@@ -57,12 +57,14 @@ use iban_definition::{IBAN_DEFINITIONS, NON_REGISTRY_IBAN_DEFINITIONS};
 use std::error::Error;
 use std::fmt;
 use std::ops::Range;
+use windows::Windows;
 
 // The generated table fills the deprecated `*_pos_*` fields.
 #[allow(deprecated)]
 mod iban_definition;
 #[cfg(feature = "non_registry")]
 pub use iban_definition::NON_REGISTRY_COUNTRIES;
+mod windows;
 pub use iban_definition::{IBAN_MAX_LEN, IBAN_MIN_LEN, REGISTRY_VERSION};
 
 /// Selects which country set validation should accept.
@@ -247,12 +249,22 @@ fn mod97_step(acc: u8, class: CharClass, byte: u8) -> Result<u8, ValidationError
 }
 
 /// Add the first 4 characters, which the IBAN checksum takes last.
+///
+/// The country must have been looked up before: its two characters are then known to be
+/// uppercase letters, so they need neither a check nor a lookup.
 #[inline(always)]
 fn mod97_head(acc: u8, head: [u8; 4]) -> Result<u8, ValidationError> {
-    let acc = mod97_step(acc, CharClass::A, head[0])?;
-    let acc = mod97_step(acc, CharClass::A, head[1])?;
-    let acc = mod97_step(acc, CharClass::N, head[2])?;
-    mod97_step(acc, CharClass::N, head[3])
+    debug_assert!(head[0].is_ascii_uppercase() && head[1].is_ascii_uppercase());
+    let digit = |byte: u8| match CHAR_VALUES[CharClass::N as usize][byte as usize] {
+        REJECTED => Err(ValidationError::StructureIncorrectForCountry),
+        value => Ok(value as u32),
+    };
+    let check = digit(head[2])? * 10 + digit(head[3])?;
+    // 'A' is 10, 'B' is 11...
+    let letter = |byte: u8| (byte - b'A' + 10) as u32;
+    let country = letter(head[0]) * 100 + letter(head[1]);
+    // The head is 6 digits long once converted, and 10^6 mod 97 = 27.
+    Ok(((acc as u32 * 27 + country * 100 + check) % 97) as u8)
 }
 
 /// Position of a country code in a [`CountryIndex`], `None` when not two uppercase letters.
@@ -270,6 +282,9 @@ type CountryIndex = [u8; 26 * 26];
 const NO_COUNTRY: u8 = u8::MAX;
 static REGISTRY_INDEX: CountryIndex = generate_index(&IBAN_DEFINITIONS);
 static NON_REGISTRY_INDEX: CountryIndex = generate_index(&NON_REGISTRY_IBAN_DEFINITIONS);
+static REGISTRY_WINDOWS: [Windows; IBAN_DEFINITIONS.len()] = windows::generate(&IBAN_DEFINITIONS);
+static NON_REGISTRY_WINDOWS: [Windows; NON_REGISTRY_IBAN_DEFINITIONS.len()] =
+    windows::generate(&NON_REGISTRY_IBAN_DEFINITIONS);
 
 /// Evaluated at compile time, so the assertions are compile errors.
 const fn generate_index(definitions: &[IbanFields]) -> CountryIndex {
@@ -292,27 +307,44 @@ fn find(
     cc: [u8; 2],
     index: &CountryIndex,
     definitions: &'static [IbanFields],
-) -> Option<&'static IbanFields> {
+    windows: &'static [Windows],
+) -> Option<(&'static IbanFields, &'static Windows)> {
     // `get` covers NO_COUNTRY: no table is that long, see `generate_index`.
-    definitions.get(index[index_position(cc)?] as usize)
+    let position = index[index_position(cc)?] as usize;
+    Some((definitions.get(position)?, windows.get(position)?))
 }
 
 /// Look up a country's definition in the given [`CountrySet`]: the registry first, then
 /// the opt-in countries (none when the `non_registry` feature is not compiled in).
 #[inline]
 fn get_iban_fields_with(cc: [u8; 2], set: CountrySet) -> Option<&'static IbanFields> {
-    find(cc, &REGISTRY_INDEX, &IBAN_DEFINITIONS).or_else(|| match set {
+    get_country(cc, set).map(|(fields, _)| fields)
+}
+
+/// Same as [`get_iban_fields_with`], with what [`windows::check`] needs.
+#[inline]
+fn get_country(cc: [u8; 2], set: CountrySet) -> Option<(&'static IbanFields, &'static Windows)> {
+    find(cc, &REGISTRY_INDEX, &IBAN_DEFINITIONS, &REGISTRY_WINDOWS).or_else(|| match set {
         CountrySet::Registry => None,
-        CountrySet::WithNonRegistry => {
-            find(cc, &NON_REGISTRY_INDEX, &NON_REGISTRY_IBAN_DEFINITIONS)
-        }
+        CountrySet::WithNonRegistry => find(
+            cc,
+            &NON_REGISTRY_INDEX,
+            &NON_REGISTRY_IBAN_DEFINITIONS,
+            &NON_REGISTRY_WINDOWS,
+        ),
     })
 }
 
 /// Whether `cc` identifies one of the opt-in, non-registry countries (always
 /// `false` when the `non_registry` feature is not compiled in).
 pub fn is_non_registry_country(cc: [u8; 2]) -> bool {
-    find(cc, &NON_REGISTRY_INDEX, &NON_REGISTRY_IBAN_DEFINITIONS).is_some()
+    find(
+        cc,
+        &NON_REGISTRY_INDEX,
+        &NON_REGISTRY_IBAN_DEFINITIONS,
+        &NON_REGISTRY_WINDOWS,
+    )
+    .is_some()
 }
 
 /// const storage for the comprehensive modulo operation
@@ -396,7 +428,7 @@ pub fn validate_iban_bytes_with(
     let Some(&country) = bytes.first_chunk::<2>() else {
         return Err(ValidationError::MissingCountry);
     };
-    let iban_data = get_iban_fields_with(country, set).ok_or(ValidationError::InvalidCountry)?;
+    let (iban_data, windows) = get_country(country, set).ok_or(ValidationError::InvalidCountry)?;
 
     let Some((&head, bban)) = bytes.split_first_chunk::<4>() else {
         return Err(ValidationError::InvalidSizeForCountry);
@@ -410,6 +442,13 @@ pub fn validate_iban_bytes_with(
         return Err(ValidationError::InvalidChecksum);
     }
 
+    match windows::check(bytes, windows) {
+        Some(true) => return Ok(iban_data),
+        Some(false) => return Err(ValidationError::ModuloIncorrect),
+        None => {}
+    }
+
+    // Decides what the windows cannot, and finds the error.
     let mut acc = 0;
     for (&class, &byte) in iban_data.bban_structure.iter().zip(bban) {
         acc = mod97_step(acc, class, byte)?;
@@ -719,6 +758,147 @@ mod tests {
             ] {
                 let expected = tables.into_iter().flatten().find(|f| f.ctry_cd == cc);
                 assert_eq!(get_iban_fields_with(cc, set), expected, "{cc:?}");
+            }
+        }
+    }
+
+    /// What validation did before `windows`: one table lookup per character, for every IBAN.
+    fn validate_with_table_walk(
+        bytes: &[u8],
+        set: CountrySet,
+    ) -> Result<&'static IbanFields, ValidationError> {
+        let Some(&country) = bytes.first_chunk::<2>() else {
+            return Err(ValidationError::MissingCountry);
+        };
+        let fields = get_iban_fields_with(country, set).ok_or(ValidationError::InvalidCountry)?;
+        if bytes.len() != fields.bban_structure.len() + 4 {
+            return Err(ValidationError::InvalidSizeForCountry);
+        }
+        if matches!(&bytes[2..4], b"00" | b"01" | b"99") {
+            return Err(ValidationError::InvalidChecksum);
+        }
+        match table_walk(bytes, fields.bban_structure)? {
+            1 => Ok(fields),
+            _ => Err(ValidationError::ModuloIncorrect),
+        }
+    }
+
+    /// The remainder modulo 97, computed one character at a time.
+    fn table_walk(iban: &[u8], structure: &[CharClass]) -> Result<u8, ValidationError> {
+        use CharClass::{A, N};
+        let (head, bban) = iban.split_at(4);
+        let classes = structure.iter().chain(&[A, A, N, N]);
+        classes
+            .zip(bban.iter().chain(head))
+            .try_fold(0, |acc, (&class, &byte)| mod97_step(acc, class, byte))
+    }
+
+    /// Deterministic random numbers, as the crate has no dependency for them.
+    struct Random(u64);
+
+    impl Random {
+        fn below(&mut self, limit: usize) -> usize {
+            self.0 ^= self.0 << 13;
+            self.0 ^= self.0 >> 7;
+            self.0 ^= self.0 << 17;
+            (self.0 >> 20) as usize % limit
+        }
+
+        fn pick(&mut self, characters: &[u8]) -> u8 {
+            characters[self.below(characters.len())]
+        }
+
+        /// A valid IBAN. `c` has the characters to use where the class is `C`.
+        fn iban(&mut self, country: [u8; 2], structure: &[CharClass], c: &[u8]) -> Vec<u8> {
+            let mut iban = vec![country[0], country[1], b'0', b'0'];
+            iban.extend(structure.iter().map(|class| match class {
+                CharClass::N => self.pick(DIGITS),
+                CharClass::A => self.pick(UPPERCASE),
+                CharClass::C => self.pick(c),
+            }));
+            let check = 98 - table_walk(&iban, structure).unwrap();
+            iban[2..4].copy_from_slice(&[b'0' + check / 10, b'0' + check % 10]);
+            iban
+        }
+    }
+
+    const DIGITS: &[u8] = b"0123456789";
+    const UPPERCASE: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const ALPHANUMERIC: &[u8] = b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+
+    /// The same result as the table walk, and the same error, on valid and damaged IBANs of
+    /// every country.
+    #[test]
+    fn same_result_as_the_table_walk() {
+        let mut random = Random(0x9E37_79B9_7F4A_7C15);
+        let registry = IBAN_DEFINITIONS.iter();
+        for fields in registry.chain(&NON_REGISTRY_IBAN_DEFINITIONS) {
+            for round in 0..200 {
+                let c = if round % 2 == 0 { DIGITS } else { ALPHANUMERIC };
+                let valid = random.iban(fields.ctry_cd, fields.bban_structure, c);
+                assert_eq!(
+                    validate_iban_bytes_with(&valid, CountrySet::WithNonRegistry),
+                    Ok(fields)
+                );
+
+                let position = random.below(valid.len());
+                let other = random.below(valid.len());
+                let mut damaged = vec![valid.clone(); 7];
+                damaged[1][position] = random.pick(ALPHANUMERIC);
+                damaged[2][position] = random.below(256) as u8;
+                damaged[3].swap(position, other);
+                damaged[4].remove(position);
+                damaged[5].insert(position, random.pick(DIGITS));
+                damaged[6][2..4].copy_from_slice([b"00", b"01", b"99"][random.below(3)]);
+                for iban in &damaged {
+                    for set in [CountrySet::Registry, CountrySet::WithNonRegistry] {
+                        assert_eq!(
+                            validate_iban_bytes_with(iban, set),
+                            validate_with_table_walk(iban, set),
+                            "{:?}",
+                            String::from_utf8_lossy(iban)
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    /// Every length the two windows can cover, including those that no country uses, with each
+    /// class at every position.
+    #[test]
+    fn windows_agree_with_the_table_walk_for_every_length() {
+        use CharClass::{A, C, N};
+        static CLASSES: [CharClass; 31] = [
+            N, A, C, N, A, C, N, A, C, N, A, C, N, A, C, N, A, C, N, A, C, N, A, C, N, A, C, N, A,
+            C, N,
+        ];
+        let mut random = Random(0x2545_F491_4F6C_DD1D);
+        for len in 15..=33 {
+            for first_class in 0..3 {
+                let structure = &CLASSES[first_class..first_class + len - 4];
+                let fields = IbanFields {
+                    ctry_cd: *b"QZ",
+                    bban_structure: structure,
+                    ..Default::default()
+                };
+                let [windows] = windows::generate(&[fields]);
+                for _ in 0..200 {
+                    let mut iban = random.iban(*b"QZ", structure, DIGITS);
+                    // Shorter than a window: left to the table walk.
+                    let expected = (len >= 16).then_some(true);
+                    assert_eq!(windows::check(&iban, &windows), expected, "length {len}");
+
+                    // Any change after the country code, which the lookup checked already.
+                    let position = 2 + random.below(len - 2);
+                    iban[position] = random.below(256) as u8;
+                    if let Some(is_valid) = windows::check(&iban, &windows) {
+                        assert_eq!(
+                            table_walk(&iban, structure).map(|acc| acc == 1),
+                            Ok(is_valid)
+                        );
+                    }
+                }
             }
         }
     }

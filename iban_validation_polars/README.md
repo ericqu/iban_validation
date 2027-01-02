@@ -55,18 +55,18 @@ On an older CPU, or a virtual machine that hides AVX2, install from source: `pip
 
 ## Polars compatibility
 <!-- polars-compat:start -->
-iban_validation_polars 0.1.32 works with Python polars 1.25.0 to 2.2.0 (tested: 2.2.0, 2.1.0, 2.0.0, 1.44.2, 1.43.2, 1.42.1, 1.41.2, 1.40.1, 1.39.3, 1.38.1, 1.37.1, 1.36.1, 1.35.2, 1.34.0, 1.33.1, 1.32.3, 1.31.0, 1.30.0, 1.29.0, 1.28.1, 1.27.1, 1.26.0, 1.25.2, 1.25.0).
+iban_validation_polars 0.1.34 works with Python polars 1.25.0 to 2.2.0 (tested: 2.2.0, 2.1.0, 2.0.0, 1.44.2, 1.43.2, 1.42.1, 1.41.2, 1.40.1, 1.39.3, 1.38.1, 1.37.1, 1.36.1, 1.35.2, 1.34.0, 1.33.1, 1.32.3, 1.31.0, 1.30.0, 1.29.0, 1.28.1, 1.27.1, 1.26.0, 1.25.2, 1.25.0).
 <!-- polars-compat:end -->
 
 ## Performance Benchmarks
-This polars plugin was the principal objective of this library; the benchmarks [here](../iban_validation_bench_py/README.md) highlight how much faster it is to use the plugin than to call the Python library with `map_elements` (about 60 times faster with `process_ibans_struct`, 35 times with `process_ibans`).
+This polars plugin was the principal objective of this library; the benchmarks [here](../iban_validation_bench_py/README.md) highlight how much faster it is to use the plugin than to call the Python library with `map_elements` (about 90 times faster with `process_ibans_struct`, 40 times with `process_ibans`).
 
 ## API Reference
-Two functions validate IBANs and extract the bank and branch identifiers in a single operation. They take the same
-parameters and accept the same IBANs, and differ by what they return:
+Three functions validate IBANs. They take the same parameters and accept the same IBANs, and differ by what they return:
 
  - `process_ibans_struct(expr, *, allow_non_registry=False) -> pl.Expr`: a struct. The fastest way to get three columns.
- - `process_ibans(expr, *, allow_non_registry=False) -> pl.Expr`: a comma-separated string.
+ - `process_ibans(expr, *, allow_non_registry=False) -> pl.Expr`: the same three values in a comma-separated string.
+ - `is_valid_iban(expr, *, allow_non_registry=False) -> pl.Expr`: a Boolean. The fastest when the identifiers are not needed.
 
 Parameters:
 
@@ -101,6 +101,15 @@ A `pl.String` with three comma-separated fields, `iban,bank_id,branch_id`:
 To get three columns, `process_ibans_struct` is faster than `.str.split_exact(",", 2)`. After such a split, a missing
 identifier of a valid IBAN is an empty string, while an invalid IBAN gives an empty first field and nulls in the other two.
 
+### Result of `is_valid_iban`
+
+A `pl.Boolean`: true or false, and null for a null. Use it directly in a filter:
+
+```python
+df.filter(is_valid_iban("iban"))   # only the valid IBANs
+df.filter(~is_valid_iban("iban"))  # only the invalid ones, without the nulls
+```
+
 ### Input column type
 
 The column given to the plugin must be a `pl.String`. Other types are not converted and raise a
@@ -117,7 +126,7 @@ process_ibans(pl.col("ibans").cast(pl.String))
 ## Non-registry countries
 
 By default, only the official SWIFT IBAN registry countries validate. Pass
-`allow_non_registry=True` to `process_ibans_struct` or `process_ibans` to additionally accept 22
+`allow_non_registry=True` to `process_ibans_struct`, `process_ibans` or `is_valid_iban` to additionally accept 22
 countries whose account numbers have the shape of an IBAN but are **not** in the official
 registry (community-sourced, weaker guarantees):
 
@@ -144,16 +153,17 @@ df.with_columns(status=country_status("ibans"))
 ## Common Use cases
  - Data Cleaning pipeline  (see pandera_example.md)
  - Data validation report
- - Extracting valid IBANs only (keep the rows where `valid_iban` is not null)
+ - Extracting valid IBANs only, with `df.filter(is_valid_iban("iban"))`
 
 ## Error Handling
-An invalid IBAN never raises an exception: it gives nulls with `process_ibans_struct`, an empty string with `process_ibans` and `"invalid"` with `country_status`.
+An invalid IBAN never raises an exception: it gives nulls with `process_ibans_struct`, an empty string with `process_ibans`, false with `is_valid_iban` and `"invalid"` with `country_status`.
 Only a column that is not a `pl.String` is an error, see [Input column type](#input-column-type).
 
 ## Credits
 Cheers to the [pyo3-polars project](https://github.com/pola-rs/pyo3-polars)! It made this library possible.
 
 ## Changes
+ - 0.1.34: added `is_valid_iban`, which returns a Boolean: the fastest expression when the identifiers are not needed. `process_ibans_struct` no longer copies the valid IBANs: `valid_iban` shares the text of the input. All the expressions are faster: on a mix of countries and one core, `process_ibans_struct` and `country_status` about 2 times, `process_ibans` 1.4 to 1.9 times. Same results as before.
  - 0.1.33: the package no longer imports a private module of polars at run time. The Quick Start example no longer needs a file from the repository.
  - 0.1.32: added `process_ibans_struct`, which returns the validated IBAN and the two identifiers in a struct. It is faster than splitting the string of `process_ibans`, which is unchanged. iban_validation_polars is now built as one wheel per platform for all Python versions from 3.10 (abi3), so it also installs on future Python versions. No change in performance from this. `process_ibans` is about 2 times faster and `country_status` about 1.6 times faster: they no longer allocate for each row, and characters are checked with a lookup table. Corrected the documentation of the result (a comma-separated string, not a struct) and documented the accepted column type. A Categorical, Enum, Struct or Decimal column now raises a `ComputeError` instead of aborting the Python process.
  - 0.1.31: added the Åland Islands (`AX`), which the registry lists under Finland and which were wrongly rejected. declared the minimum Python polars version (`polars>=1.25.0`) and documented the tested Python polars versions. rust updated to 1.100.1.

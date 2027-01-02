@@ -11,11 +11,11 @@
 
 Validate IBANs and extract bank and branch identifiers, in **Rust, Python, Polars, C and WASM**,
 or straight from the **command line**.
-Single pass over the input, no allocation on the hot path, country structures generated from the
+No allocation on the hot path, country structures generated from the
 official SWIFT IBAN registry (v103, Sep 2026).
 
-**20 ns per validation in Rust** — 2.8x faster than the next fastest crate, and the Polars plugin
-validates a column ~130x faster than schwifty. [Details below.](#performance)
+**4.5 ns per validation in Rust** — 12x faster than the next fastest crate, and the Polars plugin
+validates a column ~200x faster than schwifty. [Details below.](#performance)
 
 ## Quickstart
 
@@ -60,10 +60,13 @@ pip install iban_validation_polars
 
 ```python
 import polars as pl
-from iban_validation_polars import process_ibans_struct
+from iban_validation_polars import is_valid_iban, process_ibans_struct
 
 # adds the columns valid_iban, bank_id and branch_id
 df.with_columns(validated=process_ibans_struct("iban_column")).unnest("validated")
+
+# or only whether each IBAN is valid, which is faster
+df.filter(is_valid_iban("iban_column"))
 ```
 
 ### Command line
@@ -92,36 +95,41 @@ Validating one IBAN and extracting the bank and branch identifiers.
 
 | Crate | Time |
 | --- | --- |
-| **iban_validation_rs** | **20 ns** |
+| **iban_validation_rs** | **4.5 ns** |
 | [iban_check](https://docs.rs/iban-check/latest/iban_check/) 0.2.0 | 56 ns |
-| [iban](https://crates.io/crates/iban) 0.2.0 | 112 ns |
+| [iban](https://crates.io/crates/iban) 0.2.0 | 108 ns |
 | [iban_validate](https://crates.io/crates/iban_validate) 5.0.1 | 116 ns |
-| [use_iban](https://github.com/RustUse/use-finance) 0.1.0 | 133 ns |
-| [iban_parser](https://crates.io/crates/iban_parser) 0.2.2 | 704 ns |
-| [schwifty](https://crates.io/crates/schwifty) 0.3.2 | 41,492 ns |
+| [use_iban](https://github.com/RustUse/use-finance) 0.1.0 | 127 ns |
+| [iban_parser](https://crates.io/crates/iban_parser) 0.2.2 | 687 ns |
+| [schwifty](https://crates.io/crates/schwifty) 0.3.2 | 40,982 ns |
+
+This is a German IBAN, which has only digits. In a column of random IBANs, one takes 5 ns on the same machine when the
+positions that accept both digits and letters hold digits, and 32 ns when one of them holds a letter. On the x86-64
+servers of GitHub, this is 8 to 15 ns and 41 to 57 ns.
 
 **Python, single call** (pytest-benchmark):
 
 | Library | Time | Relative |
 | --- | --- | --- |
-| **iban_validation_py** | **97 ns** | 1.0x |
-| [schwifty](https://github.com/mdomke/schwifty) | 2,962 ns | 30x slower |
-| [python-stdnum](https://arthurdejong.org/python-stdnum/) | 9,516 ns | 98x slower |
+| **iban_validation_py** | **67 ns** | 1.0x |
+| [schwifty](https://github.com/mdomke/schwifty) | 2,885 ns | 43x slower |
+| [python-stdnum](https://arthurdejong.org/python-stdnum/) | 9,481 ns | 141x slower |
 
 **Whole Polars column** (100,000 rows, read from a CSV file) — this is what the plugin exists for:
 
 | Approach | Time | Relative |
 | --- | --- | --- |
-| **iban_validation_polars**, `process_ibans_struct` | **5.8 ms** | 1.0x |
-| **iban_validation_polars**, `process_ibans` and `split_exact` | **9.5 ms** | 1.6x slower |
-| iban_validation_py via `map_elements` | 328 ms | 56x slower |
-| schwifty | 773 ms | 133x slower |
-| python-stdnum | 1,562 ms | 269x slower |
+| **iban_validation_polars**, `process_ibans_struct` | **3.8 ms** | 1.0x |
+| **iban_validation_polars**, `is_valid_iban` (validity only) | **2.4 ms** | 1.6x faster |
+| **iban_validation_polars**, `process_ibans` and `split_exact` | **8.1 ms** | 2.1x slower |
+| iban_validation_py via `map_elements` | 332 ms | 88x slower |
+| schwifty | 781 ms | 207x slower |
+| python-stdnum | 1,534 ms | 406x slower |
 
-Measured with version 0.1.33 on an Apple M4 Pro, with Python 3.14, Polars 2.2.0 and schwifty 2026.11.4.
+Measured with version 0.1.34 on an Apple M4 Pro, with Python 3.14, Polars 2.2.0 and schwifty 2026.11.4.
 The Polars version matters for a CSV file this small: since 2.1.0 Polars reads it in a few uneven
 pieces, one with 71% of the rows, and a piece is processed by one core. With Polars 2.0.0 the plugin
-takes 2.3 ms and 3.5 ms. From about a million rows, the Polars versions are equivalent.
+takes 1.8 ms and 3.1 ms. From about a million rows, the Polars versions are equivalent.
 
 Full methodology and raw output: [Rust benchmarks](iban_validation_bench_rs/README.md),
 [Python benchmarks](iban_validation_bench_py/README.md). These numbers come from one machine and
@@ -145,7 +153,7 @@ This project is designed as a **validation engine**, not a user-facing IBAN form
 
 The primary goals are:
 
-- **Fast validation** of IBANs using a single pass over the input
+- **Fast validation** of IBANs, reading the input at most twice
 - **Zero or minimal allocation** during validation
 - **Deterministic performance** with explicit input limits
 - **Accurate, country-specific structure validation** based on the official IBAN registry
@@ -168,6 +176,8 @@ Characteristics:
 - Early rejection on incorrect length
 - Tight inner loop with minimal branching
 - Highest possible performance
+- Fastest when the positions that accept both digits and letters hold digits, as in most IBANs; a letter there needs a
+  second pass
 
 This mode is recommended for:
 - Backend systems
@@ -306,6 +316,7 @@ While this library prioritizes performance and correctness, other libraries may 
 See [details](iban_validation_bench_rs/README.md). Similar benchmarking was done on Python libraries see [details](iban_validation_bench_py/README.md).
 
 ## Changes
+- 0.1.34: faster validation, no change to which IBANs are valid. An IBAN is now checked with one weighted sum instead of one table lookup per character, unless it has a letter where its country accepts both digits and letters. In Rust, most IBANs take 4 to 5 times less time (measured on x86-64 and Apple M4). Polars: new expression `is_valid_iban`, which returns a Boolean, and `process_ibans_struct` no longer copies the valid IBANs. WASM: no significant change, unless it is built with SIMD, see its README.
 - 0.1.33: preparation for 1.0, see [Towards 1.0](#towards-10). Added the version of the registry to Rust, Python, C and the CLI. Rust: added `validate_iban_bytes_with`, for input that is not known to be UTF-8, and `Iban::bank_id()` and `Iban::branch_id()`. Polars: the plugin no longer needs a private module of polars at run time. C: a NULL result pointer is an error instead of a crash, the shared libraries can be moved to another folder, a new library for Linux ARM64, and new functions `iban_validate_bytes`, `iban_validate_print` and `iban_new_ex`. Documented what an error means when an IBAN has several problems. Corrected what is checked in the BBAN (the length and the type of character at every position, not only the length), and the documentation of `Iban`, which borrows its input instead of owning a copy. Clearer READMEs for every package.
 - 0.1.32: iban_validation_polars is now built as one wheel per platform for all Python versions from 3.10 (abi3), so it also installs on future Python versions. It has a new expression, `process_ibans_struct`, which returns a struct and is the fastest way to get the three columns; `process_ibans` is about 2 times faster. Python: `IbanValidation` is about 1.4 times faster to create. C: `iban_get_view` / `iban_get_view_ex` reset the view on every call instead of keeping a previous call's pointers. CLI: a leading byte order mark is ignored, `| head` stops quietly, and each IBAN is validated once. Corrected the error message for an IBAN of the wrong length. Faster validation: characters are checked with a lookup table instead of one function call each (in Rust, about 1.3 to 1.9 times faster on valid IBANs). `Cargo.lock` is now committed and builds use it (`--locked`): run `make update_deps` to update dependencies, and `cargo update --workspace` after changing the version number.
 - 0.1.31: added the Åland Islands (`AX`), which the registry lists under Finland and which were wrongly rejected; territories are now read from the registry file instead of a hardcoded list. `make fuzz` fuzzes the Rust API, the C FFI and a C harness; seeds and past crashes are replayed by `make test`, and the release builds run tests and fuzzing first. Fixed in the C wrapper: `iban_validate_short` / `iban_validate_short_ex` now reset the result struct when validation fails, rather than leaving a previous call's values in it. Note: `ValidationError::TooShort` (and the matching C/Python `TooShort` error code) is never returned; it will be deprecated and changed in a future release. rust updated to 1.100.1.

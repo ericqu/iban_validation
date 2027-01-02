@@ -78,6 +78,7 @@ Only the command line (options, output and exit codes) is stable. The functions 
 tests and may change in any version.
 
 ## Changes
+ - 0.1.34: faster validation, no change in behavior.
  - 0.1.33: `--version` also gives the version of the registry as a number. Documented that the country code must be in uppercase.
  - 0.1.32: a UTF-8 byte order mark at the start of the input no longer makes the first IBAN invalid. Closing the output early (`| head`) stops quietly with exit code 141 instead of printing an error. Each IBAN is validated once instead of twice when printing. Corrected the message for an IBAN of the wrong length.
  - 0.1.31: added the Åland Islands (`AX`), which the registry lists under Finland and which were wrongly rejected. rust updated to 1.100.1.

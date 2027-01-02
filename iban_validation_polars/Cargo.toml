@@ -24,4 +24,5 @@ serde = {version = "1" ,  features = ["derive"] }
 polars = {version = "0.55.2" , features=[], default-features = false}
 # Only to enable the struct type: the same feature on `polars` also compiles its lazy engine.
 polars-core = {version = "0.55.2" , features=["dtype-struct"], default-features = false}
-
+# The null mask of a column: `polars` does not export this type.
+polars-arrow = {version = "0.55.2", default-features = false}

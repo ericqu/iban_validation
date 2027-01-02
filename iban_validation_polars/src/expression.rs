@@ -1,5 +1,6 @@
-use iban_validation_rs::{CountrySet, Iban};
+use iban_validation_rs::{CountrySet, Iban, validate_iban_bytes_with};
 use polars::prelude::*;
+use polars_arrow::bitmap::BitmapBuilder;
 use pyo3_polars::derive::polars_expr;
 use serde::Deserialize;
 
@@ -66,16 +67,23 @@ fn process_ibans_struct(inputs: &[Series], kwargs: ProcessKwargs) -> PolarsResul
     let set: CountrySet = kwargs.allow_non_registry.into();
     let ca = inputs[0].str()?;
 
-    let [mut ibans, mut bank_ids, mut branch_ids] =
-        STRUCT_FIELDS.map(|name| StringChunkedBuilder::new(name.into(), ca.len()));
-    for value in ca.iter() {
-        let iban = value.and_then(|value| Iban::new_with(value, set).ok());
-        ibans.append_option(iban.as_ref().map(|iban| iban.get_iban()));
-        bank_ids.append_option(iban.as_ref().and_then(|iban| iban.bank_id()));
-        branch_ids.append_option(iban.as_ref().and_then(|iban| iban.branch_id()));
-    }
+    let [iban, bank_id, branch_id] = STRUCT_FIELDS;
+    let [mut bank_ids, mut branch_ids] =
+        [bank_id, branch_id].map(|name| StringChunkedBuilder::new(name.into(), ca.len()));
+    // The valid IBANs are the input itself with more nulls: the text is shared, not copied.
+    let chunks = ca.downcast_iter().map(|array| {
+        let mut is_valid = BitmapBuilder::with_capacity(array.len());
+        for value in array.iter() {
+            let iban = value.and_then(|value| Iban::new_with(value, set).ok());
+            is_valid.push(iban.is_some());
+            bank_ids.append_option(iban.as_ref().and_then(|iban| iban.bank_id()));
+            branch_ids.append_option(iban.as_ref().and_then(|iban| iban.branch_id()));
+        }
+        array.clone().with_validity_typed(Some(is_valid.freeze()))
+    });
+    let ibans = StringChunked::from_chunk_iter(iban.into(), chunks);
 
-    let columns = [ibans, bank_ids, branch_ids].map(|column| column.finish().into_series());
+    let columns = [ibans, bank_ids.finish(), branch_ids.finish()].map(IntoSeries::into_series);
     let out = StructChunked::from_series(ca.name().clone(), ca.len(), columns.iter())?;
     Ok(out.into_series())
 }
@@ -96,5 +104,21 @@ fn country_status_str(value: &str, out: &mut String) {
 fn country_status(inputs: &[Series]) -> PolarsResult<Series> {
     let ca = inputs[0].str()?;
     let out: StringChunked = ca.apply_into_string_amortized(country_status_str);
+    Ok(out.into_series())
+}
+
+fn boolean_output(fields: &[Field]) -> PolarsResult<Field> {
+    let input = string_output(fields)?;
+    Ok(Field::new(input.name().clone(), DataType::Boolean))
+}
+
+/// Whether each IBAN is valid; a null stays null.
+#[polars_expr(output_type_func=boolean_output)]
+fn is_valid_iban(inputs: &[Series], kwargs: ProcessKwargs) -> PolarsResult<Series> {
+    let set: CountrySet = kwargs.allow_non_registry.into();
+    let ca = inputs[0].str()?;
+    let out: BooleanChunked = ca.apply_nonnull_values_generic(DataType::Boolean, |value| {
+        validate_iban_bytes_with(value.as_bytes(), set).is_ok()
+    });
     Ok(out.into_series())
 }

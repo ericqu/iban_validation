@@ -5,7 +5,7 @@
     "Eric Quéré"
   ],
   "description": "A WebAssembly IBAN validation powered by Rust",
-  "version": "0.1.33",
+  "version": "0.1.34",
   "license": "MIT",
   "repository": {
     "type": "git",
