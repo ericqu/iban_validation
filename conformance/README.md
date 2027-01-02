@@ -48,7 +48,8 @@ structure, length or example. If SWIFT changes the list of territories, update `
 - Check digits are recomputed for every misplaced letter or digit, so only a structure check can reject it.
 - `c` allows lower case according to the registry. Accepting lower case elsewhere usually means that the library
   converts its input to upper case first, which is a design choice more than an error.
-- 00, 01 and 99 can satisfy mod 97, but the check digits "can only be in the range [02..98]": ISO 13616-1:2020, note in 6.3,
+- 00, 01 and 99 satisfy mod 97 whenever 97, 98 and 02 do, so accepting them gives two valid IBANs to the same account. The
+  check digits "can only be in the range [02..98]": ISO 13616-1:2020, note in 6.3,
   page 3 of the [public preview](https://cdn.standards.iteh.ai/samples/81090/ab77d634b898429f99ee4b13ab8ffe8a/ISO-13616-1-2020.pdf).
   The registry PDF does not repeat this rule.
 - Territory prefixes (JE, MQ and so on) are reported but not scored, because sources disagree on them.

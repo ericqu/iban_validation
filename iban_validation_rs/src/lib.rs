@@ -217,8 +217,9 @@ pub enum ValidationError {
     InvalidSizeForCountry,
     /// the modulo mod97 computation for the IBAN is invalid.
     ModuloIncorrect,
-    /// The check digits are 00, 01 or 99. They can pass the mod 97 test, but ISO 13616-1:2020 (note
-    /// in 6.3) says that "the check digits can only be in the range \[02..98\]".
+    /// The check digits are 00, 01 or 99. They pass the mod 97 test whenever 97, 98 or 02 do:
+    /// accepting them would give two valid IBANs to the same account. ISO 13616-1:2020 (note in
+    /// 6.3) says that "the check digits can only be in the range \[02..98\]".
     InvalidChecksum,
 }
 impl fmt::Display for ValidationError {
