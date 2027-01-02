@@ -1,5 +1,5 @@
 use iban_validation_rs::{
-    CountrySet, Iban, IbanBuf, Separators, ValidationError, validate_iban_str,
+    CountrySet, Iban, OwnedIban, Separators, ValidationError, validate_iban_str,
     validate_iban_str_print, validate_iban_str_print_sep,
 };
 use proptest::prelude::*;
@@ -21,21 +21,21 @@ const IBANS: &[&str] = &[
 #[test]
 fn is_small_and_self_contained() {
     fn check<T: Copy + Send + Sync + Eq + Ord + std::hash::Hash + 'static>() {}
-    check::<IbanBuf>();
-    assert_eq!(size_of::<IbanBuf>(), 34);
-    assert_eq!(size_of::<Option<IbanBuf>>(), 34);
+    check::<OwnedIban>();
+    assert_eq!(size_of::<OwnedIban>(), 34);
+    assert_eq!(size_of::<Option<OwnedIban>>(), 34);
 }
 
 #[test]
 fn round_trips() {
     for s in IBANS {
-        let iban = IbanBuf::new(s).unwrap();
+        let iban = OwnedIban::new(s).unwrap();
         assert_eq!(iban.as_str(), *s);
         assert_eq!(iban.as_bytes(), s.as_bytes());
         assert_eq!(iban.as_ref() as &str, *s);
         assert_eq!(iban.to_string(), *s);
         assert_eq!(s.parse(), Ok(iban));
-        assert_eq!(IbanBuf::try_from(*s), Ok(iban));
+        assert_eq!(OwnedIban::try_from(*s), Ok(iban));
     }
 }
 
@@ -43,11 +43,16 @@ fn round_trips() {
 fn converts_to_and_from_the_borrowed_type() {
     for s in IBANS {
         let borrowed = Iban::new(s).unwrap();
-        let owned = IbanBuf::from(borrowed.clone());
+        let owned = OwnedIban::from(borrowed.clone());
         assert_eq!(owned.as_iban(), borrowed);
         assert_eq!(owned.as_iban().bank_id(), borrowed.bank_id());
         assert_eq!(owned.as_iban().branch_id(), borrowed.branch_id());
         assert_eq!(owned.as_iban().country_code(), &s[..2]);
+        assert_eq!(owned.bank_id(), borrowed.bank_id());
+        assert_eq!(owned.branch_id(), borrowed.branch_id());
+        assert_eq!(owned.country_code(), &s[..2]);
+        assert_eq!(owned.check_digits(), s[2..4].parse().unwrap());
+        assert_eq!(owned.bban(), &s[4..]);
     }
 }
 
@@ -55,20 +60,20 @@ fn converts_to_and_from_the_borrowed_type() {
 fn outlives_its_input() {
     let iban = {
         let input = String::from(DE);
-        IbanBuf::new(&input).unwrap()
+        OwnedIban::new(&input).unwrap()
     };
     assert_eq!(iban.as_str(), DE);
 }
 
 #[test]
 fn print_format_loses_its_spaces() {
-    let expected = IbanBuf::new(DE).unwrap();
+    let expected = OwnedIban::new(DE).unwrap();
     for s in [
         "DE44 5001 0517 5407 3249 31",
         "  DE445001051754073249 31 ",
         DE,
     ] {
-        assert_eq!(IbanBuf::from_print(s), Ok(expected), "{s:?}");
+        assert_eq!(OwnedIban::from_print(s), Ok(expected), "{s:?}");
     }
     for s in [
         "DE44-5001-0517-5407-3249-31",
@@ -76,26 +81,73 @@ fn print_format_loses_its_spaces() {
         "",
         "    ",
     ] {
-        assert!(IbanBuf::from_print(s).is_err(), "{s:?}");
+        assert!(OwnedIban::from_print(s).is_err(), "{s:?}");
     }
     // Strict functions do not accept spaces.
-    assert!(IbanBuf::new("DE44 5001 0517 5407 3249 31").is_err());
+    assert!(OwnedIban::new("DE44 5001 0517 5407 3249 31").is_err());
+}
+
+#[test]
+fn parse_accepts_both_formats() {
+    let expected = OwnedIban::new(DE).unwrap();
+    for s in [
+        DE,
+        "DE44 5001 0517 5407 3249 31",
+        " DE445001051754073249 31 ",
+    ] {
+        assert_eq!(s.parse(), Ok(expected), "{s:?}");
+        assert_eq!(OwnedIban::try_from(s), Ok(expected), "{s:?}");
+    }
+    for s in [
+        "DE44-5001-0517-5407-3249-31",
+        "DE44\t500105175407324931",
+        " ",
+    ] {
+        assert!(s.parse::<OwnedIban>().is_err(), "{s:?}");
+    }
+    // The error is about the IBAN, not about its spaces.
+    assert_eq!(
+        "DE44 5001 0517 5407 3249 32".parse::<OwnedIban>(),
+        Err(ValidationError::ModuloIncorrect)
+    );
+}
+
+#[test]
+fn display_writes_both_formats() {
+    for (s, print) in [
+        (DE, "DE44 5001 0517 5407 3249 31"),
+        ("NO9386011117947", "NO93 8601 1117 947"),
+        // A whole last group: no space after it.
+        ("AT611904300234573201", "AT61 1904 3002 3457 3201"),
+        // The longest.
+        (
+            "RU0304452522540817810538091310419",
+            "RU03 0445 2522 5408 1781 0538 0913 1041 9",
+        ),
+    ] {
+        let iban = OwnedIban::new(s).unwrap();
+        assert_eq!(format!("{iban}"), s);
+        assert_eq!(format!("{iban:#}"), print);
+        assert_eq!(print.parse(), Ok(iban));
+    }
+    let iban = OwnedIban::new("NO9386011117947").unwrap();
+    assert_eq!(format!("{iban:>#20}"), "  NO93 8601 1117 947");
 }
 
 #[test]
 fn print_format_has_the_same_length_limit() {
     for spaces in [43, 44] {
         let s = format!("{DE}{}", " ".repeat(spaces));
-        assert_eq!(IbanBuf::from_print(&s).is_ok(), s.len() <= 65);
+        assert_eq!(OwnedIban::from_print(&s).is_ok(), s.len() <= 65);
         assert_eq!(validate_iban_str_print(&s).is_ok(), s.len() <= 65);
     }
 }
 
 #[test]
 fn dashes_are_accepted_only_when_asked() {
-    let expected = IbanBuf::new(DE).unwrap();
+    let expected = OwnedIban::new(DE).unwrap();
     let print = |s: &str, separators| {
-        let owned = IbanBuf::from_print_sep(s, CountrySet::Registry, separators);
+        let owned = OwnedIban::from_print_sep(s, CountrySet::Registry, separators);
         let function = validate_iban_str_print_sep(s, CountrySet::Registry, separators);
         assert_eq!(owned.is_ok(), function.is_ok(), "{s:?}");
         owned
@@ -142,27 +194,27 @@ fn errors_are_the_ones_of_the_strict_functions() {
         "DE45500105175407324931",
     ] {
         assert_eq!(
-            IbanBuf::new(s).unwrap_err(),
+            OwnedIban::new(s).unwrap_err(),
             validate_iban_str(s).unwrap_err()
         );
     }
     assert_eq!(
-        IbanBuf::new("FR1234"),
+        OwnedIban::new("FR1234"),
         Err(ValidationError::InvalidSizeForCountry)
     );
 }
 
 #[test]
 fn case_is_kept_and_matters() {
-    let upper = IbanBuf::new("MT84MALT011000012345MTLCAST001S").unwrap();
-    let lower = IbanBuf::new("MT84MALT011000012345mtlcast001s").unwrap();
+    let upper = OwnedIban::new("MT84MALT011000012345MTLCAST001S").unwrap();
+    let lower = OwnedIban::new("MT84MALT011000012345mtlcast001s").unwrap();
     assert_ne!(upper, lower);
-    assert!(IbanBuf::new("mt84MALT011000012345MTLCAST001S").is_err());
+    assert!(OwnedIban::new("mt84MALT011000012345MTLCAST001S").is_err());
 }
 
 #[test]
 fn collections_use_the_text() {
-    let ibans: Vec<IbanBuf> = IBANS.iter().map(|s| IbanBuf::new(s).unwrap()).collect();
+    let ibans: Vec<OwnedIban> = IBANS.iter().map(|s| OwnedIban::new(s).unwrap()).collect();
     assert_eq!(ibans.iter().collect::<HashSet<_>>().len(), IBANS.len());
     let sorted: Vec<String> = ibans
         .iter()
@@ -177,8 +229,8 @@ fn collections_use_the_text() {
 
 #[test]
 fn debug_hides_the_account() {
-    let iban = IbanBuf::new(DE).unwrap();
-    assert_eq!(format!("{iban:?}"), "IbanBuf(DE44...4931)");
+    let iban = OwnedIban::new(DE).unwrap();
+    assert_eq!(format!("{iban:?}"), "OwnedIban(DE44...4931)");
     assert_eq!(format!("{iban}"), DE);
     assert_eq!(format!("{iban:>24}"), format!("  {DE}"));
 }
@@ -187,30 +239,30 @@ fn debug_hides_the_account() {
 #[test]
 fn non_registry_countries_are_opt_in() {
     let ma = "MA64011519000001205000534921";
-    assert_eq!(IbanBuf::new(ma), Err(ValidationError::InvalidCountry));
-    assert!(ma.parse::<IbanBuf>().is_err());
-    let iban = IbanBuf::new_with(ma, CountrySet::WithNonRegistry).unwrap();
+    assert_eq!(OwnedIban::new(ma), Err(ValidationError::InvalidCountry));
+    assert!(ma.parse::<OwnedIban>().is_err());
+    let iban = OwnedIban::new_with(ma, CountrySet::WithNonRegistry).unwrap();
     assert_eq!(iban.as_str(), ma);
     assert!(iban.as_iban().is_non_registry());
     assert_eq!(iban.as_iban().bank_id(), Some("011"));
     assert_eq!(iban.as_iban().branch_id(), Some("519"));
     let print = "MA64 0115 1900 0001 2050 0053 4921";
-    assert!(IbanBuf::from_print(print).is_err());
+    assert!(OwnedIban::from_print(print).is_err());
     assert_eq!(
-        IbanBuf::from_print_with(print, CountrySet::WithNonRegistry),
+        OwnedIban::from_print_with(print, CountrySet::WithNonRegistry),
         Ok(iban)
     );
     let borrowed = Iban::new_with(ma, CountrySet::WithNonRegistry).unwrap();
     assert_eq!(iban.as_iban(), borrowed);
-    assert_eq!(IbanBuf::from(borrowed.clone()), iban);
+    assert_eq!(OwnedIban::from(borrowed.clone()), iban);
 }
 
 proptest! {
     /// Whatever the input, the type accepts what the functions accept.
     #[test]
     fn agrees_with_the_functions(s in "\\PC{0,80}") {
-        prop_assert_eq!(IbanBuf::new(&s).is_ok(), validate_iban_str(&s).is_ok());
-        prop_assert_eq!(IbanBuf::from_print(&s).is_ok(), validate_iban_str_print(&s).is_ok());
+        prop_assert_eq!(OwnedIban::new(&s).is_ok(), validate_iban_str(&s).is_ok());
+        prop_assert_eq!(OwnedIban::from_print(&s).is_ok(), validate_iban_str_print(&s).is_ok());
     }
 
     /// Same, for valid IBANs with one character replaced and some spaces.
@@ -225,7 +277,8 @@ proptest! {
         let at = at.index(chars.len());
         chars[at] = c;
         let s = chars.concat();
-        prop_assert_eq!(IbanBuf::new(&s).is_ok(), validate_iban_str(&s).is_ok());
+        prop_assert_eq!(OwnedIban::new(&s).is_ok(), validate_iban_str(&s).is_ok());
+        prop_assert_eq!(s.parse::<OwnedIban>().is_ok(), validate_iban_str_print(&s).is_ok());
 
         let print: String = chars
             .iter()
@@ -238,7 +291,7 @@ proptest! {
             (print, Separators::SpacesAndDashes, &[' ', '-']),
         ] {
             let set = CountrySet::Registry;
-            let owned = IbanBuf::from_print_sep(&print, set, separators);
+            let owned = OwnedIban::from_print_sep(&print, set, separators);
             let function = validate_iban_str_print_sep(&print, set, separators);
             prop_assert_eq!(owned.is_ok(), function.is_ok());
             let compact = print.replace(removed, "");

@@ -1,6 +1,6 @@
 use criterion::{Criterion, Throughput, black_box, criterion_group, criterion_main};
 use iban_validation_rs::{
-    CountrySet, Iban, IbanBuf, Separators, validate_iban_get_numeric, validate_iban_str,
+    CountrySet, Iban, OwnedIban, Separators, validate_iban_get_numeric, validate_iban_str,
     validate_iban_str_print, validate_iban_str_print_sep,
 };
 
@@ -146,26 +146,26 @@ pub fn iban_validation_new_struct(c: &mut Criterion) {
 pub fn owned_and_dashes(c: &mut Criterion) {
     const DASHES: &str = "DE44-5001-0517-5407-3249-31";
     let dashes = Separators::SpacesAndDashes;
-    let owned = IbanBuf::new("DE44500105175407324931").unwrap();
-    c.bench_function("iban_buf_new", |b| {
-        b.iter(|| IbanBuf::new(black_box("DE44500105175407324931")))
+    let owned = OwnedIban::new("DE44500105175407324931").unwrap();
+    c.bench_function("owned_iban_new", |b| {
+        b.iter(|| OwnedIban::new(black_box("DE44500105175407324931")))
     });
     c.bench_function("iban_to_owned_string", |b| {
         b.iter(|| Iban::new(black_box("DE44500105175407324931")).map(|i| i.get_iban().to_owned()))
     });
-    c.bench_function("iban_buf_from_print", |b| {
-        b.iter(|| IbanBuf::from_print(black_box("DE44 5001 0517 5407 3249 31")))
+    c.bench_function("owned_iban_from_print", |b| {
+        b.iter(|| OwnedIban::from_print(black_box("DE44 5001 0517 5407 3249 31")))
     });
-    c.bench_function("iban_buf_from_print_dashes", |b| {
-        b.iter(|| IbanBuf::from_print_sep(black_box(DASHES), CountrySet::Registry, dashes))
+    c.bench_function("owned_iban_from_print_dashes", |b| {
+        b.iter(|| OwnedIban::from_print_sep(black_box(DASHES), CountrySet::Registry, dashes))
     });
     c.bench_function("validate_iban_str_print_dashes", |b| {
         b.iter(|| validate_iban_str_print_sep(black_box(DASHES), CountrySet::Registry, dashes))
     });
-    c.bench_function("iban_buf_as_str", |b| {
+    c.bench_function("owned_iban_as_str", |b| {
         b.iter(|| black_box(&owned).as_str().len())
     });
-    c.bench_function("iban_buf_as_iban", |b| {
+    c.bench_function("owned_iban_as_iban", |b| {
         b.iter(|| black_box(&owned).as_iban().bank_id().is_some())
     });
 }

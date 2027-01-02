@@ -41,12 +41,14 @@
 //! such as [`validate_iban_str`] and [`Iban::new`] remain registry-only. To
 //! opt into the non-registry country set at runtime, use the `_with` variants
 //! ([`validate_iban_str_with`], [`validate_iban_str_print_with`],
-//! [`Iban::new_with`], [`IbanBuf::new_with`]) with [`CountrySet::WithNonRegistry`].
+//! [`Iban::new_with`], [`OwnedIban::new_with`]) with [`CountrySet::WithNonRegistry`].
+//!
+//! The crate is `no_std`, and never allocates.
 //!
 //! ## Keeping an IBAN
 //!
 //! [`Iban`] borrows its input. To store a validated IBAN, return it from a function or use
-//! `.parse()`, there is [`IbanBuf`], which owns its text without any heap allocation.
+//! `.parse()`, there is [`OwnedIban`], which owns its text without any heap allocation.
 //!
 //! ## Errors
 //!
@@ -58,10 +60,12 @@
 //! For example `XX00` has an unknown country and forbidden check digits:
 //! [`validate_iban_str`] reports the first and [`validate_iban_str_print`] the second.
 
+#![cfg_attr(not(test), no_std)]
+
+use core::error::Error;
+use core::fmt;
+use core::ops::Range;
 use iban_definition::{IBAN_DEFINITIONS, NON_REGISTRY_IBAN_DEFINITIONS};
-use std::error::Error;
-use std::fmt;
-use std::ops::Range;
 use windows::Windows;
 
 // The generated table fills the deprecated `*_pos_*` fields.
@@ -69,10 +73,10 @@ use windows::Windows;
 mod iban_definition;
 #[cfg(feature = "non_registry")]
 pub use iban_definition::NON_REGISTRY_COUNTRIES;
-mod iban_buf;
+mod owned_iban;
 mod windows;
-pub use iban_buf::IbanBuf;
 pub use iban_definition::{IBAN_MAX_LEN, IBAN_MIN_LEN, REGISTRY_VERSION};
+pub use owned_iban::OwnedIban;
 
 /// Selects which country set validation should accept.
 ///
@@ -104,7 +108,7 @@ impl From<bool> for CountrySet {
 /// The standard (ISO 13616) uses spaces, which is the default. Some people write dashes instead:
 /// `DE44-5001-0517-5407-3249-31`. Accepting them is always an explicit choice, with
 /// [`validate_iban_str_print_sep`], [`validate_iban_bytes_print_sep`] or
-/// [`IbanBuf::from_print_sep`].
+/// [`OwnedIban::from_print_sep`].
 ///
 /// Only the ASCII space and the ASCII dash (`-`) count, not the longer dashes or the non-breaking
 /// spaces that a word processor may insert. Separators are ignored anywhere, in any number.
@@ -666,7 +670,7 @@ pub fn validate_iban_get_numeric_with(
 ///
 /// Everything is borrowed from the validated input, nothing is copied. An owned `String`
 /// would cost a heap allocation per IBAN, which is not ideal for bulk processing. The input
-/// must therefore outlive the `Iban`; to keep a value for longer, convert it to an [`IbanBuf`],
+/// must therefore outlive the `Iban`; to keep a value for longer, convert it to an [`OwnedIban`],
 /// which does not allocate either.
 // Not `Copy`: adding it to an existing type is a breaking change, for 1.0 only.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]

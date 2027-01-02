@@ -27,7 +27,7 @@ const LIBRARIES: &[(&str, Validate)] = &[
         iban_validation_rs::Iban::new(s).is_ok()
     }),
     ("iban_validation_rs_owned", |s| {
-        iban_validation_rs::IbanBuf::new(s).is_ok()
+        iban_validation_rs::OwnedIban::new(s).is_ok()
     }),
     ("iban_check", |s| iban_check::validate(s).is_ok()),
     ("iban_validate", |s| {

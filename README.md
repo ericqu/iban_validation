@@ -26,7 +26,7 @@ cargo add iban_validation_rs
 ```
 
 ```rust
-use iban_validation_rs::{validate_iban_str, Iban, IbanBuf};
+use iban_validation_rs::{validate_iban_str, Iban, OwnedIban};
 
 // Just a yes/no answer:
 assert!(validate_iban_str("DE44500105175407324931").is_ok());
@@ -36,8 +36,8 @@ let iban = Iban::new("DE44500105175407324931").unwrap();
 assert_eq!(iban.get_iban(), "DE44500105175407324931");
 assert_eq!(iban.bank_id(), Some("50010517"));
 
-// Or keep it: `IbanBuf` owns its text, without a heap allocation.
-let iban: IbanBuf = "DE44500105175407324931".parse().unwrap();
+// Or keep it: `OwnedIban` owns its text, without a heap allocation.
+let iban: OwnedIban = "DE44500105175407324931".parse().unwrap();
 ```
 
 ### Python
@@ -137,7 +137,7 @@ takes 1.8 ms and 3.1 ms. From about a million rows, the Polars versions are equi
 Full methodology and raw output: [Rust benchmarks](iban_validation_bench_rs/README.md),
 [Python benchmarks](iban_validation_bench_py/README.md). These numbers come from one machine and
 are refreshed occasionally rather than every release — benchmark your own workload before relying
-on them. Other libraries may offer conveniences, such as formatting, that this one does not.
+on them.
 
 ## Minimum Supported Rust Version
 
@@ -213,11 +213,11 @@ This mode is intended for:
 - **Batch validation and data pipelines**: millions of IBANs in the electronic format, with no allocation.
 - **Forms and other text typed by people**: the print functions accept spaces, and dashes if you want them (see
   [Validation Modes](#validation-modes)). The error says what is wrong.
-- **Application code, in Rust**: `IbanBuf` is a validated IBAN that you can store in a struct, return or use as a key (see
-  [its README](iban_validation_rs/README.md#iban-or-ibanbuf)).
+- **Application code, in Rust**: `OwnedIban` is a validated IBAN that you can store in a struct, return or use as a key (see
+  [its README](iban_validation_rs/README.md#iban-or-ownediban)).
 
-What the library gives back is always in the electronic format. It does not write the print format, generate IBANs, or correct
-its input: a country code in lowercase is rejected, for example.
+What the library gives back is in the electronic format, except when you ask `OwnedIban` for the print format with `{:#}`. It
+does not generate IBANs or correct its input: a country code in lowercase is rejected, for example.
 
 The BBAN (Basic Bank Account Number, what follows the country code and the check digits) is validated against the structure the registry gives for the country: its length, and the type of character (digit, uppercase letter, or alphanumeric) at every position. The bank and branch identifiers are then read from their registry positions. Checks beyond that structure are intentionally out of scope: national check digits inside the BBAN are not verified, nor whether the bank or branch exists.
 
@@ -328,11 +328,11 @@ Some of the Makefile were inspired by the makefiles on the [Polars project](http
 
 ## Comparison with similar libraries
 In the iban_validation_bench_rs, benchmark of similar crates published on crates.io is presented. 
-While this library prioritizes performance and correctness, other libraries may provide higher-level conveniences, such as formatting or the national check digits.
+While this library prioritizes performance and correctness, other libraries may provide more, such as the national check digits or the name of the bank.
 See [details](iban_validation_bench_rs/README.md). Similar benchmarking was done on Python libraries see [details](iban_validation_bench_py/README.md).
 
 ## Changes
-- 0.1.35: corrected the bank and branch identifiers of Morocco (`MA`, a non-registry country): 3 digits each, instead of 5. For `MA64011519000001205000534921` they are now `011` and `519`, in all the packages. Which IBANs are valid does not change. Rust: new type `IbanBuf`, a validated IBAN that owns its text, without heap allocation. The print format functions can ignore dashes as well as spaces, if you ask for it: `Separators` in Rust, `allow_dashes` in Python, `IBAN_ALLOW_DASHES` in C, `--allow-dashes` in the CLI. The existing functions are as fast as before. The Rust tests now include 26,272 IBANs generated from the PDF of the registry, see [conformance/](conformance/README.md).
+- 0.1.35: corrected the bank and branch identifiers of Morocco (`MA`, a non-registry country): 3 digits each, instead of 5. For `MA64011519000001205000534921` they are now `011` and `519`, in all the packages. Which IBANs are valid does not change. Rust: new type `OwnedIban`, a validated IBAN that owns its text, without heap allocation, and a [guide](iban_validation_rs/README.md#coming-from-iban_validate) to switch from the crate `iban_validate`. The print format functions can ignore dashes as well as spaces, if you ask for it: `Separators` in Rust, `allow_dashes` in Python, `IBAN_ALLOW_DASHES` in C, `--allow-dashes` in the CLI. The existing functions are as fast as before. The Rust tests now include 26,272 IBANs generated from the PDF of the registry, see [conformance/](conformance/README.md).
 - 0.1.34: faster validation, no change to which IBANs are valid. An IBAN is now checked with one weighted sum instead of one table lookup per character, unless it has a letter where its country accepts both digits and letters. In Rust, most IBANs take 4 to 5 times less time (measured on x86-64 and Apple M4). Polars: new expression `is_valid_iban`, which returns a Boolean, and `process_ibans_struct` no longer copies the valid IBANs. WASM: no significant change, unless it is built with SIMD, see its README.
 - 0.1.33: preparation for 1.0, see [Towards 1.0](#towards-10). Added the version of the registry to Rust, Python, C and the CLI. Rust: added `validate_iban_bytes_with`, for input that is not known to be UTF-8, and `Iban::bank_id()` and `Iban::branch_id()`. Polars: the plugin no longer needs a private module of polars at run time. C: a NULL result pointer is an error instead of a crash, the shared libraries can be moved to another folder, a new library for Linux ARM64, and new functions `iban_validate_bytes`, `iban_validate_print` and `iban_new_ex`. Documented what an error means when an IBAN has several problems. Corrected what is checked in the BBAN (the length and the type of character at every position, not only the length), and the documentation of `Iban`, which borrows its input instead of owning a copy. Clearer READMEs for every package.
 - 0.1.32: iban_validation_polars is now built as one wheel per platform for all Python versions from 3.10 (abi3), so it also installs on future Python versions. It has a new expression, `process_ibans_struct`, which returns a struct and is the fastest way to get the three columns; `process_ibans` is about 2 times faster. Python: `IbanValidation` is about 1.4 times faster to create. C: `iban_get_view` / `iban_get_view_ex` reset the view on every call instead of keeping a previous call's pointers. CLI: a leading byte order mark is ignored, `| head` stops quietly, and each IBAN is validated once. Corrected the error message for an IBAN of the wrong length. Faster validation: characters are checked with a lookup table instead of one function call each (in Rust, about 1.3 to 1.9 times faster on valid IBANs). `Cargo.lock` is now committed and builds use it (`--locked`): run `make update_deps` to update dependencies, and `cargo update --workspace` after changing the version number.

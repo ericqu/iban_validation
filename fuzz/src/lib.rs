@@ -15,7 +15,7 @@ use std::sync::LazyLock;
 
 use iban_validation_c as c;
 use iban_validation_rs::{
-    CountrySet, IBAN_MAX_LEN, IBAN_MIN_LEN, Iban, IbanBuf, Separators, ValidationError,
+    CountrySet, IBAN_MAX_LEN, IBAN_MIN_LEN, Iban, OwnedIban, Separators, ValidationError,
     is_non_registry_country, validate_iban_bytes_print_sep, validate_iban_bytes_print_with,
     validate_iban_bytes_with, validate_iban_get_numeric_with, validate_iban_str_print_with,
     validate_iban_str_with, validate_iban_with_data_with,
@@ -195,15 +195,21 @@ pub fn check_rust_api(data: &[u8]) {
             check_result(print, &problems(stripped, set), stripped);
         }
 
+        if set == CountrySet::Registry {
+            // `parse` accepts both formats.
+            let parsed = s.parse::<OwnedIban>();
+            assert_eq!(parsed.is_ok(), OwnedIban::from_print(s).is_ok(), "{s:?}");
+        }
+
         // The owned type accepts the same input, and keeps it without its separators.
-        let owned = IbanBuf::new_with(s, set);
+        let owned = OwnedIban::new_with(s, set);
         assert_eq!(owned.as_ref().err(), strict.as_ref().err(), "{s:?}");
         for (separators, compact) in [
             (Separators::Spaces, without_spaces(data)),
             (Separators::SpacesAndDashes, without_separators(data)),
         ] {
             let print = validate_iban_bytes_print_sep(data, set, separators);
-            let owned = IbanBuf::from_print_sep(s, set, separators);
+            let owned = OwnedIban::from_print_sep(s, set, separators);
             assert_eq!(owned.is_ok(), print.is_ok(), "{s:?}");
             if let Ok(owned) = owned {
                 assert_eq!(owned.as_bytes(), compact, "{s:?}");
@@ -216,6 +222,8 @@ pub fn check_rust_api(data: &[u8]) {
         let owned = owned.unwrap();
         assert_eq!(owned.as_str(), s);
         assert_eq!(Ok(owned.as_iban()), iban);
+        assert_eq!(owned.bban(), &s[4..]);
+        assert_eq!(format!("{owned:#}"), print_form(s));
 
         let len = s.len();
         assert!((IBAN_MIN_LEN as usize..=IBAN_MAX_LEN as usize).contains(&len));
