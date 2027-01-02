@@ -57,12 +57,14 @@ use iban_definition::{IBAN_DEFINITIONS, NON_REGISTRY_IBAN_DEFINITIONS};
 use std::error::Error;
 use std::fmt;
 use std::ops::Range;
+use windows::Windows;
 
 // The generated table fills the deprecated `*_pos_*` fields.
 #[allow(deprecated)]
 mod iban_definition;
 #[cfg(feature = "non_registry")]
 pub use iban_definition::NON_REGISTRY_COUNTRIES;
+mod windows;
 pub use iban_definition::{IBAN_MAX_LEN, IBAN_MIN_LEN, REGISTRY_VERSION};
 
 /// Selects which country set validation should accept.
@@ -280,6 +282,9 @@ type CountryIndex = [u8; 26 * 26];
 const NO_COUNTRY: u8 = u8::MAX;
 static REGISTRY_INDEX: CountryIndex = generate_index(&IBAN_DEFINITIONS);
 static NON_REGISTRY_INDEX: CountryIndex = generate_index(&NON_REGISTRY_IBAN_DEFINITIONS);
+static REGISTRY_WINDOWS: [Windows; IBAN_DEFINITIONS.len()] = windows::generate(&IBAN_DEFINITIONS);
+static NON_REGISTRY_WINDOWS: [Windows; NON_REGISTRY_IBAN_DEFINITIONS.len()] =
+    windows::generate(&NON_REGISTRY_IBAN_DEFINITIONS);
 
 /// Evaluated at compile time, so the assertions are compile errors.
 const fn generate_index(definitions: &[IbanFields]) -> CountryIndex {
@@ -302,27 +307,44 @@ fn find(
     cc: [u8; 2],
     index: &CountryIndex,
     definitions: &'static [IbanFields],
-) -> Option<&'static IbanFields> {
+    windows: &'static [Windows],
+) -> Option<(&'static IbanFields, &'static Windows)> {
     // `get` covers NO_COUNTRY: no table is that long, see `generate_index`.
-    definitions.get(index[index_position(cc)?] as usize)
+    let position = index[index_position(cc)?] as usize;
+    Some((definitions.get(position)?, windows.get(position)?))
 }
 
 /// Look up a country's definition in the given [`CountrySet`]: the registry first, then
 /// the opt-in countries (none when the `non_registry` feature is not compiled in).
 #[inline]
 fn get_iban_fields_with(cc: [u8; 2], set: CountrySet) -> Option<&'static IbanFields> {
-    find(cc, &REGISTRY_INDEX, &IBAN_DEFINITIONS).or_else(|| match set {
+    get_country(cc, set).map(|(fields, _)| fields)
+}
+
+/// Same as [`get_iban_fields_with`], with what [`windows::check`] needs.
+#[inline]
+fn get_country(cc: [u8; 2], set: CountrySet) -> Option<(&'static IbanFields, &'static Windows)> {
+    find(cc, &REGISTRY_INDEX, &IBAN_DEFINITIONS, &REGISTRY_WINDOWS).or_else(|| match set {
         CountrySet::Registry => None,
-        CountrySet::WithNonRegistry => {
-            find(cc, &NON_REGISTRY_INDEX, &NON_REGISTRY_IBAN_DEFINITIONS)
-        }
+        CountrySet::WithNonRegistry => find(
+            cc,
+            &NON_REGISTRY_INDEX,
+            &NON_REGISTRY_IBAN_DEFINITIONS,
+            &NON_REGISTRY_WINDOWS,
+        ),
     })
 }
 
 /// Whether `cc` identifies one of the opt-in, non-registry countries (always
 /// `false` when the `non_registry` feature is not compiled in).
 pub fn is_non_registry_country(cc: [u8; 2]) -> bool {
-    find(cc, &NON_REGISTRY_INDEX, &NON_REGISTRY_IBAN_DEFINITIONS).is_some()
+    find(
+        cc,
+        &NON_REGISTRY_INDEX,
+        &NON_REGISTRY_IBAN_DEFINITIONS,
+        &NON_REGISTRY_WINDOWS,
+    )
+    .is_some()
 }
 
 /// const storage for the comprehensive modulo operation
@@ -406,7 +428,7 @@ pub fn validate_iban_bytes_with(
     let Some(&country) = bytes.first_chunk::<2>() else {
         return Err(ValidationError::MissingCountry);
     };
-    let iban_data = get_iban_fields_with(country, set).ok_or(ValidationError::InvalidCountry)?;
+    let (iban_data, windows) = get_country(country, set).ok_or(ValidationError::InvalidCountry)?;
 
     let Some((&head, bban)) = bytes.split_first_chunk::<4>() else {
         return Err(ValidationError::InvalidSizeForCountry);
@@ -420,6 +442,13 @@ pub fn validate_iban_bytes_with(
         return Err(ValidationError::InvalidChecksum);
     }
 
+    match windows::check(bytes, windows) {
+        Some(true) => return Ok(iban_data),
+        Some(false) => return Err(ValidationError::ModuloIncorrect),
+        None => {}
+    }
+
+    // Decides what the windows cannot, and finds the error.
     let mut acc = 0;
     for (&class, &byte) in iban_data.bban_structure.iter().zip(bban) {
         acc = mod97_step(acc, class, byte)?;
