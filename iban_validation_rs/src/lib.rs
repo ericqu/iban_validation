@@ -538,7 +538,8 @@ pub fn validate_iban_str_print_with(input: &str, set: CountrySet) -> Result<bool
 }
 
 /// Same as [`validate_iban_str_print_with`], but what may separate the characters is chosen
-/// with `separators`.
+/// with `separators`. Gives nothing for a valid IBAN, as the other functions will from 1.0: their
+/// `bool` is always `true`.
 ///
 /// ```
 /// use iban_validation_rs::{CountrySet, Separators, validate_iban_str_print_sep};
@@ -552,8 +553,8 @@ pub fn validate_iban_str_print_sep(
     input: &str,
     set: CountrySet,
     separators: Separators,
-) -> Result<bool, ValidationError> {
-    validate_iban_bytes_print_sep(input.as_bytes(), set, separators).map(|_| true)
+) -> Result<(), ValidationError> {
+    validate_iban_bytes_print_sep(input.as_bytes(), set, separators).map(|_| ())
 }
 
 /// Same as [`validate_iban_str_print_with`], for bytes that need not be UTF-8, see

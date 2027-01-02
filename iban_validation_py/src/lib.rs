@@ -50,7 +50,7 @@ fn validate_print(
     iban: &str,
     allow_non_registry: bool,
     allow_dashes: bool,
-) -> Result<bool, iban_validation_rs::ValidationError> {
+) -> Result<(), iban_validation_rs::ValidationError> {
     let separators = if allow_dashes {
         iban_validation_rs::Separators::SpacesAndDashes
     } else {
