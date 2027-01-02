@@ -80,7 +80,7 @@ impl OwnedIban {
     /// Same as [`OwnedIban::from_print`], but the accepted country set is chosen at runtime via
     /// `set`.
     pub fn from_print_with(s: &str, set: CountrySet) -> Result<Self, ValidationError> {
-        Self::from_print_sep(s, set, Separators::Spaces)
+        Self::from_print_with_separators(s, set, Separators::Spaces)
     }
 
     /// Same as [`OwnedIban::from_print_with`], but what may separate the characters is chosen with
@@ -89,14 +89,14 @@ impl OwnedIban {
     /// ```
     /// use iban_validation_rs::{CountrySet, OwnedIban, Separators};
     ///
-    /// let iban = OwnedIban::from_print_sep(
+    /// let iban = OwnedIban::from_print_with_separators(
     ///     "DE44-5001-0517-5407-3249-31",
     ///     CountrySet::Registry,
     ///     Separators::SpacesAndDashes,
     /// );
     /// assert_eq!(iban.unwrap().as_str(), "DE44500105175407324931");
     /// ```
-    pub fn from_print_sep(
+    pub fn from_print_with_separators(
         s: &str,
         set: CountrySet,
         separators: Separators,

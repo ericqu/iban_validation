@@ -9,7 +9,7 @@ use std::slice;
 
 use iban_validation_rs::{
     CountrySet, Iban, IbanFields, Separators, ValidationError, is_non_registry_country,
-    validate_iban_bytes_print_sep, validate_iban_bytes_with, validate_iban_str,
+    validate_iban_bytes_print_with_separators, validate_iban_bytes_with, validate_iban_str,
     validate_iban_str_with, validate_iban_with_data_with,
 };
 
@@ -487,7 +487,10 @@ pub unsafe extern "C" fn iban_validate_print(
     } else {
         Separators::Spaces
     };
-    status_code(validate_iban_bytes_print_sep(bytes, country_set(flags), separators).map(|_| true))
+    status_code(
+        validate_iban_bytes_print_with_separators(bytes, country_set(flags), separators)
+            .map(|_| true),
+    )
 }
 
 /// Same as [`iban_validate_span`], with `flags` selecting the accepted country set

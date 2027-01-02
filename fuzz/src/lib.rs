@@ -16,9 +16,10 @@ use std::sync::LazyLock;
 use iban_validation_c as c;
 use iban_validation_rs::{
     CountrySet, IBAN_MAX_LEN, IBAN_MIN_LEN, Iban, OwnedIban, Separators, ValidationError,
-    is_non_registry_country, validate_iban_bytes_print_sep, validate_iban_bytes_print_with,
-    validate_iban_bytes_with, validate_iban_get_numeric_with, validate_iban_str_print_with,
-    validate_iban_str_with, validate_iban_with_data_with,
+    is_non_registry_country, validate_iban_bytes_print_with,
+    validate_iban_bytes_print_with_separators, validate_iban_bytes_with,
+    validate_iban_get_numeric_with, validate_iban_str_print_with, validate_iban_str_with,
+    validate_iban_with_data_with,
 };
 
 #[path = "../../iban_validation_rs/tests/registry_source/mod.rs"]
@@ -142,14 +143,15 @@ pub fn check_rust_api(data: &[u8]) {
         );
         let compact = without_spaces(data);
         let print = validate_iban_bytes_print_with(data, set);
-        let spaces = validate_iban_bytes_print_sep(data, set, Separators::Spaces);
+        let spaces = validate_iban_bytes_print_with_separators(data, set, Separators::Spaces);
         assert_eq!(spaces, print, "{data:?}");
         if data.len() <= PRINT_RAW_LIMIT {
             check_result(print, &problems(&compact, set), data);
         } else {
             assert!(print.is_err(), "{data:?}");
         }
-        let dashes = validate_iban_bytes_print_sep(data, set, Separators::SpacesAndDashes);
+        let dashes =
+            validate_iban_bytes_print_with_separators(data, set, Separators::SpacesAndDashes);
         if data.len() <= PRINT_RAW_LIMIT {
             check_result(dashes, &problems(&without_separators(data), set), data);
         } else {
@@ -208,8 +210,8 @@ pub fn check_rust_api(data: &[u8]) {
             (Separators::Spaces, without_spaces(data)),
             (Separators::SpacesAndDashes, without_separators(data)),
         ] {
-            let print = validate_iban_bytes_print_sep(data, set, separators);
-            let owned = OwnedIban::from_print_sep(s, set, separators);
+            let print = validate_iban_bytes_print_with_separators(data, set, separators);
+            let owned = OwnedIban::from_print_with_separators(s, set, separators);
             assert_eq!(owned.is_ok(), print.is_ok(), "{s:?}");
             if let Ok(owned) = owned {
                 assert_eq!(owned.as_bytes(), compact, "{s:?}");

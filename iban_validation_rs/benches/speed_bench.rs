@@ -1,7 +1,7 @@
 use criterion::{Criterion, Throughput, black_box, criterion_group, criterion_main};
 use iban_validation_rs::{
     CountrySet, Iban, OwnedIban, Separators, validate_iban_get_numeric, validate_iban_str,
-    validate_iban_str_print, validate_iban_str_print_sep,
+    validate_iban_str_print, validate_iban_str_print_with_separators,
 };
 
 pub fn bench_validate_iban_str(c: &mut Criterion) {
@@ -157,10 +157,14 @@ pub fn owned_and_dashes(c: &mut Criterion) {
         b.iter(|| OwnedIban::from_print(black_box("DE44 5001 0517 5407 3249 31")))
     });
     c.bench_function("owned_iban_from_print_dashes", |b| {
-        b.iter(|| OwnedIban::from_print_sep(black_box(DASHES), CountrySet::Registry, dashes))
+        b.iter(|| {
+            OwnedIban::from_print_with_separators(black_box(DASHES), CountrySet::Registry, dashes)
+        })
     });
     c.bench_function("validate_iban_str_print_dashes", |b| {
-        b.iter(|| validate_iban_str_print_sep(black_box(DASHES), CountrySet::Registry, dashes))
+        b.iter(|| {
+            validate_iban_str_print_with_separators(black_box(DASHES), CountrySet::Registry, dashes)
+        })
     });
     c.bench_function("owned_iban_as_str", |b| {
         b.iter(|| black_box(&owned).as_str().len())

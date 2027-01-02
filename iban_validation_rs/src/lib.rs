@@ -107,8 +107,8 @@ impl From<bool> for CountrySet {
 ///
 /// The standard (ISO 13616) uses spaces, which is the default. Some people write dashes instead:
 /// `DE44-5001-0517-5407-3249-31`. Accepting them is always an explicit choice, with
-/// [`validate_iban_str_print_sep`], [`validate_iban_bytes_print_sep`] or
-/// [`OwnedIban::from_print_sep`].
+/// [`validate_iban_str_print_with_separators`], [`validate_iban_bytes_print_with_separators`] or
+/// [`OwnedIban::from_print_with_separators`].
 ///
 /// Only the ASCII space and the ASCII dash (`-`) count, not the longer dashes or the non-breaking
 /// spaces that a word processor may insert. Separators are ignored anywhere, in any number.
@@ -521,7 +521,7 @@ pub fn validate_iban_str_with(input_iban: &str, set: CountrySet) -> Result<bool,
 
 /// Validate an IBAN in user-friendly (print) format.
 /// Spaces are allowed and ignored.
-/// Other characters are rejected; to accept dashes too, see [`validate_iban_str_print_sep`].
+/// Other characters are rejected; to accept dashes too, see [`validate_iban_str_print_with_separators`].
 ///
 /// Accepts exactly the IBANs that [`validate_iban_str`] accepts once the spaces are
 /// removed, for an input of at most 65 bytes, spaces included. For an *invalid* input the
@@ -544,19 +544,21 @@ pub fn validate_iban_str_print_with(input: &str, set: CountrySet) -> Result<bool
 /// `bool` is always `true`.
 ///
 /// ```
-/// use iban_validation_rs::{CountrySet, Separators, validate_iban_str_print_sep};
+/// use iban_validation_rs::{CountrySet, Separators, validate_iban_str_print_with_separators};
 ///
-/// let check = |s, separators| validate_iban_str_print_sep(s, CountrySet::Registry, separators);
+/// let check = |s, separators| {
+///     validate_iban_str_print_with_separators(s, CountrySet::Registry, separators)
+/// };
 /// assert!(check("DE44-5001-0517-5407-3249-31", Separators::SpacesAndDashes).is_ok());
 /// assert!(check("DE44 5001 0517 5407 3249 31", Separators::SpacesAndDashes).is_ok());
 /// assert!(check("DE44-5001-0517-5407-3249-31", Separators::Spaces).is_err());
 /// ```
-pub fn validate_iban_str_print_sep(
+pub fn validate_iban_str_print_with_separators(
     input: &str,
     set: CountrySet,
     separators: Separators,
 ) -> Result<(), ValidationError> {
-    validate_iban_bytes_print_sep(input.as_bytes(), set, separators).map(|_| ())
+    validate_iban_bytes_print_with_separators(input.as_bytes(), set, separators).map(|_| ())
 }
 
 /// Same as [`validate_iban_str_print_with`], for bytes that need not be UTF-8, see
@@ -571,7 +573,7 @@ pub fn validate_iban_bytes_print_with(
 
 /// Same as [`validate_iban_bytes_print_with`], but what may separate the characters is chosen
 /// with `separators`. The ranges of the definition apply to the IBAN without its separators.
-pub fn validate_iban_bytes_print_sep(
+pub fn validate_iban_bytes_print_with_separators(
     input: &[u8],
     set: CountrySet,
     separators: Separators,

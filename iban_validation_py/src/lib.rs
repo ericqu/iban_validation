@@ -56,7 +56,11 @@ fn validate_print(
     } else {
         iban_validation_rs::Separators::Spaces
     };
-    iban_validation_rs::validate_iban_str_print_sep(iban, allow_non_registry.into(), separators)
+    iban_validation_rs::validate_iban_str_print_with_separators(
+        iban,
+        allow_non_registry.into(),
+        separators,
+    )
 }
 
 /// Indicate if the iban is valid or not, in 'print' format: spaces are ignored, and dashes with `allow_dashes`

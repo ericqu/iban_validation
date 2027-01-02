@@ -1,6 +1,6 @@
 use iban_validation_rs::{
     CountrySet, Iban, OwnedIban, Separators, ValidationError, validate_iban_str,
-    validate_iban_str_print, validate_iban_str_print_sep,
+    validate_iban_str_print, validate_iban_str_print_with_separators,
 };
 use proptest::prelude::*;
 use std::collections::{BTreeSet, HashSet};
@@ -147,8 +147,8 @@ fn print_format_has_the_same_length_limit() {
 fn dashes_are_accepted_only_when_asked() {
     let expected = OwnedIban::new(DE).unwrap();
     let print = |s: &str, separators| {
-        let owned = OwnedIban::from_print_sep(s, CountrySet::Registry, separators);
-        let function = validate_iban_str_print_sep(s, CountrySet::Registry, separators);
+        let owned = OwnedIban::from_print_with_separators(s, CountrySet::Registry, separators);
+        let function = validate_iban_str_print_with_separators(s, CountrySet::Registry, separators);
         assert_eq!(owned.is_ok(), function.is_ok(), "{s:?}");
         owned
     };
@@ -315,8 +315,8 @@ proptest! {
             (print, Separators::SpacesAndDashes, &[' ', '-']),
         ] {
             let set = CountrySet::Registry;
-            let owned = OwnedIban::from_print_sep(&print, set, separators);
-            let function = validate_iban_str_print_sep(&print, set, separators);
+            let owned = OwnedIban::from_print_with_separators(&print, set, separators);
+            let function = validate_iban_str_print_with_separators(&print, set, separators);
             prop_assert_eq!(owned.is_ok(), function.is_ok());
             let compact = print.replace(removed, "");
             if print.len() <= 65 {

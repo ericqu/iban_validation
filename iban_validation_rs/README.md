@@ -54,7 +54,11 @@ assert_eq!(format!("{payment:?}"), "Payment { to: OwnedIban(DE44...4931) }");
 // Dashes are accepted only when you ask for them:
 let dashes = "DE44-5001-0517-5407-3249-31";
 assert!(dashes.parse::<OwnedIban>().is_err());
-let iban = OwnedIban::from_print_sep(dashes, CountrySet::Registry, Separators::SpacesAndDashes);
+let iban = OwnedIban::from_print_with_separators(
+    dashes,
+    CountrySet::Registry,
+    Separators::SpacesAndDashes,
+);
 assert_eq!(iban, Ok(to));
 ```
 
@@ -160,7 +164,7 @@ This mode is recommended for:
 
 This mode accepts IBANs in *print format*, where spaces may appear between characters. Dashes, as in
 `DE44-5001-0517-5407-3249-31`, are not in the standard (ISO 13616) but some people write them: they are accepted only when
-you ask for it, with `validate_iban_str_print_sep` and
+you ask for it, with `validate_iban_str_print_with_separators` and
 `Separators::SpacesAndDashes`.
 
 Characteristics:
@@ -260,7 +264,7 @@ the non-registry countries (always `false` when the feature is off), and
 `NON_REGISTRY_COUNTRIES` (available only with the feature on) lists them.
 
 # Changes
- - 0.1.35: added `OwnedIban`, a valid IBAN that owns its text: it can be stored, returned and created with `.parse()`, without heap allocation. It prints both formats (`{}` and `{:#}`), and its `Debug` output is masked. Added a guide to switch from the crate `iban_validate`. The crate is now `no_std`. New feature `serde`, off by default, for `OwnedIban`. Added `Separators`, `validate_iban_str_print_sep`, `validate_iban_bytes_print_sep` and `OwnedIban::from_print_sep`, to accept dashes as well as spaces in the print format. `Iban` is now `Clone`, `Eq` and `Hash`. With `non_registry`, corrected the identifiers of Morocco (`MA`): the bank is the first 3 digits and the branch the next 3, instead of 5 and 5; added those of Angola, Comoros, Madagascar and Mozambique (`AO`, `KM`, `MG`, `MZ`), which were missing. The existing functions accept the same IBANs, at the same speed.
+ - 0.1.35: added `OwnedIban`, a valid IBAN that owns its text: it can be stored, returned and created with `.parse()`, without heap allocation. It prints both formats (`{}` and `{:#}`), and its `Debug` output is masked. Added a guide to switch from the crate `iban_validate`. The crate is now `no_std`. New feature `serde`, off by default, for `OwnedIban`. Added `Separators`, `validate_iban_str_print_with_separators`, `validate_iban_bytes_print_with_separators` and `OwnedIban::from_print_with_separators`, to accept dashes as well as spaces in the print format. `Iban` is now `Clone`, `Eq` and `Hash`. With `non_registry`, corrected the identifiers of Morocco (`MA`): the bank is the first 3 digits and the branch the next 3, instead of 5 and 5; added those of Angola, Comoros, Madagascar and Mozambique (`AO`, `KM`, `MG`, `MZ`), which were missing. The existing functions accept the same IBANs, at the same speed.
  - 0.1.34: faster validation in electronic format, same results and same errors: an IBAN is now checked with one weighted sum instead of one table lookup per character, most IBANs take 4 to 5 times less time (measured on x86-64 and Apple M4). An IBAN with a letter where its country accepts both digits and letters takes about the same time as before, and one with a character that is not accepted up to 10% more. The print format functions are unchanged. On WebAssembly this needs the `simd128` target feature; without it, nothing changes.
  - 0.1.33: added `validate_iban_bytes_with` and `validate_iban_bytes_print_with`, which take bytes that need not be UTF-8, `REGISTRY_VERSION`, and `Iban::bank_id()` and `Iban::branch_id()`. `ValidationError` is now `Clone`, `Eq` and `Hash`, and the result of `Iban::get_iban` can outlive the `Iban`. Deprecated `ValidationError::TooShort`, which is never returned, the `*_pos_*` fields of `IbanFields` (use `bank_id_range()` and `branch_id_range()`), and the `iban_bank_id` and `iban_branch_id` fields of `Iban` (use `bank_id()` and `branch_id()`). An input whose first two characters include a non-ASCII one, such as `€`, is now reported as `InvalidCountry` instead of `MissingCountry`. Documented what an error means when an IBAN has several problems. Corrected what is checked in the BBAN (the length and the type of character at every position, not only the length), and the documentation of `Iban`, which borrows its input instead of owning a copy. Added an example, the length limit of the print format and the documentation of `Iban::new` and `validate_iban_with_data`.
  - 0.1.32: corrected the message of `ValidationError::InvalidSizeForCountry` (it said the length "does match"). Documented why strict and print validation can report different errors. Added `IbanFields::bank_id_range` / `branch_id_range` (where an identifier is in the IBAN), `Iban::country_code` and `Iban::is_non_registry`. Faster validation: characters are checked with a lookup table instead of one function call each (about 1.3 to 1.9 times faster on valid IBANs). As a consequence `validate_iban_str_print` now reports most IBANs of the wrong length as `InvalidSizeForCountry`, like `validate_iban_str`, instead of `StructureIncorrectForCountry`.
