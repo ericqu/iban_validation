@@ -113,7 +113,8 @@ def build(reg, rng):
                 add("wrong check digits", cc, s, "invalid")
                 made += 1
         # 00, 01 and 99 satisfy mod 97 when 97, 98 or 02 is right, but the
-        # standard calculation (98 - remainder) never produces them.
+        # standard calculation (98 - remainder) never produces them: "the check digits
+        # can only be in the range [02..98]" (ISO 13616-1:2020, note in 6.3).
         made = 0
         while made < 5:
             s = with_check_digits(cc, "".join(bban(st)))

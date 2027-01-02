@@ -47,8 +47,10 @@ How to read it:
   to be difficult.
 - A wrong answer differs from this version of the registry. A crate based on an older version refuses IBANs of the countries
   that were added or changed since.
-- Accepting lowercase can be a choice: some crates convert their input to uppercase first. The check digits 00, 01 and 99
-  are never produced by the standard calculation, but the registry does not say that they are invalid.
+- Accepting lowercase can be a choice: some crates convert their input to uppercase first.
+- The check digits 00, 01 and 99 can pass the mod 97 test, but the standard does not allow them: "the check digits can only
+  be in the range [02..98]" (ISO 13616-1:2020, note in 6.3, in the [public preview](https://cdn.standards.iteh.ai/samples/81090/ab77d634b898429f99ee4b13ab8ffe8a/ISO-13616-1-2020.pdf)).
+  It is easy to miss: the registry does not repeat it, and the steps for checking an IBAN (6.2) only mention mod 97.
 - The corpus is part of this project. If you maintain one of these crates and a result looks wrong or outdated, please open
   an issue.
 

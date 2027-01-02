@@ -68,7 +68,7 @@ non_registry_countries_js(); // ["AO", "BF", ...]
 The argument defaults to `false`/omitted, so existing calls are unaffected.
 
 ## Changes
- - 0.1.35: corrected the bank and branch identifiers of Morocco (`MA`, a non-registry country): 3 digits each, instead of 5. For `MA64011519000001205000534921` they are now `011` and `519`.
+ - 0.1.35: corrected the bank and branch identifiers of Morocco (`MA`, a non-registry country): 3 digits each, instead of 5. For `MA64011519000001205000534921` they are now `011` and `519`. Added the identifiers of Angola, Comoros, Madagascar and Mozambique (`AO`, `KM`, `MG`, `MZ`), also non-registry, which were missing.
  - 0.1.34: documented the SIMD build. No change in behavior.
  - 0.1.33: documentation only, no change in behavior. Added how to build and use the package, and that an invalid IBAN throws.
  - 0.1.32: corrected the error message for an IBAN of the wrong length (it said the length "does match"). Faster validation: characters are checked with a lookup table instead of one function call each.

@@ -77,7 +77,7 @@ def test_non_registry_default_rejected():
 
 def test_non_registry_opt_in_accepted():
     df = pl.DataFrame(
-        {"ibans": ["AO49012345678901234567890", "MA36012345678901234567890123"]}
+        {"ibans": ["GW68012345678901234567890", "MA36012345678901234567890123"]}
     )
     res = (
         df.with_columns(
@@ -88,7 +88,7 @@ def test_non_registry_opt_in_accepted():
         .unnest("validated")
     )
     assert res["valid_ibans"].to_list() == df["ibans"].to_list()
-    # AO has no bank/branch position data, so those fields are empty (not null)
+    # GW has no bank/branch position data, so those fields are empty (not null)
     assert res["bank_id"].to_list() == ["", "012"]
     assert res["branch_id"].to_list() == ["", "345"]
 
@@ -163,15 +163,15 @@ def test_struct():
             "ibans": [
                 "CY17002001280000001200527600",
                 "AT611904300234573201",  # no branch
-                "AO49012345678901234567890",  # non-registry, no bank nor branch
+                "GW68012345678901234567890",  # non-registry, no bank nor branch
                 "Test to fail",
                 "",
                 None,
             ]
         }
     )
-    ao = df["ibans"][2]
-    for allowed, expected in ((False, None), (True, ao)):
+    gw = df["ibans"][2]
+    for allowed, expected in ((False, None), (True, gw)):
         expr = process_ibans_struct("ibans", allow_non_registry=allowed)
         assert df.lazy().select(expr).collect_schema() == {"ibans": STRUCT}
         assert_frame_equal(

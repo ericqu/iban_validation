@@ -1072,10 +1072,10 @@ pub const NON_REGISTRY_COUNTRIES: &[[u8; 2]] = &[
 pub static NON_REGISTRY_IBAN_DEFINITIONS: [IbanFields; 22] = [
     IbanFields {
         ctry_cd: [65, 79], // "AO" 25 characters
-        bank_id_pos_s: None,
-        bank_id_pos_e: None,
-        branch_id_pos_s: None,
-        branch_id_pos_e: None,
+        bank_id_pos_s: Some(1),
+        bank_id_pos_e: Some(4),
+        branch_id_pos_s: Some(5),
+        branch_id_pos_e: Some(8),
         bban_structure: &[
             N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
@@ -1202,10 +1202,10 @@ pub static NON_REGISTRY_IBAN_DEFINITIONS: [IbanFields; 22] = [
     },
     IbanFields {
         ctry_cd: [75, 77], // "KM" 27 characters
-        bank_id_pos_s: None,
-        bank_id_pos_e: None,
-        branch_id_pos_s: None,
-        branch_id_pos_e: None,
+        bank_id_pos_s: Some(1),
+        bank_id_pos_e: Some(5),
+        branch_id_pos_s: Some(6),
+        branch_id_pos_e: Some(10),
         bban_structure: &[
             N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
@@ -1222,10 +1222,10 @@ pub static NON_REGISTRY_IBAN_DEFINITIONS: [IbanFields; 22] = [
     },
     IbanFields {
         ctry_cd: [77, 71], // "MG" 27 characters
-        bank_id_pos_s: None,
-        bank_id_pos_e: None,
-        branch_id_pos_s: None,
-        branch_id_pos_e: None,
+        bank_id_pos_s: Some(1),
+        bank_id_pos_e: Some(5),
+        branch_id_pos_s: Some(6),
+        branch_id_pos_e: Some(10),
         bban_structure: &[
             N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],
@@ -1242,10 +1242,10 @@ pub static NON_REGISTRY_IBAN_DEFINITIONS: [IbanFields; 22] = [
     },
     IbanFields {
         ctry_cd: [77, 90], // "MZ" 25 characters
-        bank_id_pos_s: None,
-        bank_id_pos_e: None,
-        branch_id_pos_s: None,
-        branch_id_pos_e: None,
+        bank_id_pos_s: Some(1),
+        bank_id_pos_e: Some(4),
+        branch_id_pos_s: Some(5),
+        branch_id_pos_e: Some(8),
         bban_structure: &[
             N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
         ],

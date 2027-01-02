@@ -1929,7 +1929,7 @@ mod tests {
         }
         let with_branch = CString::new("GB29NWBK60161331926819").unwrap();
         let no_branch = CString::new("DE89370400440532013000").unwrap();
-        let no_ids = CString::new("AO49012345678901234567890").unwrap();
+        let no_ids = CString::new("GW68012345678901234567890").unwrap();
         let invalid = CString::new("DE89370400440532013001").unwrap();
         let too_short = CString::new("DE").unwrap();
         // Never dereferenced: stands in for uninitialized memory.

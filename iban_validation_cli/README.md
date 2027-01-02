@@ -80,7 +80,7 @@ Only the command line (options, output and exit codes) is stable. The functions 
 tests and may change in any version.
 
 ## Changes
- - 0.1.35: corrected the bank and branch identifiers of Morocco (`MA`, a non-registry country): 3 digits each, instead of 5. For `MA64011519000001205000534921` they are now `011` and `519`. New option `--allow-dashes`, which removes dashes as well as spaces before validating.
+ - 0.1.35: corrected the bank and branch identifiers of Morocco (`MA`, a non-registry country): 3 digits each, instead of 5. For `MA64011519000001205000534921` they are now `011` and `519`. Added the identifiers of Angola, Comoros, Madagascar and Mozambique (`AO`, `KM`, `MG`, `MZ`), also non-registry, which were missing. New option `--allow-dashes`, which removes dashes as well as spaces before validating.
  - 0.1.34: faster validation, no change in behavior.
  - 0.1.33: `--version` also gives the version of the registry as a number. Documented that the country code must be in uppercase.
  - 0.1.32: a UTF-8 byte order mark at the start of the input no longer makes the first IBAN invalid. Closing the output early (`| head`) stops quietly with exit code 141 instead of printing an error. Each IBAN is validated once instead of twice when printing. Corrected the message for an IBAN of the wrong length.

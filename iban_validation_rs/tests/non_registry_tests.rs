@@ -59,16 +59,23 @@ fn registry_only_mode_rejects_non_registry_examples_even_with_feature_on() {
 
 #[test]
 fn bank_and_branch_extraction_when_positions_known() {
-    // MA: bank 1-3, branch 4-6 within the BBAN
-    let iban = Iban::new_with("MA64011519000001205000534921", CountrySet::WithNonRegistry).unwrap();
-    assert_eq!(iban.bank_id(), Some("011"));
-    assert_eq!(iban.branch_id(), Some("519"));
+    for (iban, bank, branch) in [
+        ("MA64011519000001205000534921", "011", "519"),
+        ("AO49012345678901234567890", "0123", "4567"),
+        ("MZ05012345678901234567890", "0123", "4567"),
+        ("KM6101234567890123456789012", "01234", "56789"),
+        ("MG6101234567890123456789012", "01234", "56789"),
+    ] {
+        let iban = Iban::new_with(iban, CountrySet::WithNonRegistry).unwrap();
+        assert_eq!(iban.bank_id(), Some(bank), "{iban:?}");
+        assert_eq!(iban.branch_id(), Some(branch), "{iban:?}");
+    }
 }
 
 #[test]
 fn bank_and_branch_are_none_when_positions_unknown() {
-    // AO has no bank/branch position data
-    let iban = Iban::new_with("AO49012345678901234567890", CountrySet::WithNonRegistry).unwrap();
+    // GW has no bank/branch position data
+    let iban = Iban::new_with("GW68012345678901234567890", CountrySet::WithNonRegistry).unwrap();
     assert_eq!(iban.bank_id(), None);
     assert_eq!(iban.branch_id(), None);
 }
