@@ -21,6 +21,27 @@ Here is the output from Criterion (Apple M4 Pro, Rust 1.101.0):
 [^6]: iban_check_sd refers to [iban_check](https://docs.rs/iban-check/latest/iban_check/) in version 0.2.0
 [^7]: use_iban_sd refers to [use_iban](https://github.com/RustUse/use-finance/tree/main/crates/use-iban) in version 0.1.0 part of use-finance
 
+### Many IBANs, and correctness
+
+`bench_ibv_rs`, above, times one German IBAN. `bench_corpus` runs the same libraries on the 26,272 IBANs of the
+[conformance corpus](../conformance/README.md), which come from the SWIFT registry PDF:
+
+```sh
+cargo bench -p iban_validation_bench_rs --bench bench_corpus
+```
+
+It first prints the wrong answers of every library, and stops if iban_validation_rs has any. It then times each library on
+the same 2,000 IBANs of each kind, from all countries in a random order:
+
+| Workload | IBANs |
+| --- | --- |
+| `corpus_valid_digits` | Valid, with digits where both digits and letters are allowed, as in most real IBANs |
+| `corpus_valid_letters` | Valid, with random digits and letters there: the slow case for iban_validation_rs |
+| `corpus_invalid` | Invalid, for all the reasons in the corpus |
+
+The time is for the 2,000 IBANs; Criterion also gives the number of IBANs per second. A library that panics on some of these
+IBANs is skipped, and the output says so.
+
 For the details look in the criterion directory in the iban_validation_bench_rs package.
 This report may not be updated for each release, it is more to give a general overview, users of hte library should benchmark the crate in scenario relevant for their use case. 
 
