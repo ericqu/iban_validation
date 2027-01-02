@@ -138,20 +138,24 @@ def build(reg, rng):
     return rows
 
 
-if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        sys.exit(__doc__)
-    version, reg = read_registry(sys.argv[1])
+def write(pdf, folder):
+    """Writes registry.csv and corpus.csv in this folder, and says what is in them."""
+    version, reg = read_registry(pdf)
     rows = build(reg, random.Random(13616))
-    here = Path(__file__).resolve().parent
-    with open(here / "registry.csv", "w", newline="", encoding="utf-8") as f:
+    with open(Path(folder) / "registry.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow("country structure bank_position branch_position example".split())
         for cc, r in reg.items():
             span = lambda p: f"{p[0]}-{p[1]}" if p else ""
             w.writerow([cc, r["structure"], span(r["bank"]), span(r["branch"]), r["example"]])
-    with open(here / "corpus.csv", "w", newline="", encoding="utf-8") as f:
+    with open(Path(folder) / "corpus.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow("kind country iban expected bank branch position allowed found".split())
         w.writerows(rows)
-    print(f"registry release {version}: {len(reg)} countries, {len(rows)} test IBANs")
+    return f"registry release {version}: {len(reg)} countries, {len(rows)} test IBANs"
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
+    print(write(sys.argv[1], Path(__file__).resolve().parent))

@@ -4,9 +4,12 @@
 //! ```sh
 //! cargo bench -p iban_validation_bench_rs --bench bench_corpus
 //! ```
+//!
+//! `make correctness_table` only writes the table of wrong answers in the README.
 
 use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::env;
 use std::fs;
 use std::hint::black_box;
 use std::panic;
@@ -62,6 +65,124 @@ fn corpus() -> Vec<Row> {
             }
         })
         .collect()
+}
+
+/// The crates in the table of the README: name in [`LIBRARIES`], and name on crates.io. This crate
+/// is there once: `check_correctness` has already failed if any of its functions is wrong.
+const CRATES: &[(&str, &str)] = &[
+    ("iban_validation_rs", "iban_validation_rs"),
+    ("iban_check", "iban-check"),
+    ("iban_validate", "iban_validate"),
+    ("iban_short", "iban"),
+    ("schwifty", "schwifty"),
+    ("use_iban", "use-iban"),
+    ("iban_parser", "iban_parser"),
+];
+
+/// Columns of the table for the invalid IBANs that a crate accepts, with the kinds of the corpus
+/// they count.
+const ACCEPTED: &[(&str, &[&str])] = &[
+    (
+        "Wrong character accepted",
+        &[
+            "letter where only a digit is allowed",
+            "digit where only a letter is allowed",
+            "symbol",
+            "non-ASCII digit",
+        ],
+    ),
+    (
+        "Wrong length, country or check digits accepted",
+        &[
+            "one character short",
+            "one character long",
+            "country without IBAN",
+            "wrong check digits",
+        ],
+    ),
+    (
+        "Lowercase accepted where not allowed",
+        &["lower case where not allowed"],
+    ),
+    (
+        "Check digits 00, 01 or 99 accepted",
+        &["forbidden check digits"],
+    ),
+];
+
+/// Version of a crate in `Cargo.lock`: the one that is tested.
+fn locked_version(package: &str) -> String {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../Cargo.lock");
+    let lock = fs::read_to_string(path).unwrap().replace('\r', "");
+    let (_, after) = lock
+        .split_once(&format!("name = \"{package}\"\nversion = \""))
+        .unwrap_or_else(|| panic!("{package} is not in Cargo.lock"));
+    after.split('"').next().unwrap().to_owned()
+}
+
+/// The wrong answers of each crate, in Markdown. Each of them is in exactly one column.
+fn correctness_table(corpus: &[Row]) -> String {
+    let scored: Vec<&Row> = corpus.iter().filter(|r| r.expected != "disputed").collect();
+    let valid = scored.iter().filter(|r| r.expected == "valid").count();
+    let titles: Vec<&str> = ACCEPTED.iter().map(|(title, _)| *title).collect();
+    let mut table = format!(
+        "Wrong answers on {} IBANs ({valid} valid, {} invalid), from registry version {}:\n\n\
+         | Crate | Wrong answers | Valid IBAN refused | {} | Panic |\n| --- |{}\n",
+        scored.len(),
+        scored.len() - valid,
+        iban_validation_rs::REGISTRY_VERSION,
+        titles.join(" | "),
+        " ---: |".repeat(titles.len() + 3),
+    );
+
+    let hook = panic::take_hook();
+    panic::set_hook(Box::new(|_| {}));
+    for (name, package) in CRATES {
+        let (_, validate) = LIBRARIES.iter().find(|(n, _)| n == name).unwrap();
+        let (mut refused, mut panics) = (0, 0);
+        let mut countries = BTreeSet::new();
+        let mut accepted = vec![0; ACCEPTED.len()];
+        for row in &scored {
+            match panic::catch_unwind(|| validate(&row.iban)) {
+                Err(_) => panics += 1,
+                Ok(answer) if answer == (row.expected == "valid") => {}
+                Ok(false) => {
+                    refused += 1;
+                    countries.insert(&row.country);
+                }
+                Ok(true) => {
+                    let kind = row.kind.as_str();
+                    let column = ACCEPTED.iter().position(|(_, kinds)| kinds.contains(&kind));
+                    accepted[column.expect("a kind of IBAN without a column")] += 1;
+                }
+            }
+        }
+        let wrong = refused + panics + accepted.iter().sum::<usize>();
+        let refused = match countries.len() {
+            0 => refused.to_string(),
+            1 => format!("{refused} (1 country)"),
+            n => format!("{refused} ({n} countries)"),
+        };
+        let accepted: Vec<String> = accepted.iter().map(usize::to_string).collect();
+        table += &format!(
+            "| [{package}](https://crates.io/crates/{package}) {} | {wrong} | {refused} | {} | {panics} |\n",
+            locked_version(package),
+            accepted.join(" | "),
+        );
+    }
+    panic::set_hook(hook);
+    table
+}
+
+/// Puts the table between the markers of the README.
+fn update_readme(table: &str) {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("README.md");
+    let readme = fs::read_to_string(&path).unwrap();
+    let (start, end) = ("<!-- correctness:start -->\n", "<!-- correctness:end -->");
+    let (before, rest) = readme.split_once(start).expect("no start marker");
+    let (_, after) = rest.split_once(end).expect("no end marker");
+    fs::write(&path, format!("{before}{start}{table}{end}{after}")).unwrap();
+    println!("Table written in {}", path.display());
 }
 
 /// Prints the wrong answers of every library, and fails if this one has any: its speed means
@@ -135,6 +256,9 @@ fn sample(corpus: &[Row], keep: impl Fn(&Row) -> bool) -> Vec<&str> {
 fn corpus_benches(c: &mut Criterion) {
     let corpus = corpus();
     check_correctness(&corpus);
+    if env::var_os("UPDATE_README").is_some() {
+        update_readme(&correctness_table(&corpus));
+    }
 
     let workloads = [
         // Digits where both digits and letters are allowed, as in most real IBANs.

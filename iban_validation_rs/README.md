@@ -77,6 +77,10 @@ iban_validation_rs = { version = "...", features = ["serde"] }
 An `OwnedIban` is then written as a string in electronic format, and validated when it is read, in electronic or print format
 and with the registry countries only.
 
+As it is validated again, an IBAN saved earlier can be refused after an update of this crate, if a new registry no longer
+allows it. This is rare, and the [changelog](#changes) says when it happens. To load old data whatever the registry, read it
+as a `String`, then parse it.
+
 ### Coming from `iban_validate`
 
 `OwnedIban` can replace the `Iban` of [iban_validate](https://crates.io/crates/iban_validate) 5.0. Start with

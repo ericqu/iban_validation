@@ -269,6 +269,7 @@ These changes are planned for 1.0. Most of the replacements already work, so you
 | The fields `iban_bank_id` and `iban_branch_id` of `Iban` become private | `bank_id()` and `branch_id()` |
 | The fields `bank_id_pos_*` and `branch_id_pos_*` of `IbanFields` become private | `bank_id_range()` and `branch_id_range()` |
 | The validation functions no longer return a `bool`, which is always `true`: `validate_iban_str` returns `Result<(), ValidationError>` | `is_ok()` works before and after 1.0 |
+| `{:?}` on an `Iban` hides most of the IBAN, as it does for `OwnedIban` | `get_iban()`, `bank_id()` and `branch_id()` |
 | `ValidationError` and `CountrySet` become `#[non_exhaustive]` | Add a `_ =>` arm when you `match` on them; before 1.0, the compiler may report it as unreachable |
 
 | Python | Use instead |
@@ -318,9 +319,11 @@ before a release.
 To change the version of the packages, edit `version` in `Cargo.toml`, then run `make update_version` (`make test` and
 the release targets also do it).
 
-To update the registry, put the new `iban_registry_v*.txt` in `iban_validation_preprocess/`, move the
-previous one to `previous_data/`, and run `make iban_validation_preprocess`.
-Then rebuild the test IBANs from the PDF of the same version, see [conformance/README.md](conformance/README.md): they do
+To update the registry, download the PDF and the text file from the
+[SWIFT site](https://www.swift.com/standards/data-standards/iban-international-bank-account-number), change `version` in
+`Cargo.toml`, then run `make update_registry PDF=... TXT=...`. It stops before changing anything if the two files disagree.
+Then it does the rest, and prints what changed for the users, for the changelogs.
+The [test IBANs](conformance/README.md) are made from the PDF and the country structures from the text file: they do
 not use the generated country structures, so `make test` compares two independent readings of the registry.
 
 ## Credits

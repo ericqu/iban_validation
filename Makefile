@@ -57,6 +57,17 @@ iban_validation_preprocess:
 	$(VENV_BIN)/python iban_validation_preprocess/pre_process_registry.py
 	cargo fmt -p iban_validation_rs
 
+# Switches the project to a new registry, from the two files of the SWIFT site. Change the version
+# in Cargo.toml first. Prints what changed, for the changelogs; then run `make test`.
+#   make update_registry PDF=~/Downloads/iban-registry.pdf TXT=~/Downloads/iban-registry.txt
+.PHONY: update_registry
+update_registry:
+	@test -n "$(PDF)" && test -n "$(TXT)" || { echo "usage: make update_registry PDF=... TXT=..."; exit 1; }
+	$(call create_venv)
+	$(VENV_BIN)/python iban_validation_preprocess/update_registry.py --pdf "$(PDF)" --txt "$(TXT)"
+	cargo fmt -p iban_validation_rs
+	$(MAKE) correctness_table
+
 .PHONY: iban_validation_rs_release
 iban_validation_rs_release:	iban_validation_preprocess clippy
 	cargo build --locked -p iban_validation_rs -r
@@ -377,6 +388,12 @@ publishing_pipy:
 .PHONY: publishing_testpipy
 publishing_testpipy:
 	$(VENV_BIN)/python3 -m twine upload --repository-url https://test.pypi.org/legacy/ $(DIST_WHL_DIR)/* --verbose
+
+# Writes the table of wrong answers of each crate in iban_validation_bench_rs/README.md.
+# The filter matches no benchmark, so that nothing is timed.
+.PHONY: correctness_table
+correctness_table:
+	UPDATE_README=1 cargo bench --locked -p iban_validation_bench_rs --bench bench_corpus -- '^none$$'
 
 # to execute the bench against other libraries
 .PHONY: iban_validation_bench_rs

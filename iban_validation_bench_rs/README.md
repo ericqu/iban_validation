@@ -21,10 +21,42 @@ Here is the output from Criterion (Apple M4 Pro, Rust 1.101.0):
 [^6]: iban_check_sd refers to [iban_check](https://docs.rs/iban-check/latest/iban_check/) in version 0.2.0
 [^7]: use_iban_sd refers to [use_iban](https://github.com/RustUse/use-finance/tree/main/crates/use-iban) in version 0.1.0 part of use-finance
 
-### Many IBANs, and correctness
+### Correctness
 
-`bench_ibv_rs`, above, times one German IBAN. `bench_corpus` runs the same libraries on the 26,272 IBANs of the
-[conformance corpus](../conformance/README.md), which come from the SWIFT registry PDF:
+Speed means little if the answer is wrong, so the same crates are also checked on the
+[conformance corpus](../conformance/README.md). Its IBANs are generated from the SWIFT registry PDF, without using any of
+these crates.
+
+<!-- correctness:start -->
+Wrong answers on 26112 IBANs (14363 valid, 11749 invalid), from registry version 103:
+
+| Crate | Wrong answers | Valid IBAN refused | Wrong character accepted | Wrong length, country or check digits accepted | Lowercase accepted where not allowed | Check digits 00, 01 or 99 accepted | Panic |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [iban_validation_rs](https://crates.io/crates/iban_validation_rs) 0.1.35 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| [iban-check](https://crates.io/crates/iban-check) 0.2.0 | 553 | 0 | 0 | 0 | 108 | 445 | 0 |
+| [iban_validate](https://crates.io/crates/iban_validate) 5.0.1 | 759 | 519 (3 countries) | 0 | 0 | 100 | 140 | 0 |
+| [iban](https://crates.io/crates/iban) 0.2.0 | 2368 | 1885 (12 countries) | 0 | 0 | 98 | 385 | 0 |
+| [schwifty](https://crates.io/crates/schwifty) 0.3.2 | 3786 | 2992 (20 countries) | 203 | 0 | 98 | 346 | 147 |
+| [use-iban](https://crates.io/crates/use-iban) 0.1.0 | 5108 | 1581 (10 countries) | 2088 | 0 | 1044 | 395 | 0 |
+| [iban_parser](https://crates.io/crates/iban_parser) 0.2.2 | 13506 | 0 | 2055 | 1427 | 1022 | 336 | 8666 |
+<!-- correctness:end -->
+
+How to read it:
+
+- These are not error rates on real data. The corpus tries every position of every country, and most of its IBANs are made
+  to be difficult.
+- A wrong answer differs from this version of the registry. A crate based on an older version refuses IBANs of the countries
+  that were added or changed since.
+- Accepting lowercase can be a choice: some crates convert their input to uppercase first. The check digits 00, 01 and 99
+  are never produced by the standard calculation, but the registry does not say that they are invalid.
+- The corpus is part of this project. If you maintain one of these crates and a result looks wrong or outdated, please open
+  an issue.
+
+`make correctness_table` updates the table. The benchmark below prints the details of each crate.
+
+### Many IBANs
+
+`bench_ibv_rs`, above, times one German IBAN. `bench_corpus` runs the same libraries on the IBANs of the corpus:
 
 ```sh
 cargo bench -p iban_validation_bench_rs --bench bench_corpus

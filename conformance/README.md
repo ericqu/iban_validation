@@ -31,13 +31,16 @@ Libraries that are missing are skipped.
 
 ## When SWIFT publishes a new registry
 
-Download the PDF from swift.com, then:
+Download the PDF and the text file from swift.com, change the version in `Cargo.toml`, then, from the root of the project:
 
-    python generate.py path/to/iban-registry.pdf
-    python run.py
+    make update_registry PDF=path/to/registry.pdf TXT=path/to/registry.txt
 
-`generate.py` stops with an error if it misreads a structure, length or example. If SWIFT changes the list of
-territories, update `TERRITORIES` at the top of the file.
+It checks the two files against each other, and stops before changing anything if they disagree. Then it updates the Rust
+table, this corpus, the table of registry versions and the table of wrong answers in the READMEs, and prints what changed
+for the users. See `iban_validation_preprocess/update_registry.py`.
+
+To rebuild only the corpus: `python generate.py path/to/iban-registry.pdf`. It stops with an error if it misreads a
+structure, length or example. If SWIFT changes the list of territories, update `TERRITORIES` at the top of the file.
 
 ## How to read the results
 
