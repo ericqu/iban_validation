@@ -245,3 +245,40 @@ impl fmt::Debug for OwnedIban {
         write!(f, "OwnedIban({}...{})", &s[..4], &s[s.len() - 4..])
     }
 }
+
+#[cfg(feature = "serde")]
+mod serde_impls {
+    use super::OwnedIban;
+    use core::fmt;
+    use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
+
+    /// A string in electronic format. Needs the `serde` feature.
+    impl Serialize for OwnedIban {
+        fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+            serializer.serialize_str(self.as_str())
+        }
+    }
+
+    /// Validates what it reads, like [`str::parse`]: electronic or print format, and registry
+    /// countries only. An IBAN of another country can be serialized, but not read back. Needs the
+    /// `serde` feature.
+    impl<'de> Deserialize<'de> for OwnedIban {
+        fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+            struct Visitor;
+
+            impl de::Visitor<'_> for Visitor {
+                type Value = OwnedIban;
+
+                fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                    f.write_str("an IBAN")
+                }
+
+                fn visit_str<E: de::Error>(self, s: &str) -> Result<OwnedIban, E> {
+                    s.parse().map_err(E::custom)
+                }
+            }
+
+            deserializer.deserialize_str(Visitor)
+        }
+    }
+}

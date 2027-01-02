@@ -30,6 +30,7 @@ jobs:
         run: |
           cargo clippy --locked -p iban_validation_rs --all-targets -- -D warnings
           cargo clippy --locked -p iban_validation_rs --all-targets --features non_registry -- -D warnings
+          cargo clippy --locked -p iban_validation_rs --all-targets --all-features -- -D warnings
           cargo clippy --locked -p iban_validation_c --all-targets -- -D warnings
           cargo clippy --locked -p iban_validation_cli --all-targets -- -D warnings
 
@@ -37,6 +38,7 @@ jobs:
         run: |
           cargo test --locked -p iban_validation_rs
           cargo test --locked -p iban_validation_rs --features non_registry
+          cargo test --locked -p iban_validation_rs --all-features
           cargo test --locked -p iban_validation_c
           cargo test --locked -p iban_validation_cli
 

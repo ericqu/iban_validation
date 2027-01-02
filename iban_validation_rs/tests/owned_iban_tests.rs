@@ -51,7 +51,7 @@ fn converts_to_and_from_the_borrowed_type() {
         assert_eq!(owned.bank_id(), borrowed.bank_id());
         assert_eq!(owned.branch_id(), borrowed.branch_id());
         assert_eq!(owned.country_code(), &s[..2]);
-        assert_eq!(owned.check_digits(), s[2..4].parse().unwrap());
+        assert_eq!(owned.check_digits(), s[2..4].parse::<u8>().unwrap());
         assert_eq!(owned.bban(), &s[4..]);
     }
 }
@@ -255,6 +255,30 @@ fn non_registry_countries_are_opt_in() {
     let borrowed = Iban::new_with(ma, CountrySet::WithNonRegistry).unwrap();
     assert_eq!(iban.as_iban(), borrowed);
     assert_eq!(OwnedIban::from(borrowed.clone()), iban);
+}
+
+#[cfg(feature = "serde")]
+#[test]
+fn serde_validates_what_it_reads() {
+    let json = format!("\"{DE}\"");
+    let iban: OwnedIban = serde_json::from_str(&json).unwrap();
+    assert_eq!(iban, OwnedIban::new(DE).unwrap());
+    assert_eq!(serde_json::to_string(&iban).unwrap(), json);
+    for valid in [
+        // What the crate iban_validate writes.
+        "\"DE44 5001 0517 5407 3249 31\"",
+        // An escape makes serde_json give a temporary string instead of a borrowed one.
+        "\"\\u0044E44500105175407324931\"",
+    ] {
+        assert_eq!(serde_json::from_str::<OwnedIban>(valid).unwrap(), iban);
+    }
+    let absent: Option<OwnedIban> = serde_json::from_str("null").unwrap();
+    assert_eq!(absent, None);
+    for invalid in ["\"DE45500105175407324931\"", "\"\"", "12", "null"] {
+        let error = serde_json::from_str::<OwnedIban>(invalid).unwrap_err();
+        // The IBAN must not end up in logs.
+        assert!(!error.to_string().contains("50010517"), "{error}");
+    }
 }
 
 proptest! {

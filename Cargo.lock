@@ -1088,6 +1088,8 @@ dependencies = [
  "criterion 0.5.1",
  "divan",
  "proptest",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

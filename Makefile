@@ -268,6 +268,7 @@ publish_iban_validation_rs: release_check
 test:	clippy iban_validation_preprocess iban_validation_wasm
 	RUSTFLAGS="$(RUSTFLAGS_NATIVE)" cargo test --locked
 	RUSTFLAGS="$(RUSTFLAGS_NATIVE)" cargo test --locked -p iban_validation_rs --features non_registry
+	RUSTFLAGS="$(RUSTFLAGS_NATIVE)" cargo test --locked -p iban_validation_rs --all-features
 	RUSTFLAGS="$(RUSTFLAGS_NATIVE)" cargo test --locked -p iban_validation_c
 	RUSTFLAGS="$(RUSTFLAGS_NATIVE)" cargo test --locked -p iban_validation_cli
 	cargo test --locked -p iban_validation_rs-fuzz

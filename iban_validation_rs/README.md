@@ -68,33 +68,14 @@ assert_eq!(iban, Ok(to));
 
 ### With serde
 
-This crate does not depend on serde. If you use it, this is all you need:
+The `serde` feature is off by default: without it, serde is neither compiled nor in your dependencies. To turn it on:
 
-```rust
-use iban_validation_rs::OwnedIban;
-
-mod iban_text {
-    use iban_validation_rs::OwnedIban;
-    use serde::{Deserialize, Deserializer, Serializer, de::Error};
-
-    pub fn serialize<S: Serializer>(iban: &OwnedIban, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_str(iban.as_str())
-    }
-
-    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<OwnedIban, D::Error> {
-        let text = String::deserialize(deserializer)?;
-        text.parse().map_err(D::Error::custom) // validates what it reads
-    }
-}
-
-#[derive(serde::Serialize, serde::Deserialize)]
-struct Payment {
-    #[serde(with = "iban_text")]
-    to: OwnedIban,
-}
+```toml
+iban_validation_rs = { version = "...", features = ["serde"] }
 ```
 
-With the [serde_with](https://crates.io/crates/serde_with) crate, `#[serde_as(as = "DisplayFromStr")]` does the same.
+An `OwnedIban` is then written as a string in electronic format, and validated when it is read, in electronic or print format
+and with the registry countries only.
 
 ### Coming from `iban_validate`
 
@@ -111,6 +92,7 @@ With the [serde_with](https://crates.io/crates/serde_with) crate, `#[serde_as(as
 | `format!("{iban:?}")` | `format!("{iban}")`: here `{:?}` is masked |
 | `ParseIbanError` | `ValidationError`, which has other variants |
 | `BaseIban` | No equivalent: the country is always checked |
+| Feature `serde` | The same. It reads what `iban_validate` wrote, but writes JSON without the spaces |
 
 Check every `to_string()` and `{}`: they still compile, but the text no longer has spaces. This matters if the program takes
 parts of it by position, or compares it with text stored earlier.
@@ -265,7 +247,7 @@ the non-registry countries (always `false` when the feature is off), and
 `NON_REGISTRY_COUNTRIES` (available only with the feature on) lists them.
 
 # Changes
- - 0.1.35: added `OwnedIban`, a valid IBAN that owns its text: it can be stored, returned and created with `.parse()`, without heap allocation. It prints both formats (`{}` and `{:#}`), and its `Debug` output is masked. Added a guide to switch from the crate `iban_validate`. The crate is now `no_std`. Added `Separators`, `validate_iban_str_print_sep`, `validate_iban_bytes_print_sep` and `OwnedIban::from_print_sep`, to accept dashes as well as spaces in the print format. `Iban` is now `Clone`, `Eq` and `Hash`. With `non_registry`, corrected the identifiers of Morocco (`MA`): the bank is the first 3 digits and the branch the next 3, instead of 5 and 5. The existing functions accept the same IBANs, at the same speed.
+ - 0.1.35: added `OwnedIban`, a valid IBAN that owns its text: it can be stored, returned and created with `.parse()`, without heap allocation. It prints both formats (`{}` and `{:#}`), and its `Debug` output is masked. Added a guide to switch from the crate `iban_validate`. The crate is now `no_std`. New feature `serde`, off by default, for `OwnedIban`. Added `Separators`, `validate_iban_str_print_sep`, `validate_iban_bytes_print_sep` and `OwnedIban::from_print_sep`, to accept dashes as well as spaces in the print format. `Iban` is now `Clone`, `Eq` and `Hash`. With `non_registry`, corrected the identifiers of Morocco (`MA`): the bank is the first 3 digits and the branch the next 3, instead of 5 and 5. The existing functions accept the same IBANs, at the same speed.
  - 0.1.34: faster validation in electronic format, same results and same errors: an IBAN is now checked with one weighted sum instead of one table lookup per character, most IBANs take 4 to 5 times less time (measured on x86-64 and Apple M4). An IBAN with a letter where its country accepts both digits and letters takes about the same time as before, and one with a character that is not accepted up to 10% more. The print format functions are unchanged. On WebAssembly this needs the `simd128` target feature; without it, nothing changes.
  - 0.1.33: added `validate_iban_bytes_with` and `validate_iban_bytes_print_with`, which take bytes that need not be UTF-8, `REGISTRY_VERSION`, and `Iban::bank_id()` and `Iban::branch_id()`. `ValidationError` is now `Clone`, `Eq` and `Hash`, and the result of `Iban::get_iban` can outlive the `Iban`. Deprecated `ValidationError::TooShort`, which is never returned, the `*_pos_*` fields of `IbanFields` (use `bank_id_range()` and `branch_id_range()`), and the `iban_bank_id` and `iban_branch_id` fields of `Iban` (use `bank_id()` and `branch_id()`). An input whose first two characters include a non-ASCII one, such as `€`, is now reported as `InvalidCountry` instead of `MissingCountry`. Documented what an error means when an IBAN has several problems. Corrected what is checked in the BBAN (the length and the type of character at every position, not only the length), and the documentation of `Iban`, which borrows its input instead of owning a copy. Added an example, the length limit of the print format and the documentation of `Iban::new` and `validate_iban_with_data`.
  - 0.1.32: corrected the message of `ValidationError::InvalidSizeForCountry` (it said the length "does match"). Documented why strict and print validation can report different errors. Added `IbanFields::bank_id_range` / `branch_id_range` (where an identifier is in the IBAN), `Iban::country_code` and `Iban::is_non_registry`. Faster validation: characters are checked with a lookup table instead of one function call each (about 1.3 to 1.9 times faster on valid IBANs). As a consequence `validate_iban_str_print` now reports most IBANs of the wrong length as `InvalidSizeForCountry`, like `validate_iban_str`, instead of `StructureIncorrectForCountry`.
